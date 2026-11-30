@@ -1,0 +1,32 @@
+--!strict
+-- Perfil inicial de um jogador novo. Version deve ser igual a Migrations.CURRENT_VERSION.
+
+local Template = {}
+
+function Template.Create()
+	return {
+		Version = 1,
+		Gosma = 0,
+		NextAlienId = 1,
+		Aliens = {},
+		Chambers = {},
+		Sealed = {},
+		BaseLevel = 1,
+		Upgrades = {
+			Harpoon = 1,
+			Detector = 1,
+			Backpack = 1,
+		},
+		Credentials = {},
+		Catalog = {},
+		PlaytimeSeconds = 0,
+		LastSeen = 0,
+		Stats = {
+			Captures = 0,
+			Steals = 0,
+			Mutations = 0,
+		},
+	}
+end
+
+return Template

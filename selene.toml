@@ -1,2 +1,2 @@
 std = "roblox"
-exclude = ["Packages/*"]
+exclude = ["Packages/*", "src/server/Vendor/*"]

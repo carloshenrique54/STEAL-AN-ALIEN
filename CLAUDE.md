@@ -43,6 +43,15 @@ executados por `shared/Util/Loader`.
 - `wally install` — instala pacotes em `Packages/`
 - `selene src` e `stylua --check src` — lint e formatação
 - `rojo build -o build/game.rbxl` — verifica se o projeto monta
+- `./tools/typecheck.sh` — checagem de tipos (luau-lsp)
+- `lune run tests/run.luau` — testes da lógica pura e das Configs
+
+## Dados salvos
+- ProfileStore oficial copiado em `src/server/Vendor/` (não editar; fora do lint).
+- Formato em `shared/Types.luau`; perfil inicial em `DataService/Template.luau`;
+  mudanças de formato exigem passo em `DataService/Migrations.luau`.
+- Gosma só muda via `CurrencyService` (Add/TrySpend).
+- Comandos de debug no chat (Studio): `/gosma <n>`, `/dados`, `/resetdados`.
 
 ## Processo de trabalho
 1. Analise a estrutura antes de modificar.

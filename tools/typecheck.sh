@@ -15,4 +15,5 @@ luau-lsp analyze \
 	--sourcemap=sourcemap.json \
 	--definitions="$DEFS" \
 	--ignore="Packages/**" \
+	--ignore="src/server/Vendor/**" \
 	src
