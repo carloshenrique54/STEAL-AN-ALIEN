@@ -1,0 +1,60 @@
+# STEAL AN ALIEN!
+
+## Sobre o projeto
+Jogo multiplayer de Roblox (8 jogadores por servidor, mobile primeiro, 9–16 anos)
+de coleção e roubo. Cada jogador comanda um laboratório secreto, caça aliens
+escondidos pelo mapa (Detector → Isca → Arpão → puxão), faz experimentos para
+mutá-los e invade laboratórios de outros jogadores para roubar espécimes.
+
+Fonte de verdade do design: o GDD "STEAL AN ALIEN! — Game Design Document"
+(fora do repositório). Em caso de conflito, o GDD vence; registre decisões
+técnicas em `docs/`.
+
+## Tecnologias
+- Roblox Studio (no Linux via Vinegar), Luau, Rojo, Git e GitHub
+- Ferramentas via Rokit (`rokit.toml`): rojo, wally, selene, stylua, lune, luau-lsp
+- Pacotes via Wally (`wally.toml` → `Packages/`, fora do Git): Fusion (UI)
+
+## Estrutura
+- `src/server` → ServerScriptService.Server — `init.server.luau` carrega `Services/`
+- `src/client` → StarterPlayerScripts.Client — `init.client.luau` carrega `Controllers/`
+- `src/shared` → ReplicatedStorage.Shared — `Config/` (tabelas de dados), `Logic/`
+  (lógica pura, sem serviços do Roblox, testável com Lune), `Net/` (remotes), `Util/`
+- `assets/` modelos `.rbxm`; `tests/` specs Lune; `tools/` scripts (ex.: simulação de economia); `docs/` decisões
+- O mapa/Terrain vive no place publicado, não no Git.
+
+Cada Service/Controller é um ModuleScript com `Init()` (sem yield) e `Start()`,
+executados por `shared/Util/Loader`.
+
+## Regras de desenvolvimento
+- Utilize Luau moderno com `--!strict`.
+- Prefira ModuleScripts reutilizáveis; evite scripts gigantes.
+- Separe lógica de servidor e cliente.
+- Nunca confie em informações enviadas pelo cliente: o cliente envia só intenções;
+  o servidor valida distância, cooldown, posse e estado, e sorteia todos os resultados.
+- Valide transações e recompensas no servidor.
+- Balanceamento fica em `shared/Config`, não espalhado no código.
+- Lógica pura (sorteios, fórmulas de economia) fica em `shared/Logic` e ganha teste Lune.
+- Comente apenas quando necessário.
+- Não substitua sistemas existentes sem analisar suas dependências.
+
+## Comandos
+- `rojo serve` — sincroniza com o Studio (plugin do Rojo instalado no Studio)
+- `wally install` — instala pacotes em `Packages/`
+- `selene src` e `stylua --check src` — lint e formatação
+- `rojo build -o build/game.rbxl` — verifica se o projeto monta
+
+## Processo de trabalho
+1. Analise a estrutura antes de modificar.
+2. Planeje a implementação.
+3. Desenvolva em pequenas etapas (seguir a ordem da seção 16 do GDD).
+4. Verifique erros e dependências (lint, formatação, build).
+5. Documente alterações importantes.
+6. Nunca publique alterações sem minha autorização.
+
+## Identidade do jogo
+- Tema: "cientista maluco + Área 51", ficção científica de desenho animado.
+- Ambiente: laboratório secreto (bunker por trás de fachada discreta) e deserto de caçada.
+- Visual: low-poly colorido e exagerado, SmoothPlastic + Neon, céu sempre claro.
+- Progressão: caçar, experimentar, evoluir o laboratório e roubar/defender.
+- Não copiar arte, nomes, HUD ou layout de Steal a Brainrot nem de Zombie Catchers.

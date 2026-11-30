@@ -1,0 +1,20 @@
+# Wally
+Packages/
+ServerPackages/
+wally.lock.bak
+
+# Rojo / Studio
+*.rbxl.lock
+*.rbxlx.lock
+sourcemap.json
+/build/
+
+# Places locais (o place oficial vive publicado no Roblox)
+*.rbxl
+*.rbxlx
+
+# Editor / SO
+.vscode/settings.json
+.DS_Store
+roblox.d.luau
+globalTypes.d.luau
