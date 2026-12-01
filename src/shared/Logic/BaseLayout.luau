@@ -1,0 +1,66 @@
+--!strict
+-- Geometria pura dos terrenos e da sala da base (sem serviços do Roblox, testável no Lune).
+-- Coordenadas locais da base: X para a direita, Z para trás; a frente (porta) fica em -Z
+-- e aponta para o centro do anel.
+
+export type Point = { X: number, Z: number }
+
+export type Room = {
+	Width: number,
+	Depth: number,
+	WallHeight: number,
+	DoorWidth: number,
+	Chambers: { Point },
+	Spawn: Point,
+	CollectPanel: Point,
+}
+
+local CHAMBER_SPACING = 12
+local FRONT_CLEARANCE = 24
+local SIDE_MARGIN = 6
+
+local BaseLayout = {}
+
+BaseLayout.CHAMBER_SIZE = 8
+BaseLayout.CHAMBER_SPACING = CHAMBER_SPACING
+
+-- Centro do terreno de índice 1..count num anel de raio radius.
+function BaseLayout.PlotPosition(index: number, count: number, radius: number): Point
+	local angle = (index - 1) / count * 2 * math.pi
+	return { X = math.cos(angle) * radius, Z = math.sin(angle) * radius }
+end
+
+function BaseLayout.Columns(chamberCount: number): number
+	return if chamberCount <= 6 then 3 else 4
+end
+
+-- Sala única com as câmaras em fileiras a partir da parede do fundo.
+-- Provisório até a Etapa 5, quando os níveis ganham salas separadas.
+function BaseLayout.Room(chamberCount: number): Room
+	local columns = BaseLayout.Columns(chamberCount)
+	local rows = math.ceil(chamberCount / columns)
+	local width = columns * CHAMBER_SPACING + SIDE_MARGIN * 2
+	local depth = rows * CHAMBER_SPACING + FRONT_CLEARANCE
+
+	local chambers: { Point } = {}
+	for i = 1, chamberCount do
+		local row = (i - 1) // columns
+		local column = (i - 1) % columns
+		table.insert(chambers, {
+			X = (column - (columns - 1) / 2) * CHAMBER_SPACING,
+			Z = depth / 2 - CHAMBER_SPACING / 2 - row * CHAMBER_SPACING,
+		})
+	end
+
+	return {
+		Width = width,
+		Depth = depth,
+		WallHeight = 16,
+		DoorWidth = 10,
+		Chambers = chambers,
+		Spawn = { X = 0, Z = -depth / 2 + 10 },
+		CollectPanel = { X = width / 2 - 4, Z = -depth / 2 + 6 },
+	}
+end
+
+return BaseLayout

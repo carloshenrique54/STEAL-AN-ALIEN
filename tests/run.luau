@@ -6,6 +6,7 @@ local Check = require("./lib/Check")
 local specs = {
 	"config",
 	"data",
+	"layout",
 }
 
 for _, name in specs do
