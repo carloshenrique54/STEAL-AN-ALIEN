@@ -8,6 +8,7 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Workspace = game:GetService("Workspace")
 
+local Baits = require(ReplicatedStorage.Shared.Config.Baits)
 local Hunt = require(ReplicatedStorage.Shared.Config.Hunt)
 local Plots = require(ReplicatedStorage.Shared.Config.Plots)
 local Rarities = require(ReplicatedStorage.Shared.Config.Rarities)
@@ -27,6 +28,14 @@ export type Spot = {
 	Alien: Part?,
 	-- Caçador que arpoou o alien: ninguém mais pode arpoá-lo enquanto durar o puxão.
 	ClaimedBy: Player?,
+	-- Isca jogada neste esconderijo: o alien sai em EmergeAt (os.clock()) com estes multiplicadores.
+	BaitedBy: Player?,
+	BaitMultipliers: { [string]: number }?,
+	BaitPart: Part?,
+	EmergeAt: number,
+	-- Alien atraído por isca fica reservado ao dono da isca até ReservedUntil (os.clock()).
+	ReservedFor: Player?,
+	ReservedUntil: number,
 	-- os.clock() em que o alien volta a se esconder
 	ExpiresAt: number,
 }
@@ -127,6 +136,12 @@ local function createSpot(zone: Zones.Zone): Spot?
 		State = "Hidden",
 		Alien = nil,
 		ClaimedBy = nil,
+		BaitedBy = nil,
+		BaitMultipliers = nil,
+		BaitPart = nil,
+		EmergeAt = 0,
+		ReservedFor = nil,
+		ReservedUntil = 0,
 		ExpiresAt = 0,
 	}
 	spots[id] = spot
@@ -148,19 +163,38 @@ local function fillSpots()
 	end
 end
 
--- Solta um alien: a raridade é sorteada agora, com o teto da zona do esconderijo.
+-- Remove a isca do esconderijo (visual e dados) e devolve quem a jogou.
+local function consumeBait(spot: Spot): Player?
+	local owner = spot.BaitedBy
+	if spot.BaitPart then
+		spot.BaitPart:Destroy()
+		spot.BaitPart = nil
+	end
+	spot.BaitedBy = nil
+	spot.EmergeAt = 0
+	spot.Model:SetAttribute("Baited", nil)
+	return owner
+end
+
+-- Solta um alien: a raridade é sorteada agora, com o teto da zona do esconderijo e os
+-- multiplicadores da isca (se houver). Se veio de isca, fica reservado a quem a jogou.
 -- forcedSpeciesId é só para debug (/sair <Especie>).
 function HuntService:Emerge(spot: Spot, forcedSpeciesId: string?)
 	if spot.State ~= "Hidden" then
 		return
 	end
+	local multipliers = spot.BaitMultipliers
+	spot.BaitMultipliers = nil
+	local baitOwner = consumeBait(spot)
+
 	local speciesId: string
 	if forcedSpeciesId and Species.ById[forcedSpeciesId] then
 		speciesId = forcedSpeciesId
 	else
 		local zone = Zones.ById[spot.Zone]
 		local maxOrder = Rarities.ById[zone.MaxRarity].Order
-		local rarityId = RarityRoll.Roll(Rarities.List :: any, maxOrder, math.random(), nil)
+		local combined = RarityRoll.Merge(Baits.BaseMultipliers, multipliers)
+		local rarityId = RarityRoll.Roll(Rarities.List :: any, maxOrder, math.random(), combined)
 		speciesId = pickSpecies(rarityId)
 	end
 	local species = Species.ById[speciesId]
@@ -175,9 +209,65 @@ function HuntService:Emerge(spot: Spot, forcedSpeciesId: string?)
 
 	spot.Alien = alien
 	spot.State = "Out"
-	spot.ExpiresAt = os.clock() + Hunt.OutsideSeconds
+	local now = os.clock()
+	spot.ExpiresAt = now + Hunt.OutsideSeconds
+	if baitOwner then
+		spot.ReservedFor = baitOwner
+		spot.ReservedUntil = now + Hunt.BaitReserveSeconds
+	end
 	spot.Model:SetAttribute("State", "Out")
 	outsideCount += 1
+end
+
+-- O alien está reservado a outro caçador (isca dele ainda valendo)?
+function HuntService:IsReservedForOther(spot: Spot, player: Player, now: number): boolean
+	return spot.ReservedFor ~= nil and spot.ReservedFor ~= player and now < spot.ReservedUntil
+end
+
+-- Há vaga para mais um alien solto (contando as iscas que ainda vão soltar um)?
+function HuntService:CanBait(): boolean
+	local pending = 0
+	for _, spot in spots do
+		if spot.BaitedBy then
+			pending += 1
+		end
+	end
+	return outsideCount + pending < Hunt.MaxOutside
+end
+
+-- Joga uma isca no esconderijo: o alien sai em alguns segundos. Falha se o esconderijo já
+-- tem isca, está ocupado ou o mapa já tem aliens demais soltos.
+function HuntService:Bait(
+	spot: Spot,
+	player: Player,
+	multipliers: { [string]: number },
+	delaySeconds: number
+): boolean
+	if
+		spot.State ~= "Hidden"
+		or spot.BaitedBy ~= nil
+		or spots[spot.Id] ~= spot
+		or not HuntService:CanBait()
+	then
+		return false
+	end
+	spot.BaitedBy = player
+	spot.BaitMultipliers = multipliers
+	spot.EmergeAt = os.clock() + delaySeconds
+
+	local part = Instance.new("Part")
+	part.Name = "Bait"
+	part.Shape = Enum.PartType.Ball
+	part.Size = Vector3.one * 1.4
+	part.Anchored = true
+	part.CanCollide = false
+	part.Material = Enum.Material.Neon
+	part.Color = Color3.fromRGB(255, 140, 0)
+	part.Position = Vector3.new(spot.Position.X + 5, Plots.GroundY + 0.7, spot.Position.Z)
+	part.Parent = spot.Model
+	spot.BaitPart = part
+	spot.Model:SetAttribute("Baited", true)
+	return true
 end
 
 function HuntService:Hide(spot: Spot)
@@ -190,6 +280,8 @@ function HuntService:Hide(spot: Spot)
 	end
 	spot.State = "Hidden"
 	spot.ClaimedBy = nil
+	spot.ReservedFor = nil
+	spot.ReservedUntil = 0
 	spot.Model:SetAttribute("State", "Hidden")
 	outsideCount -= 1
 end
@@ -254,13 +346,22 @@ local function hideExpired(now: number)
 	end
 end
 
+local function emergeBaited(now: number)
+	for _, spot in spots do
+		if spot.State == "Hidden" and spot.BaitedBy ~= nil and now >= spot.EmergeAt then
+			HuntService:Emerge(spot)
+		end
+	end
+end
+
 local function emergeRandom()
 	if outsideCount >= Hunt.MaxOutside then
 		return
 	end
 	local hidden: { Spot } = {}
 	for _, spot in spots do
-		if spot.State == "Hidden" then
+		-- Esconderijo com isca já tem hora para soltar o alien: não gasta a vaga dele.
+		if spot.State == "Hidden" and spot.BaitedBy == nil then
 			table.insert(hidden, spot)
 		end
 	end
@@ -282,6 +383,7 @@ function HuntService:Start()
 		task.wait(Hunt.TickSeconds)
 		local now = os.clock()
 		hideExpired(now)
+		emergeBaited(now)
 		fillSpots()
 		if now - lastEmerge >= Hunt.AmbientEmergeIntervalSeconds then
 			lastEmerge = now

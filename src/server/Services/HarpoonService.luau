@@ -125,7 +125,12 @@ local function onFire(player: Player, ...: any)
 	local candidates: { Aim.Candidate } = {}
 	for id, spot in HuntService:GetSpots() do
 		local alien = spot.Alien
-		if spot.State == "Out" and spot.ClaimedBy == nil and alien then
+		if
+			spot.State == "Out"
+			and spot.ClaimedBy == nil
+			and alien
+			and not HuntService:IsReservedForOther(spot, player, now)
+		then
 			local position = alien.Position
 			local offset = position - origin
 			if offset.Magnitude <= Harpoon.Range and Workspace:Raycast(origin, offset, params) == nil then
@@ -219,6 +224,10 @@ local function step()
 			NetServer.Send(player, "PullProgress", entry.Pull:GetProgress(), jerking)
 		end
 	end
+end
+
+function HarpoonService:IsPulling(player: Player): boolean
+	return active[player] ~= nil
 end
 
 function HarpoonService:Start()
