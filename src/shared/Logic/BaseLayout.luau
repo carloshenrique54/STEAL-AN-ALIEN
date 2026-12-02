@@ -13,6 +13,7 @@ export type Room = {
 	Chambers: { Point },
 	Spawn: Point,
 	CollectPanel: Point,
+	UnloadPanel: Point,
 }
 
 local CHAMBER_SPACING = 12
@@ -60,6 +61,7 @@ function BaseLayout.Room(chamberCount: number): Room
 		Chambers = chambers,
 		Spawn = { X = 0, Z = -depth / 2 + 10 },
 		CollectPanel = { X = width / 2 - 4, Z = -depth / 2 + 6 },
+		UnloadPanel = { X = -(width / 2 - 4), Z = -depth / 2 + 6 },
 	}
 end
 

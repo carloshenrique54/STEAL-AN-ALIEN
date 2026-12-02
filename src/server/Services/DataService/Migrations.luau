@@ -7,7 +7,7 @@
 
 local Migrations = {}
 
-Migrations.CURRENT_VERSION = 2
+Migrations.CURRENT_VERSION = 3
 
 local steps: { [number]: (data: any) -> () } = {
 	-- v2 (Etapa 3): horário de recolhimento por câmara. Aliens já nas câmaras começam a
@@ -19,6 +19,10 @@ local steps: { [number]: (data: any) -> () } = {
 			collected[slot] = now
 		end
 		data.ChamberCollectedAt = collected
+	end,
+	-- v3 (Etapa 4c): Mochila de Contenção.
+	[3] = function(data)
+		data.Backpack = data.Backpack or {}
 	end,
 }
 

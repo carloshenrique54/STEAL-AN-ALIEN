@@ -5,6 +5,7 @@
 --   /alien <Especie> [Mutacao]  cria um alien e coloca na primeira câmara livre
 --   /coletar           recolhe a Gosma das câmaras (igual ao Painel de Coleta)
 --   /tempo <segundos>  adianta a produção das câmaras (testar acúmulo e teto)
+--   /mochila           mostra o conteúdo da Mochila de Contenção
 --   /esconderijos      quantos esconderijos e aliens fora do esconderijo existem
 --   /ir                teleporta para um esconderijo aleatório
 --   /sair [Especie]    força o esconderijo escondido mais próximo a soltar um alien
@@ -101,6 +102,21 @@ local commands: { Command } = {
 			end
 			ChamberService:Rewind(player, seconds)
 			return `câmaras adiantadas em {seconds}s, pendente {math.floor(ChamberService:GetPending(player))}`
+		end,
+	},
+	{
+		Alias = "/mochila",
+		Run = function(player)
+			local data = DataService:GetData(player)
+			if not data then
+				return "perfil não carregado"
+			end
+			local names = {}
+			for _, alienId in data.Backpack do
+				local record = data.Aliens[alienId]
+				table.insert(names, if record then record.Species else "?")
+			end
+			return `{#names}/{AlienService:GetBackpackCapacity(player)}: {table.concat(names, ", ")}`
 		end,
 	},
 	{
