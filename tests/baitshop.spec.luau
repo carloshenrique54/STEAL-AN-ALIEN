@@ -24,6 +24,15 @@ return function()
 
 	Check.that(BaitShop.Plan(-5, 0, 20, 1, 99).Count == 0, "Gosma negativa não compra")
 
+	Check.that(BaitShop.Plan(59.9, 0, 20, 5, 99).Count == 2, "Gosma fracionária arredonda para baixo")
+	Check.that(BaitShop.Plan(0, 0, 0, 3, 99).Count == 3, "preço zero")
+	Check.that(BaitShop.Plan(10000, 120, 100, 1, 99).Count == 0, "estoque acima do máximo não compra")
+	Check.that(BaitShop.Plan(300, 97, 100, 5, 99).Limit == "Full", "empate Gosma/espaço é Full")
+
+	local kept: any = { Version = 4, BaitStock = { Common = 3 } }
+	Migrations.Run(kept)
+	Check.that(kept.BaitStock.Common == 3, "migração não zera o estoque existente")
+
 	Check.that(Baits.MaxStock == 99 and #Baits.BuyQuantities >= 1, "config da loja")
 
 	-- Migração v3 → v4 cria o estoque sem perder nada.

@@ -112,7 +112,7 @@ local function onBuy(player: Player, ...: any)
 	local baitId, quantity = ...
 	local bait = Baits.ById[baitId :: string]
 	local data = DataService:GetData(player)
-	if not bait or not data then
+	if not bait or not data or not table.find(Baits.BuyQuantities, quantity :: number) then
 		return
 	end
 	local stock = data.BaitStock[bait.Id] or 0
@@ -121,7 +121,11 @@ local function onBuy(player: Player, ...: any)
 	if plan.Count > 0 and CurrencyService:TrySpend(player, plan.Cost) then
 		data.BaitStock[bait.Id] = stock + plan.Count
 		syncStock(player, data)
-		notice(player, `Comprou {plan.Count}x isca {bait.DisplayName} (-{plan.Cost} Gosma).`)
+		local partial = if plan.Limit == "Full"
+			then " (estoque cheio)"
+			elseif plan.Limit == "Poor" then " (acabou a Gosma)"
+			else ""
+		notice(player, `Comprou {plan.Count}x isca {bait.DisplayName} (-{plan.Cost} Gosma){partial}.`)
 	elseif plan.Limit == "Full" then
 		notice(player, `Estoque de iscas {bait.DisplayName} cheio ({Baits.MaxStock}).`)
 	else
