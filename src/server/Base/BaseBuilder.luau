@@ -7,6 +7,7 @@
 --     Chambers (Folder)        Chamber<N> (Model, atributo Slot) com Pedestal, Light, Glass,
 --                              e o Attachment AlienSpot no Pedestal
 --     CollectPanel (Part)      Painel de Coleta (Etapa 3)
+--     UnloadPanel (Part)       Painel de Descarga da Mochila (Etapa 4c)
 --     Spawn (Part)             onde o dono aparece
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -27,6 +28,7 @@ local Colors = {
 	Glass = Color3.fromRGB(190, 240, 255),
 	Wood = Color3.fromRGB(124, 84, 52),
 	ChamberLight = Color3.fromRGB(255, 255, 255),
+	Orange = Color3.fromRGB(255, 140, 0),
 }
 
 type PartSpec = {
@@ -219,6 +221,31 @@ local function buildChamber(slot: number, point: BaseLayout.Point, pivot: CFrame
 	chamber.Parent = parent
 end
 
+local function buildPanel(
+	name: string,
+	point: BaseLayout.Point,
+	yaw: number,
+	screenColor: Color3,
+	pivot: CFrame,
+	parent: Instance
+)
+	local panel = makePart({
+		Name = name,
+		Size = Vector3.new(3, 5, 1),
+		CFrame = pivot * CFrame.new(point.X, FLOOR_HEIGHT + 2.5, point.Z) * CFrame.Angles(0, yaw, 0),
+		Color = Colors.Metal,
+		Material = Enum.Material.Metal,
+	}, parent)
+	makePart({
+		Name = "Screen",
+		Size = Vector3.new(2.4, 2, 0.1),
+		CFrame = panel.CFrame * CFrame.new(0, 1, -0.55),
+		Color = screenColor,
+		Material = Enum.Material.Neon,
+		CanCollide = false,
+	}, panel)
+end
+
 local BaseBuilder = {}
 
 function BaseBuilder.Build(level: number, pivot: CFrame, ownerName: string): Model
@@ -245,23 +272,9 @@ function BaseBuilder.Build(level: number, pivot: CFrame, ownerName: string): Mod
 	end
 	chambers.Parent = base
 
-	local panel = makePart({
-		Name = "CollectPanel",
-		Size = Vector3.new(3, 5, 1),
-		CFrame = pivot
-			* CFrame.new(room.CollectPanel.X, FLOOR_HEIGHT + 2.5, room.CollectPanel.Z)
-			* CFrame.Angles(0, math.pi / 2, 0),
-		Color = Colors.Metal,
-		Material = Enum.Material.Metal,
-	}, base)
-	makePart({
-		Name = "Screen",
-		Size = Vector3.new(2.4, 2, 0.1),
-		CFrame = panel.CFrame * CFrame.new(0, 1, -0.55),
-		Color = Colors.Neon,
-		Material = Enum.Material.Neon,
-		CanCollide = false,
-	}, panel)
+	-- Painel de Coleta (direita, ciano) e Painel de Descarga da Mochila (esquerda, laranja).
+	buildPanel("CollectPanel", room.CollectPanel, math.pi / 2, Colors.Neon, pivot, base)
+	buildPanel("UnloadPanel", room.UnloadPanel, -math.pi / 2, Colors.Orange, pivot, base)
 
 	-- Spawn olhando para as câmaras (fundo da sala).
 	makePart({

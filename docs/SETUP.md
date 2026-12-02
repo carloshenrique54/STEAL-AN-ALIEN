@@ -35,6 +35,12 @@ modo simulado e nada é salvo.
   2 trancos: quando a barra para e fica vermelha, SOLTE até acabar; segurar arrebenta o cabo.
   Capturado: o alien vai para uma câmara livre (provisório até a Mochila).
   Com 2 jogadores, só um consegue arpoar o mesmo alien.
-- Etapas 4c a 4e (mochila, detector/iscas, outros comportamentos): pendentes.
+- Etapa 4c (Mochila e descarga): branch `etapa-4c-mochila`, **ainda não testada no Studio**.
+  Teste: caçar um alien (`/ir`, `/sair Zorp`, ARPÃO, PUXAR): o contador "Mochila 1/2" sobe e
+  uma bolinha aparece no tanque nas costas. Com 2/2 o disparo é recusado com aviso. Na base,
+  o painel laranja (esquerda) com o botão "Descarregar Mochila" move os aliens para câmaras
+  livres. Com câmaras cheias o alien fica na mochila e aparece o aviso. Sair e voltar com
+  aliens na mochila os mantém (`/mochila` mostra o conteúdo). Perfis antigos migram para a v3.
+- Etapas 4d e 4e (detector/iscas, outros comportamentos): pendentes.
 - Pendente de etapas futuras: animação dos aliens no cliente (arte) e ganhos offline a 50% (Etapa 9).
   Por enquanto, a produção acumulada durante a ausência vale 100%, até o teto de 30 min.

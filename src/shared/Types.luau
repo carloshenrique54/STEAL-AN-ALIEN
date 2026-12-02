@@ -18,6 +18,8 @@ export type PlayerData = {
 	Chambers: { [string]: string },
 	-- [slot da câmara, como string] = os.time() do último recolhimento (produção por horário)
 	ChamberCollectedAt: { [string]: number },
+	-- alienIds dos aliens na Mochila de Contenção (continuam em Aliens, fora das câmaras)
+	Backpack: { string },
 	-- [alienId] = true para aliens em Câmara Selada
 	Sealed: { [string]: boolean },
 	BaseLevel: number,

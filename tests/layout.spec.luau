@@ -35,6 +35,16 @@ return function()
 			Check.that(room.Width <= Plots.Size and room.Depth <= Plots.Size, `{tag}: sala cabe no terreno`)
 			Check.that(room.DoorWidth < room.Width, `{tag}: porta menor que a parede`)
 
+			Check.that(
+				math.abs(room.UnloadPanel.X) < room.Width / 2
+					and math.abs(room.UnloadPanel.Z) < room.Depth / 2,
+				`{tag}: painel de descarga dentro da sala`
+			)
+			Check.that(
+				distance(room.UnloadPanel, room.CollectPanel) > 2 * BaseLayout.CHAMBER_SIZE,
+				`{tag}: painéis de descarga e de coleta separados`
+			)
+
 			for i, chamber in room.Chambers do
 				Check.that(
 					math.abs(chamber.X) + half <= room.Width / 2
@@ -44,6 +54,11 @@ return function()
 				Check.that(
 					distance(chamber, room.Spawn) > BaseLayout.CHAMBER_SIZE,
 					`{tag}: câmara {i} longe do spawn`
+				)
+				Check.that(
+					distance(chamber, room.UnloadPanel) > BaseLayout.CHAMBER_SIZE / 2 + 2
+						and distance(chamber, room.CollectPanel) > BaseLayout.CHAMBER_SIZE / 2 + 2,
+					`{tag}: câmara {i} longe dos painéis`
 				)
 				for j = i + 1, #room.Chambers do
 					Check.that(

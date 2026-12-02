@@ -4,8 +4,8 @@
 -- linha de visão e recarga, reserva o alien para quem acertou primeiro, roda o puxão
 -- (Logic/Pull) e decide o resultado.
 --
--- Provisório até a Etapa 4c (Mochila): o alien capturado vai direto para a primeira
--- câmara livre, ou para a reserva se não houver.
+-- O alien capturado vai para a Mochila de Contenção (descarregada na base, ver BackpackService).
+-- Com a mochila cheia, o disparo é recusado.
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -114,6 +114,11 @@ local function onFire(player: Player, ...: any)
 	if not data or not root then
 		return
 	end
+	if AlienService:IsBackpackFull(player) then
+		miss(player, now)
+		NetServer.Send(player, "Notice", "Mochila cheia! Volte à base e descarregue no painel laranja.")
+		return
+	end
 
 	local origin = root.Position + Vector3.new(0, Harpoon.EyeHeight, 0)
 	local params = buildRayParams()
@@ -167,11 +172,11 @@ local function finish(player: Player, result: string)
 		if data then
 			local id = AlienService:Give(player, entry.SpeciesId, nil)
 			data.Stats.Captures += 1
-			local slot = AlienService:FindFreeSlot(player)
-			local placed = id ~= nil and slot ~= nil and AlienService:PlaceInChamber(player, id, slot)
-			text ..= if placed
-				then ` Foi para a câmara {slot}.`
-				else " Ficou na reserva (sem câmara livre)."
+			if id and AlienService:AddToBackpack(player, id) then
+				text ..= ` Mochila {#data.Backpack}/{AlienService:GetBackpackCapacity(player)}.`
+			else
+				text ..= " Ficou na reserva (mochila indisponível)."
+			end
 		end
 		HuntService:Capture(entry.Spot)
 		NetServer.Send(player, "Notice", text)

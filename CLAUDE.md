@@ -80,7 +80,12 @@ executados por `shared/Util/Loader`.
   Servidor: mira assistida (`Logic/Aim`), alcance, linha de visão, recarga, reserva do alien
   (`HuntService:Claim`, atômico) e puxão (`Logic/Pull`, puro e testado). Trancos são
   disparados pelo progresso e o cabo só arrebenta depois de `GraceSeconds` (latência).
-  Parâmetros em `Config/Harpoon`. Provisório até a Mochila (4c): captura vai direto à câmara.
+  Parâmetros em `Config/Harpoon`. Com a mochila cheia o disparo é recusado.
+- Mochila: `data.Backpack` (ids de `data.Aliens`, fora das câmaras), capacidade por nível em
+  `Config/Backpack`. `AlienService` (AddToBackpack, UnloadBackpack) guarda as regras;
+  `BackpackService` cuida do tanque nas costas e do Painel de Descarga (`UnloadPanel`, laranja,
+  só o dono). `Logic/Backpack` é puro e testado. Contagem replicada nos atributos
+  `BackpackCount`/`BackpackCapacity` do Player. Debug: `/mochila`.
 - UI da caçada em Fusion 0.3 (`client/Controllers/HarpoonController`); cabo em `client/Effects/Cable`.
 
 ## Dados salvos
