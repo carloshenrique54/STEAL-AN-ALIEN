@@ -7,6 +7,7 @@ local specs = {
 	"config",
 	"data",
 	"layout",
+	"production",
 }
 
 for _, name in specs do

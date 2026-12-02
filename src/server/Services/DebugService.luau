@@ -2,6 +2,9 @@
 -- Comandos de chat para testes. Ativos só no Studio ou para Config.Debug.AdminUserIds.
 --   /gosma <quantia>   adiciona (ou remove, se negativa) Gosma
 --   /dados             mostra um resumo do perfil no Output
+--   /alien <Especie> [Mutacao]  cria um alien e coloca na primeira câmara livre
+--   /coletar           recolhe a Gosma das câmaras (igual ao Painel de Coleta)
+--   /tempo <segundos>  adianta a produção das câmaras (testar acúmulo e teto)
 --   /resetdados        apaga o progresso e desconecta
 
 local Players = game:GetService("Players")
@@ -10,6 +13,8 @@ local RunService = game:GetService("RunService")
 local TextChatService = game:GetService("TextChatService")
 
 local DebugConfig = require(ReplicatedStorage.Shared.Config.Debug)
+local AlienService = require(script.Parent.AlienService)
+local ChamberService = require(script.Parent.ChamberService)
 local CurrencyService = require(script.Parent.CurrencyService)
 local DataService = require(script.Parent.DataService)
 
@@ -47,6 +52,42 @@ local commands: { Command } = {
 			end
 			return `v{data.Version} | Gosma {data.Gosma} | aliens {alienCount} | base nível {data.BaseLevel}`
 				.. ` | tempo de jogo {math.floor(DataService:GetPlaytime(player))}s`
+		end,
+	},
+	{
+		Alias = "/alien",
+		Run = function(player, args)
+			local speciesId, mutationId = args[1], args[2]
+			if not speciesId then
+				return "uso: /alien <Especie> [Mutacao]  (ex.: /alien Zorp Dourado)"
+			end
+			local id = AlienService:Give(player, speciesId, mutationId)
+			if not id then
+				return "espécie ou mutação inválida (nomes como no Config, ex.: Zorp, Cosmico)"
+			end
+			local slot = AlienService:FindFreeSlot(player)
+			if slot and AlienService:PlaceInChamber(player, id, slot) then
+				return `alien {id} ({speciesId}) na câmara {slot}`
+			end
+			return `alien {id} ({speciesId}) na reserva (sem câmara livre)`
+		end,
+	},
+	{
+		Alias = "/coletar",
+		Run = function(player)
+			local amount = ChamberService:Collect(player)
+			return `coletou {math.floor(amount)} Gosma, saldo {CurrencyService:Get(player)}`
+		end,
+	},
+	{
+		Alias = "/tempo",
+		Run = function(player, args)
+			local seconds = tonumber(args[1])
+			if not seconds or seconds ~= seconds or math.abs(seconds) == math.huge then
+				return "uso: /tempo <segundos>  (adianta a produção das câmaras)"
+			end
+			ChamberService:Rewind(player, seconds)
+			return `câmaras adiantadas em {seconds}s, pendente {math.floor(ChamberService:GetPending(player))}`
 		end,
 	},
 	{

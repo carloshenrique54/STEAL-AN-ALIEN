@@ -22,8 +22,12 @@ modo simulado e nada é salvo.
 
 ## Estado do projeto
 - Etapa 0 (ferramentas) e Etapa 1 (dados e salvamento): concluídas e testadas no Studio.
-- Etapa 2 (terrenos e base nível 1): código pronto na branch `etapa-2-terrenos`,
-  passa em lint, tipos e testes Lune, mas **ainda não foi testada no Studio**.
-  Teste: aba Test → Clients and Servers → 2 Players → Start; cada jogador deve
-  nascer numa base diferente e a base deve sumir quando o dono sai.
-- Próxima: Etapa 3 (câmaras, aliens e produção), seção 16 do GDD.
+- Etapa 2 (terrenos e base nível 1): concluída e testada no Studio com 2 jogadores
+  (Servidor e clientes + Adicionar clientes). Já está na `main`.
+- Etapa 3 (câmaras, aliens e produção): código na branch `etapa-3-camaras`, passa em
+  lint, tipos e testes Lune, **ainda não testada no Studio**. Teste no Studio (1 jogador):
+  `/alien Zorp` coloca um alien na câmara 1; `/tempo 600` adianta 10 min; o painel mostra
+  "Gosma pronta"; `/coletar` ou o botão do Painel de Coleta recolhe; sair e voltar mantém
+  o alien. Teto de 30 min por câmara (`/tempo 99999` não passa disso).
+- Pendente de etapas futuras: animação dos aliens no cliente (arte) e ganhos offline a 50% (Etapa 9).
+  Por enquanto, a produção acumulada durante a ausência vale 100%, até o teto de 30 min.

@@ -53,6 +53,16 @@ executados por `shared/Util/Loader`.
   é o contrato dos outros sistemas: manter os nomes ao trocar pela arte final.
 - Geometria pura em `shared/Logic/BaseLayout` (testada no Lune).
 
+## Câmaras e produção
+- Alien é dado (`data.Aliens[id]`: espécie, mutação); câmara = `data.Chambers[slot] = id`.
+  Aliens sem câmara ficam só em `Aliens` (reserva). Tudo passa por `AlienService`.
+- Produção por horário: `data.ChamberCollectedAt[slot]` + `shared/Logic/Production`
+  (pura, testada no Lune), com teto de `Economy.ChamberAccumulationCapSeconds`.
+  Nunca somar Gosma por tick.
+- `ChamberService` mostra o alien (greybox), cuida do Painel de Coleta (ProximityPrompt,
+  só o dono recolhe) e do contador "Gosma pronta". `BaseService.Built` povoa a base ao montar.
+- Comandos de debug: `/alien`, `/coletar`, `/tempo`.
+
 ## Dados salvos
 - ProfileStore oficial copiado em `src/server/Vendor/` (não editar; fora do lint).
 - Formato em `shared/Types.luau`; perfil inicial em `DataService/Template.luau`;
