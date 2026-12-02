@@ -29,7 +29,7 @@ modo simulado e nada é salvo.
   `/esconderijos`, `/ir` e `/sair` servem para testar a caçada; as respostas aparecem no chat.
   Dica: se um código novo "não faz nada" no Studio, o Rojo provavelmente ficou desatualizado:
   Disconnect e Connect no plugin e Play de novo.
-- Etapa 4b (Arpão e puxão): branch `etapa-4b-arpao`, **ainda não testada no Studio**.
+- Etapa 4b (Arpão e puxão): concluída e testada no Studio. Já está na `main`.
   Teste: `/ir`, `/sair Zorp` (Common) e dispare com o botão **ARPÃO** (ou tecla F) olhando
   para o alien; segure **PUXAR** (ou E). Common enche em ~1,5 s. `/sair Glorbo` (Rare) tem
   2 trancos: quando a barra para e fica vermelha, SOLTE até acabar; segurar arrebenta o cabo.
