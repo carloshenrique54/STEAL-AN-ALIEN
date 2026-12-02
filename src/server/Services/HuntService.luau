@@ -134,6 +134,7 @@ end
 local function fillSpots()
 	local zones = activeZones()
 	if #zones == 0 then
+		warn("[Hunt] nenhuma zona ativa em Config/Zones")
 		return
 	end
 	local failures = 0

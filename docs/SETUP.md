@@ -25,11 +25,10 @@ modo simulado e nada é salvo.
 - Etapa 2 (terrenos e base nível 1): concluída e testada no Studio com 2 jogadores
   (Servidor e clientes + Adicionar clientes). Já está na `main`.
 - Etapa 3 (câmaras, aliens e produção): concluída e testada no Studio. Já está na `main`.
-- Etapa 4a (Net e esconderijos): branch `etapa-4a-esconderijos`, **ainda não testada no Studio**.
-  Teste: `/esconderijos` (deve dizer 40 esconderijos); `/ir` leva a um esconderijo (rocha
-  marrom no Deserto); `/sair` solta um alien perto dele (esfera com letreiro), que some
-  em ~15 s; sozinhos, aliens saem a cada ~8 s, no máximo 15 fora. No Deserto nunca sai
-  acima de Rare. As respostas dos comandos aparecem no chat.
+- Etapa 4a (Net e esconderijos): concluída e testada no Studio. Já está na `main`.
+  `/esconderijos`, `/ir` e `/sair` servem para testar a caçada; as respostas aparecem no chat.
+  Dica: se um código novo "não faz nada" no Studio, o Rojo provavelmente ficou desatualizado:
+  Disconnect e Connect no plugin e Play de novo.
 - Etapas 4b a 4e (arpão/puxão, mochila, detector/iscas, outros comportamentos): pendentes.
 - Pendente de etapas futuras: animação dos aliens no cliente (arte) e ganhos offline a 50% (Etapa 9).
   Por enquanto, a produção acumulada durante a ausência vale 100%, até o teto de 30 min.
