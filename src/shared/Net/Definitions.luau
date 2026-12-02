@@ -36,6 +36,12 @@ local definitions: { [string]: Definition } = {
 		Validators = { Validators.String(24), Validators.UnitVector3 },
 		MaxPerSecond = 3,
 	},
+	-- Comprar iscas na loja (id da isca, quantidade). O servidor limita pela Gosma e pelo estoque.
+	BaitBuy = {
+		Direction = "ToServer",
+		Validators = { Validators.String(24), Validators.Integer(1, 99) },
+		MaxPerSecond = 5,
+	},
 	-- O disparo acertou (true) ou errou (false e entra em recarga).
 	HarpoonResult = { Direction = "ToClient" },
 	-- Puxão começou: (peça do alien, marcas de tranco de 0 a 1, segundos para encher).

@@ -94,6 +94,10 @@ executados por `shared/Util/Loader`.
   (`HuntService:Bait`). O sorteio usa `RarityRoll.Merge(Baits.BaseMultipliers, multiplicadores)`;
   Secret só sai com a Cósmica. O alien de isca fica reservado a quem a jogou por
   `Hunt.BaitReserveSeconds` (`IsReservedForOther`, respeitado pelo `HarpoonService`).
+- Estoque de iscas: `data.BaitStock[baitId]` (v4 do perfil), máx. `Baits.MaxStock`. A loja
+  (`BaitBuy(id, qtd)`, botão LOJA/tecla B) compra pelo `BaitService` com `Logic/BaitShop.Plan`
+  (puro, testado); jogar a isca consome 1 do estoque (a Comum também é grátis a cada 30 s).
+  Estoque replicado nos atributos `BaitStock_<Id>` do Player.
 - Detector (`DetectorService`, `Config/Detector`, `Logic/Detector`): atributo `DetectorRange` por
   nível; `client/Controllers/DetectorController` bipa/treme a rocha mais próxima em State Hidden.
   Controles: G joga a isca, T troca de isca.
