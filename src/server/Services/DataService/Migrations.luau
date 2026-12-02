@@ -7,10 +7,19 @@
 
 local Migrations = {}
 
-Migrations.CURRENT_VERSION = 1
+Migrations.CURRENT_VERSION = 2
 
 local steps: { [number]: (data: any) -> () } = {
-	-- [2] = function(data) ... end,
+	-- v2 (Etapa 3): horário de recolhimento por câmara. Aliens já nas câmaras começam a
+	-- produzir a partir de agora, para não gerar Gosma retroativa.
+	[2] = function(data)
+		local collected = {}
+		local now = os.time()
+		for slot in data.Chambers or {} do
+			collected[slot] = now
+		end
+		data.ChamberCollectedAt = collected
+	end,
 }
 
 -- Retorna false se os dados vierem de uma versão mais nova que este código

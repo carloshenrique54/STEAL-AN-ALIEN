@@ -3,14 +3,19 @@
 -- O dono sempre (re)aparece no Spawn da própria base.
 
 local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
+local Signal = require(ReplicatedStorage.Shared.Util.Signal)
 local BaseBuilder = require(script.Parent.Parent.Base.BaseBuilder)
 local DataService = require(script.Parent.DataService)
 local PlotService = require(script.Parent.PlotService)
 
 local bases: { [Player]: Model } = {}
 
-local BaseService = {}
+local BaseService = {
+	-- Disparado quando a base do jogador termina de ser montada (para povoar câmaras etc.).
+	Built = Signal.new() :: Signal.Signal<Player, Model>,
+}
 
 function BaseService:GetBase(player: Player): Model?
 	return bases[player]
@@ -39,6 +44,7 @@ local function build(player: Player, plot: Model)
 	base:SetAttribute("OwnerUserId", player.UserId)
 	base.Parent = plot
 	bases[player] = base
+	BaseService.Built:Fire(player, base)
 
 	local character = player.Character
 	if character then
