@@ -7,7 +7,8 @@
 --   /tempo <segundos>  adianta a produção das câmaras (testar acúmulo e teto)
 --   /esconderijos      quantos esconderijos e aliens fora do esconderijo existem
 --   /ir                teleporta para um esconderijo aleatório
---   /sair              força o esconderijo escondido mais próximo a soltar um alien
+--   /sair [Especie]    força o esconderijo escondido mais próximo a soltar um alien
+--                      (com Especie, solta essa espécie: ex. /sair Glorbo)
 -- As respostas vão para o Output (servidor) e para o chat do jogador.
 --   /resetdados        apaga o progresso e desconecta
 
@@ -130,7 +131,7 @@ local commands: { Command } = {
 	},
 	{
 		Alias = "/sair",
-		Run = function(player)
+		Run = function(player, args)
 			local root = getRoot(player)
 			if not root then
 				return "personagem não carregado"
@@ -139,7 +140,7 @@ local commands: { Command } = {
 			if not spot then
 				return "nenhum esconderijo escondido"
 			end
-			HuntService:Emerge(spot)
+			HuntService:Emerge(spot, args[1])
 			local alien = spot.Alien
 			return `esconderijo {spot.Id} soltou {if alien then alien:GetAttribute("Species") else "?"}`
 				.. ` ({if alien then alien:GetAttribute("Rarity") else "?"})`

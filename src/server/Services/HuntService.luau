@@ -18,13 +18,15 @@ local RarityRoll = require(ReplicatedStorage.Shared.Logic.RarityRoll)
 local SpotPlacement = require(ReplicatedStorage.Shared.Logic.SpotPlacement)
 local AlienModel = require(script.Parent.Parent.Aliens.AlienModel)
 
-type Spot = {
+export type Spot = {
 	Id: number,
 	Zone: string,
 	Position: Vector3,
 	Model: Model,
 	State: "Hidden" | "Out",
 	Alien: Part?,
+	-- Caçador que arpoou o alien: ninguém mais pode arpoá-lo enquanto durar o puxão.
+	ClaimedBy: Player?,
 	-- os.clock() em que o alien volta a se esconder
 	ExpiresAt: number,
 }
@@ -124,6 +126,7 @@ local function createSpot(zone: Zones.Zone): Spot?
 		Model = model,
 		State = "Hidden",
 		Alien = nil,
+		ClaimedBy = nil,
 		ExpiresAt = 0,
 	}
 	spots[id] = spot
@@ -146,14 +149,20 @@ local function fillSpots()
 end
 
 -- Solta um alien: a raridade é sorteada agora, com o teto da zona do esconderijo.
-function HuntService:Emerge(spot: Spot)
+-- forcedSpeciesId é só para debug (/sair <Especie>).
+function HuntService:Emerge(spot: Spot, forcedSpeciesId: string?)
 	if spot.State ~= "Hidden" then
 		return
 	end
-	local zone = Zones.ById[spot.Zone]
-	local maxOrder = Rarities.ById[zone.MaxRarity].Order
-	local rarityId = RarityRoll.Roll(Rarities.List :: any, maxOrder, math.random(), nil)
-	local speciesId = pickSpecies(rarityId)
+	local speciesId: string
+	if forcedSpeciesId and Species.ById[forcedSpeciesId] then
+		speciesId = forcedSpeciesId
+	else
+		local zone = Zones.ById[spot.Zone]
+		local maxOrder = Rarities.ById[zone.MaxRarity].Order
+		local rarityId = RarityRoll.Roll(Rarities.List :: any, maxOrder, math.random(), nil)
+		speciesId = pickSpecies(rarityId)
+	end
 	local species = Species.ById[speciesId]
 
 	local alien = AlienModel.Build(speciesId, nil, Production.GosmaPerSecond(species.GosmaPerSecond, nil))
@@ -180,8 +189,35 @@ function HuntService:Hide(spot: Spot)
 		spot.Alien = nil
 	end
 	spot.State = "Hidden"
+	spot.ClaimedBy = nil
 	spot.Model:SetAttribute("State", "Hidden")
 	outsideCount -= 1
+end
+
+-- Reserva o alien para um caçador. Falha se já foi arpoado por outro ou não está fora.
+function HuntService:Claim(spot: Spot, player: Player): boolean
+	if spot.State ~= "Out" or spot.ClaimedBy ~= nil or spots[spot.Id] ~= spot then
+		return false
+	end
+	spot.ClaimedBy = player
+	if spot.Alien then
+		spot.Alien:SetAttribute("Claimed", true)
+	end
+	return true
+end
+
+-- Captura: remove o alien e o esconderijo; o laço de manutenção repõe outro em seguida.
+function HuntService:Capture(spot: Spot)
+	if spot.State ~= "Out" or spots[spot.Id] ~= spot then
+		return
+	end
+	spots[spot.Id] = nil
+	spotCount -= 1
+	outsideCount -= 1
+	spot.State = "Hidden"
+	spot.ClaimedBy = nil
+	spot.Alien = nil
+	spot.Model:Destroy()
 end
 
 function HuntService:GetSpots(): { [number]: Spot }
@@ -212,7 +248,7 @@ end
 
 local function hideExpired(now: number)
 	for _, spot in spots do
-		if spot.State == "Out" and now >= spot.ExpiresAt then
+		if spot.State == "Out" and spot.ClaimedBy == nil and now >= spot.ExpiresAt then
 			HuntService:Hide(spot)
 		end
 	end

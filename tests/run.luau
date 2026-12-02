@@ -9,6 +9,7 @@ local specs = {
 	"layout",
 	"production",
 	"hunt",
+	"pull",
 }
 
 for _, name in specs do

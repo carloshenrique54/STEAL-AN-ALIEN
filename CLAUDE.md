@@ -75,7 +75,13 @@ executados por `shared/Util/Loader`.
   (`Config/Zones`) e solta aliens (até `Hunt.MaxOutside`), sorteando raridade e espécie
   no servidor via `Logic/RarityRoll` (teto de raridade por zona).
 - `server/Aliens/AlienModel` é o visual provisório do alien (câmara e caçada).
-- Debug: `/esconderijos`, `/ir`, `/sair`. Respostas dos comandos vão ao chat do jogador.
+- Debug: `/esconderijos`, `/ir`, `/sair [Especie]`. Respostas dos comandos vão ao chat do jogador.
+- Arpão (`HarpoonService`): cliente manda só `HarpoonFire(direção)` e `PullHold(bool)`.
+  Servidor: mira assistida (`Logic/Aim`), alcance, linha de visão, recarga, reserva do alien
+  (`HuntService:Claim`, atômico) e puxão (`Logic/Pull`, puro e testado). Trancos são
+  disparados pelo progresso e o cabo só arrebenta depois de `GraceSeconds` (latência).
+  Parâmetros em `Config/Harpoon`. Provisório até a Mochila (4c): captura vai direto à câmara.
+- UI da caçada em Fusion 0.3 (`client/Controllers/HarpoonController`); cabo em `client/Effects/Cable`.
 
 ## Dados salvos
 - ProfileStore oficial copiado em `src/server/Vendor/` (não editar; fora do lint).

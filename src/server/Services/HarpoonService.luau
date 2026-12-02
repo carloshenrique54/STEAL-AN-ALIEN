@@ -1,0 +1,234 @@
+--!strict
+-- Arpão e puxão (GDD seção 9). O cliente só envia intenções (disparar na direção da câmera,
+-- segurar/soltar "Puxar"). O servidor escolhe o alvo (mira assistida), confere alcance,
+-- linha de visão e recarga, reserva o alien para quem acertou primeiro, roda o puxão
+-- (Logic/Pull) e decide o resultado.
+--
+-- Provisório até a Etapa 4c (Mochila): o alien capturado vai direto para a primeira
+-- câmara livre, ou para a reserva se não houver.
+
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
+local Workspace = game:GetService("Workspace")
+
+local Harpoon = require(ReplicatedStorage.Shared.Config.Harpoon)
+local Species = require(ReplicatedStorage.Shared.Config.Species)
+local Aim = require(ReplicatedStorage.Shared.Logic.Aim)
+local Pull = require(ReplicatedStorage.Shared.Logic.Pull)
+local AlienService = require(script.Parent.AlienService)
+local DataService = require(script.Parent.DataService)
+local HuntService = require(script.Parent.HuntService)
+local NetServer = require(script.Parent.Parent.Net.NetServer)
+
+local PROGRESS_INTERVAL = 0.1
+
+type ActivePull = {
+	Spot: HuntService.Spot,
+	Pull: Pull.Pull,
+	SpeciesId: string,
+	LastSentAt: number,
+	LastJerking: boolean,
+}
+
+local active: { [Player]: ActivePull } = {}
+local cooldownUntil: { [Player]: number } = {}
+
+local HarpoonService = {}
+
+local function getRoot(player: Player): BasePart?
+	local character = player.Character
+	if not character then
+		return nil
+	end
+	local humanoid = character:FindFirstChildOfClass("Humanoid")
+	local root = character:FindFirstChild("HumanoidRootPart")
+	if not humanoid or humanoid.Health <= 0 or not root or not root:IsA("BasePart") then
+		return nil
+	end
+	return root
+end
+
+-- Personagens e os próprios esconderijos não bloqueiam o disparo; paredes e bases bloqueiam.
+local function buildRayParams(): RaycastParams
+	local ignore: { Instance } = {}
+	for _, other in Players:GetPlayers() do
+		if other.Character then
+			table.insert(ignore, other.Character)
+		end
+	end
+	local spotsFolder = Workspace:FindFirstChild("HidingSpots")
+	if spotsFolder then
+		table.insert(ignore, spotsFolder)
+	end
+	local params = RaycastParams.new()
+	params.FilterType = Enum.RaycastFilterType.Exclude
+	params.FilterDescendantsInstances = ignore
+	return params
+end
+
+local function miss(player: Player, now: number)
+	cooldownUntil[player] = now + Harpoon.MissCooldownSeconds
+	NetServer.Send(player, "HarpoonResult", false)
+end
+
+local function startPull(player: Player, data: any, spot: HuntService.Spot, now: number)
+	local alien = spot.Alien :: Part
+	local speciesId = alien:GetAttribute("Species") :: string
+	local tier = Harpoon.Pull[Species.ById[speciesId].Rarity]
+
+	local randoms: { number } = {}
+	for index = 1, tier.Jerks do
+		randoms[index] = math.random()
+	end
+	local level = math.clamp(data.Upgrades.Harpoon, 1, #Harpoon.PowerByLevel)
+	local plan = Pull.MakePlan({
+		Seconds = tier.Seconds,
+		Jerks = tier.Jerks,
+		Power = Harpoon.PowerByLevel[level],
+		JerkSeconds = Harpoon.JerkSeconds,
+		GraceSeconds = Harpoon.GraceSeconds,
+		IdleTimeoutSeconds = Harpoon.IdleTimeoutSeconds,
+		MaxSeconds = Harpoon.MaxPullSeconds,
+	}, randoms)
+
+	active[player] = {
+		Spot = spot,
+		Pull = Pull.new(plan, now),
+		SpeciesId = speciesId,
+		LastSentAt = now,
+		LastJerking = false,
+	}
+	NetServer.Send(player, "HarpoonResult", true)
+	NetServer.Send(player, "PullStarted", alien, plan.Markers, plan.Seconds)
+end
+
+local function onFire(player: Player, ...: any)
+	local direction = (...) :: Vector3
+	local now = os.clock()
+	if active[player] or now < (cooldownUntil[player] or 0) then
+		return
+	end
+	local data = DataService:GetData(player)
+	local root = getRoot(player)
+	if not data or not root then
+		return
+	end
+
+	local origin = root.Position + Vector3.new(0, Harpoon.EyeHeight, 0)
+	local params = buildRayParams()
+	local candidates: { Aim.Candidate } = {}
+	for id, spot in HuntService:GetSpots() do
+		local alien = spot.Alien
+		if spot.State == "Out" and spot.ClaimedBy == nil and alien then
+			local position = alien.Position
+			local offset = position - origin
+			if offset.Magnitude <= Harpoon.Range and Workspace:Raycast(origin, offset, params) == nil then
+				table.insert(candidates, { Id = id, X = position.X, Y = position.Y, Z = position.Z })
+			end
+		end
+	end
+
+	local targetId = Aim.PickTarget(
+		{ X = origin.X, Y = origin.Y, Z = origin.Z },
+		{ X = direction.X, Y = direction.Y, Z = direction.Z },
+		candidates,
+		Harpoon.Range,
+		math.rad(Harpoon.ConeHalfAngleDegrees)
+	)
+	local spot = if targetId then HuntService:GetSpots()[targetId] else nil
+	-- Claim é atômico: se outro caçador arpoou no mesmo instante, este falha.
+	if not spot or not HuntService:Claim(spot, player) then
+		miss(player, now)
+		return
+	end
+	startPull(player, data, spot, now)
+end
+
+local function onHold(player: Player, ...: any)
+	local holding = (...) == true
+	local entry = active[player]
+	if entry then
+		entry.Pull:SetHolding(holding, os.clock())
+	end
+end
+
+local function finish(player: Player, result: string)
+	local entry = active[player]
+	if not entry then
+		return
+	end
+	active[player] = nil
+
+	if result == "Captured" then
+		local species = Species.ById[entry.SpeciesId]
+		local data = DataService:GetData(player)
+		local text = `Capturou {species.DisplayName} ({species.Rarity})!`
+		if data then
+			local id = AlienService:Give(player, entry.SpeciesId, nil)
+			data.Stats.Captures += 1
+			local slot = AlienService:FindFreeSlot(player)
+			local placed = id ~= nil and slot ~= nil and AlienService:PlaceInChamber(player, id, slot)
+			text ..= if placed
+				then ` Foi para a câmara {slot}.`
+				else " Ficou na reserva (sem câmara livre)."
+		end
+		HuntService:Capture(entry.Spot)
+		NetServer.Send(player, "Notice", text)
+	else
+		HuntService:Hide(entry.Spot)
+		cooldownUntil[player] = os.clock() + Harpoon.MissCooldownSeconds
+		NetServer.Send(
+			player,
+			"Notice",
+			if result == "Broken" then "O cabo arrebentou! O alien fugiu." else "O alien escapou!"
+		)
+	end
+	NetServer.Send(player, "PullEnded", result)
+end
+
+local function step()
+	local now = os.clock()
+	for player, entry in active do
+		local root = getRoot(player)
+		local alien = entry.Spot.Alien
+		if not root or not alien or alien.Parent == nil then
+			finish(player, "Escaped")
+			continue
+		end
+		if (alien.Position - root.Position).Magnitude > Harpoon.Range * Harpoon.TetherFactor then
+			finish(player, "Escaped")
+			continue
+		end
+
+		local status = entry.Pull:Update(now)
+		if status ~= "Pulling" then
+			finish(player, status)
+			continue
+		end
+
+		local jerking = entry.Pull:IsJerking()
+		if jerking ~= entry.LastJerking or now - entry.LastSentAt >= PROGRESS_INTERVAL then
+			entry.LastJerking = jerking
+			entry.LastSentAt = now
+			NetServer.Send(player, "PullProgress", entry.Pull:GetProgress(), jerking)
+		end
+	end
+end
+
+function HarpoonService:Start()
+	NetServer.On("HarpoonFire", onFire)
+	NetServer.On("PullHold", onHold)
+	RunService.Heartbeat:Connect(step)
+
+	Players.PlayerRemoving:Connect(function(player)
+		local entry = active[player]
+		active[player] = nil
+		cooldownUntil[player] = nil
+		if entry then
+			HuntService:Hide(entry.Spot)
+		end
+	end)
+end
+
+return HarpoonService
