@@ -88,6 +88,16 @@ executados por `shared/Util/Loader`.
   `BackpackCount`/`BackpackCapacity` do Player. Debug: `/mochila`.
 - UI da caçada em Fusion 0.3 (`client/Controllers/HarpoonController`); cabo em `client/Effects/Cable`.
 
+- Iscas (`BaitService`, `Config/Baits`): cliente manda só `BaitThrow(idDaIsca, direção)`. Servidor
+  escolhe o esconderijo (mira assistida, `Hunt.BaitRange`), cobra (Comum grátis a cada 30 s via
+  atributo `FreeBaitReadyAt`), confere vaga (`HuntService:CanBait`) e agenda a saída em 2–4 s
+  (`HuntService:Bait`). O sorteio usa `RarityRoll.Merge(Baits.BaseMultipliers, multiplicadores)`;
+  Secret só sai com a Cósmica. O alien de isca fica reservado a quem a jogou por
+  `Hunt.BaitReserveSeconds` (`IsReservedForOther`, respeitado pelo `HarpoonService`).
+- Detector (`DetectorService`, `Config/Detector`, `Logic/Detector`): atributo `DetectorRange` por
+  nível; `client/Controllers/DetectorController` bipa/treme a rocha mais próxima em State Hidden.
+  Controles: G joga a isca, T troca de isca.
+
 ## Dados salvos
 - ProfileStore oficial copiado em `src/server/Vendor/` (não editar; fora do lint).
 - Formato em `shared/Types.luau`; perfil inicial em `DataService/Template.luau`;

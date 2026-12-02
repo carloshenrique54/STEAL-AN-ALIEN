@@ -1,0 +1,52 @@
+--!strict
+-- Iscas (GDD seção 9). Multipliers = peso extra por raridade no sorteio; o que não aparece vale 1.
+-- BaseMultipliers vale sempre: Secret só aparece com a Isca Cósmica (ou eventos, Etapa 8).
+-- Valores preliminares; a calibração fica na Etapa 5.
+
+export type Bait = {
+	Id: string,
+	Order: number,
+	DisplayName: string,
+	Price: number,
+	-- Se definido, o jogador ganha uma isca grátis a cada tantos segundos (só a Comum).
+	FreeEverySeconds: number?,
+	Multipliers: { [string]: number },
+}
+
+local list: { Bait } = {
+	{
+		Id = "Common",
+		Order = 1,
+		DisplayName = "Comum",
+		Price = 20,
+		FreeEverySeconds = 30,
+		Multipliers = {},
+	},
+	{
+		-- Chance de Rare ou melhor 2× maior.
+		Id = "Radioactive",
+		Order = 2,
+		DisplayName = "Radioativa",
+		Price = 2_000,
+		Multipliers = { Rare = 2, Epic = 2, Legendary = 2, Mythic = 2 },
+	},
+	{
+		-- Chance de Epic ou melhor 3× maior, e uma pequena chance de Secret.
+		Id = "Cosmic",
+		Order = 3,
+		DisplayName = "Cósmica",
+		Price = 250_000,
+		Multipliers = { Epic = 3, Legendary = 3, Mythic = 3, Secret = 100 },
+	},
+}
+
+local byId: { [string]: Bait } = {}
+for _, bait in list do
+	byId[bait.Id] = table.freeze(bait)
+end
+
+return table.freeze({
+	BaseMultipliers = table.freeze({ Secret = 0 }),
+	List = table.freeze(list),
+	ById = table.freeze(byId),
+})

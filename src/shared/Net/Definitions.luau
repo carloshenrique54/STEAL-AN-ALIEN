@@ -30,6 +30,12 @@ local definitions: { [string]: Definition } = {
 		Validators = { Validators.Boolean },
 		MaxPerSecond = 20,
 	},
+	-- Jogar a isca (id da isca, direção da câmera). O servidor escolhe o esconderijo.
+	BaitThrow = {
+		Direction = "ToServer",
+		Validators = { Validators.String(24), Validators.UnitVector3 },
+		MaxPerSecond = 3,
+	},
 	-- O disparo acertou (true) ou errou (false e entra em recarga).
 	HarpoonResult = { Direction = "ToClient" },
 	-- Puxão começou: (peça do alien, marcas de tranco de 0 a 1, segundos para encher).

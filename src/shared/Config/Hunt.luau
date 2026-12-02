@@ -13,5 +13,14 @@ return table.freeze({
 	-- Quanto tempo o alien fica fora antes de voltar a se esconder.
 	OutsideSeconds = 15,
 	-- Frequência do laço de manutenção do servidor.
-	TickSeconds = 1,
+	TickSeconds = 0.5,
+
+	-- Iscas: alcance e cone da mira, atraso até o alien sair, reserva para quem jogou a isca
+	-- e intervalo mínimo entre lançamentos.
+	BaitRange = 30,
+	BaitConeHalfAngleDegrees = 45,
+	BaitDelayMinSeconds = 2,
+	BaitDelayMaxSeconds = 4,
+	BaitReserveSeconds = 5,
+	BaitThrowCooldownSeconds = 1,
 })

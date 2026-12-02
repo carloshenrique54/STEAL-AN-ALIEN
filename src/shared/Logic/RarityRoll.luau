@@ -11,6 +11,18 @@ export type Entry = {
 
 local RarityRoll = {}
 
+-- Junta multiplicadores: o que `override` define substitui o valor de `base`
+-- (assim a Isca Cósmica pode liberar o Secret, que a base mantém em 0).
+function RarityRoll.Merge(base: { [string]: number }, override: { [string]: number }?): { [string]: number }
+	local merged = table.clone(base)
+	if override then
+		for id, multiplier in override do
+			merged[id] = multiplier
+		end
+	end
+	return merged
+end
+
 -- entries: raridades (qualquer ordem). maxOrder: teto da zona; um sorteio acima dele vira a
 -- raridade de ordem maxOrder. multipliers: peso extra por raridade (iscas e eventos).
 function RarityRoll.Roll(
