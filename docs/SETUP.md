@@ -35,7 +35,7 @@ modo simulado e nada é salvo.
   2 trancos: quando a barra para e fica vermelha, SOLTE até acabar; segurar arrebenta o cabo.
   Capturado: o alien vai para uma câmara livre (provisório até a Mochila).
   Com 2 jogadores, só um consegue arpoar o mesmo alien.
-- Etapa 4c (Mochila e descarga): branch `etapa-4c-mochila`, **ainda não testada no Studio**.
+- Etapa 4c (Mochila e descarga): concluída e testada no Studio. Já está na `main`.
   Teste: caçar um alien (`/ir`, `/sair Zorp`, ARPÃO, PUXAR): o contador "Mochila 1/2" sobe e
   uma bolinha aparece no tanque nas costas. Com 2/2 o disparo é recusado com aviso. Na base,
   o painel laranja (esquerda) com o botão "Descarregar Mochila" move os aliens para câmaras
