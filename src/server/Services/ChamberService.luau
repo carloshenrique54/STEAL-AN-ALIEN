@@ -50,6 +50,22 @@ function ChamberService:GetPending(player: Player): number
 	return total
 end
 
+-- Gosma por segundo somada de todas as câmaras ocupadas.
+function ChamberService:GetRate(player: Player): number
+	local data = DataService:GetData(player)
+	if not data then
+		return 0
+	end
+	local total = 0
+	for _, alienId in data.Chambers do
+		local record = data.Aliens[alienId]
+		if record then
+			total += gpsOf(record)
+		end
+	end
+	return total
+end
+
 -- Recolhe a Gosma de todas as câmaras de uma vez. Devolve quanto foi recolhido.
 function ChamberService:Collect(player: Player): number
 	local data = DataService:GetData(player)
@@ -177,6 +193,9 @@ end
 
 local function refreshPanels()
 	for _, player in Players:GetPlayers() do
+		-- Replicados ao HUD do dono (somente leitura no cliente).
+		player:SetAttribute("GosmaPerSecond", ChamberService:GetRate(player))
+		player:SetAttribute("GosmaPending", math.floor(ChamberService:GetPending(player)))
 		local base = BaseService:GetBase(player)
 		local panel = base and base:FindFirstChild("CollectPanel")
 		local gui = panel and panel:FindFirstChild("PendingGui")
