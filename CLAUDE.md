@@ -63,6 +63,20 @@ executados por `shared/Util/Loader`.
   só o dono recolhe) e do contador "Gosma pronta". `BaseService.Built` povoa a base ao montar.
 - Comandos de debug: `/alien`, `/coletar`, `/tempo`.
 
+## Rede (Net)
+- Todas as remotes são declaradas em `shared/Net/Definitions` (Direction ToClient/ToServer).
+  Remotes ToServer exigem `Validators` (um por argumento) e `MaxPerSecond`.
+- Servidor: `server/Net/NetServer` (`Send`, `On`); `On` valida argumentos e limita a
+  frequência por jogador antes de chamar o handler. Cliente: `client/Net/NetClient`.
+- Validadores e limite de frequência são lógica pura, testados no Lune.
+
+## Caçada
+- `HuntService` mantém até `Hunt.MaxSpots` esconderijos nas zonas com `Active = true`
+  (`Config/Zones`) e solta aliens (até `Hunt.MaxOutside`), sorteando raridade e espécie
+  no servidor via `Logic/RarityRoll` (teto de raridade por zona).
+- `server/Aliens/AlienModel` é o visual provisório do alien (câmara e caçada).
+- Debug: `/esconderijos`, `/ir`, `/sair`. Respostas dos comandos vão ao chat do jogador.
+
 ## Dados salvos
 - ProfileStore oficial copiado em `src/server/Vendor/` (não editar; fora do lint).
 - Formato em `shared/Types.luau`; perfil inicial em `DataService/Template.luau`;
