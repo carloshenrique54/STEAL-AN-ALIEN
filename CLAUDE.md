@@ -11,7 +11,7 @@ Fonte de verdade do design: o GDD "STEAL AN ALIEN! — Game Design Document"
 técnicas em `docs/`.
 
 ## Tecnologias
-- Roblox Studio (no Linux via Vinegar), Luau, Rojo, Git e GitHub
+- Roblox Studio, Luau, Rojo, Git e GitHub (setup em `docs/SETUP.md`)
 - Ferramentas via Rokit (`rokit.toml`): rojo, wally, selene, stylua, lune, luau-lsp
 - Pacotes via Wally (`wally.toml` → `Packages/`, fora do Git): Fusion (UI)
 
@@ -45,6 +45,13 @@ executados por `shared/Util/Loader`.
 - `rojo build -o build/game.rbxl` — verifica se o projeto monta
 - `./tools/typecheck.sh` — checagem de tipos (luau-lsp)
 - `lune run tests/run.luau` — testes da lógica pura e das Configs
+
+## Terrenos e base
+- `PlotService` atribui um dos 8 terrenos (anel, `Config/Plots`) quando o perfil carrega e libera na saída.
+- `BaseService` monta a base via `server/Base/BaseBuilder` (greybox). A hierarquia
+  documentada no topo do BaseBuilder (Door, Chambers/ChamberN, CollectPanel, Spawn)
+  é o contrato dos outros sistemas: manter os nomes ao trocar pela arte final.
+- Geometria pura em `shared/Logic/BaseLayout` (testada no Lune).
 
 ## Dados salvos
 - ProfileStore oficial copiado em `src/server/Vendor/` (não editar; fora do lint).

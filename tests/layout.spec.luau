@@ -1,0 +1,57 @@
+-- Layout dos terrenos e da sala da base.
+
+local Check = require("./lib/Check")
+local BaseLayout = require("../src/shared/Logic/BaseLayout")
+local Plots = require("../src/shared/Config/Plots")
+local BaseLevels = require("../src/shared/Config/BaseLevels")
+
+local function distance(a, b): number
+	return math.sqrt((a.X - b.X) ^ 2 + (a.Z - b.Z) ^ 2)
+end
+
+return function()
+	-- Terrenos não se sobrepõem e ficam no anel.
+	local positions = {}
+	for i = 1, Plots.Count do
+		positions[i] = BaseLayout.PlotPosition(i, Plots.Count, Plots.RingRadius)
+		Check.near(distance(positions[i], { X = 0, Z = 0 }), Plots.RingRadius, `terreno {i} no raio do anel`)
+	end
+	for i = 1, Plots.Count do
+		for j = i + 1, Plots.Count do
+			Check.that(
+				distance(positions[i], positions[j]) >= Plots.Size * math.sqrt(2),
+				`terrenos {i} e {j} não se sobrepõem`
+			)
+		end
+	end
+
+	-- Salas dos níveis do MVP cabem no terreno e têm as câmaras certas.
+	local half = BaseLayout.CHAMBER_SIZE / 2
+	for _, level in BaseLevels.List do
+		if level.InMVP then
+			local room = BaseLayout.Room(level.Chambers)
+			local tag = `nível {level.Level}`
+			Check.that(#room.Chambers == level.Chambers, `{tag}: {level.Chambers} câmaras`)
+			Check.that(room.Width <= Plots.Size and room.Depth <= Plots.Size, `{tag}: sala cabe no terreno`)
+			Check.that(room.DoorWidth < room.Width, `{tag}: porta menor que a parede`)
+
+			for i, chamber in room.Chambers do
+				Check.that(
+					math.abs(chamber.X) + half <= room.Width / 2
+						and math.abs(chamber.Z) + half <= room.Depth / 2,
+					`{tag}: câmara {i} dentro da sala`
+				)
+				Check.that(
+					distance(chamber, room.Spawn) > BaseLayout.CHAMBER_SIZE,
+					`{tag}: câmara {i} longe do spawn`
+				)
+				for j = i + 1, #room.Chambers do
+					Check.that(
+						distance(chamber, room.Chambers[j]) >= BaseLayout.CHAMBER_SIZE,
+						`{tag}: câmaras {i} e {j} não se sobrepõem`
+					)
+				end
+			end
+		end
+	end
+end
