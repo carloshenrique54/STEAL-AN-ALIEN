@@ -34,7 +34,7 @@ function BaseLayout.Columns(chamberCount: number): number
 	return if chamberCount <= 6 then 3 else 4
 end
 
--- Sala única com as câmaras em fileiras a partir da parede do fundo.
+-- Sala única com as câmaras em fileiras a partir da porta: a câmara 1 é a mais próxima da entrada.
 -- Provisório até a Etapa 5, quando os níveis ganham salas separadas.
 function BaseLayout.Room(chamberCount: number): Room
 	local columns = BaseLayout.Columns(chamberCount)
@@ -48,7 +48,7 @@ function BaseLayout.Room(chamberCount: number): Room
 		local column = (i - 1) % columns
 		table.insert(chambers, {
 			X = (column - (columns - 1) / 2) * CHAMBER_SPACING,
-			Z = depth / 2 - CHAMBER_SPACING / 2 - row * CHAMBER_SPACING,
+			Z = -depth / 2 + FRONT_CLEARANCE + CHAMBER_SPACING / 2 + row * CHAMBER_SPACING,
 		})
 	end
 

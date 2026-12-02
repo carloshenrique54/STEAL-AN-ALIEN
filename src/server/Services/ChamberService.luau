@@ -86,10 +86,11 @@ local function buildLabel(record: Types.AlienRecord): BillboardGui
 
 	local gui = Instance.new("BillboardGui")
 	gui.Name = "Label"
-	gui.Size = UDim2.fromOffset(180, 70)
+	gui.Size = UDim2.fromOffset(220, 80)
 	gui.StudsOffset = Vector3.new(0, 3, 0)
-	gui.AlwaysOnTop = false
-	gui.MaxDistance = 60
+	-- Aparece através do vidro da câmara e das outras câmaras da frente.
+	gui.AlwaysOnTop = true
+	gui.MaxDistance = 80
 
 	local label = Instance.new("TextLabel")
 	label.Size = UDim2.fromScale(1, 1)
