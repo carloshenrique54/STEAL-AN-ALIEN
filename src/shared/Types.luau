@@ -20,6 +20,8 @@ export type PlayerData = {
 	ChamberCollectedAt: { [string]: number },
 	-- alienIds dos aliens na Mochila de Contenção (continuam em Aliens, fora das câmaras)
 	Backpack: { string },
+	-- [baitId] = quantidade de iscas compradas e ainda não usadas
+	BaitStock: { [string]: number },
 	-- [alienId] = true para aliens em Câmara Selada
 	Sealed: { [string]: boolean },
 	BaseLevel: number,

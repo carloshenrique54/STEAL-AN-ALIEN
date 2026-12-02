@@ -5,13 +5,14 @@ local Template = {}
 
 function Template.Create()
 	return {
-		Version = 3,
+		Version = 4,
 		Gosma = 0,
 		NextAlienId = 1,
 		Aliens = {},
 		Chambers = {},
 		ChamberCollectedAt = {},
 		Backpack = {},
+		BaitStock = {},
 		Sealed = {},
 		BaseLevel = 1,
 		Upgrades = {

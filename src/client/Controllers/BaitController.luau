@@ -41,12 +41,100 @@ function BaitController:Start()
 		selected:set(Fusion.peek(selected) % #Baits.List + 1)
 	end
 
+	-- Estoque por isca, replicado pelo servidor nos atributos BaitStock_<Id>.
+	local stock = scope:Value({} :: { [string]: number })
+	local shopOpen = scope:Value(false)
+	local function syncStock()
+		local counts: { [string]: number } = {}
+		for _, bait in Baits.List do
+			counts[bait.Id] = player:GetAttribute(`BaitStock_{bait.Id}`) or 0
+		end
+		stock:set(counts)
+	end
+	for _, bait in Baits.List do
+		player:GetAttributeChangedSignal(`BaitStock_{bait.Id}`):Connect(syncStock)
+	end
+	syncStock()
+
+	local function toggleShop()
+		shopOpen:set(not Fusion.peek(shopOpen))
+	end
+
 	local function label(use: any): string
 		local bait = Baits.List[use(selected)]
-		local price = if bait.FreeEverySeconds
-			then (if use(freeIn) <= 0 then "Grátis" else `{math.ceil(use(freeIn))}s`)
-			else Format.Number(bait.Price)
-		return `{bait.DisplayName}\n{price}`
+		local count = use(stock)[bait.Id] or 0
+		local status = if bait.FreeEverySeconds and use(freeIn) <= 0
+			then "Grátis"
+			else (if bait.FreeEverySeconds then `{math.ceil(use(freeIn))}s` else "")
+		return `{bait.DisplayName} x{count}\n{status}`
+	end
+
+	local function buyButton(bait: Baits.Bait, quantity: number)
+		return scope:New("TextButton")({
+			Name = `Buy{quantity}`,
+			Size = UDim2.fromOffset(64, 32),
+			BackgroundColor3 = Color3.fromRGB(0, 229, 255),
+			Font = Enum.Font.FredokaOne,
+			TextSize = 14,
+			TextColor3 = Color3.fromRGB(20, 24, 36),
+			Text = `+{quantity}`,
+			[OnEvent("Activated")] = function()
+				NetClient.Send("BaitBuy", bait.Id, quantity)
+			end,
+			[Children] = { scope:New("UICorner")({ CornerRadius = UDim.new(0, 8) }) } :: any,
+		})
+	end
+
+	local function shopRow(bait: Baits.Bait)
+		local buttons: { any } = {
+			scope:New("UIListLayout")({
+				FillDirection = Enum.FillDirection.Horizontal,
+				HorizontalAlignment = Enum.HorizontalAlignment.Right,
+				VerticalAlignment = Enum.VerticalAlignment.Center,
+				Padding = UDim.new(0, 6),
+			}),
+		}
+		for _, quantity in Baits.BuyQuantities do
+			table.insert(buttons, buyButton(bait, quantity))
+		end
+		return scope:New("Frame")({
+			Name = bait.Id,
+			Size = UDim2.new(1, 0, 0, 46),
+			BackgroundTransparency = 1,
+			LayoutOrder = bait.Order,
+			[Children] = {
+				scope:New("TextLabel")({
+					Size = UDim2.fromScale(0.55, 1),
+					BackgroundTransparency = 1,
+					Font = Enum.Font.FredokaOne,
+					TextSize = 15,
+					TextXAlignment = Enum.TextXAlignment.Left,
+					TextColor3 = ORANGE,
+					Text = scope:Computed(function(use)
+						return `{bait.DisplayName} ({Format.Number(bait.Price)})\nTem: {use(stock)[bait.Id] or 0}`
+					end),
+				}),
+				scope:New("Frame")({
+					AnchorPoint = Vector2.new(1, 0),
+					Position = UDim2.fromScale(1, 0),
+					Size = UDim2.fromScale(0.45, 1),
+					BackgroundTransparency = 1,
+					[Children] = buttons :: any,
+				}),
+			} :: any,
+		})
+	end
+
+	local rows: { any } = {
+		scope:New("UIListLayout")({ SortOrder = Enum.SortOrder.LayoutOrder, Padding = UDim.new(0, 4) }),
+		scope:New("UIPadding")({
+			PaddingTop = UDim.new(0, 36),
+			PaddingLeft = UDim.new(0, 10),
+			PaddingRight = UDim.new(0, 10),
+		}),
+	}
+	for _, bait in Baits.List do
+		table.insert(rows, shopRow(bait))
 	end
 
 	scope:New("ScreenGui")({
@@ -73,7 +161,7 @@ function BaitController:Start()
 				Name = "BaitSelector",
 				AnchorPoint = Vector2.new(1, 1),
 				Position = UDim2.new(1, -250, 1, -130),
-				Size = UDim2.fromOffset(110, 44),
+				Size = UDim2.fromOffset(130, 44),
 				BackgroundColor3 = Color3.fromRGB(20, 24, 36),
 				BackgroundTransparency = 0.2,
 				Font = Enum.Font.FredokaOne,
@@ -83,6 +171,61 @@ function BaitController:Start()
 				Text = scope:Computed(label),
 				[OnEvent("Activated")] = cycle,
 				[Children] = { scope:New("UICorner")({ CornerRadius = UDim.new(0, 10) }) } :: any,
+			}),
+			scope:New("TextButton")({
+				Name = "ShopButton",
+				AnchorPoint = Vector2.new(1, 1),
+				Position = UDim2.new(1, -250, 1, -182),
+				Size = UDim2.fromOffset(110, 36),
+				BackgroundColor3 = Color3.fromRGB(0, 229, 255),
+				Font = Enum.Font.FredokaOne,
+				TextSize = 16,
+				TextColor3 = Color3.fromRGB(20, 24, 36),
+				Text = "LOJA (B)",
+				[OnEvent("Activated")] = toggleShop,
+				[Children] = { scope:New("UICorner")({ CornerRadius = UDim.new(0, 10) }) } :: any,
+			}),
+			scope:New("Frame")({
+				Name = "ShopPanel",
+				AnchorPoint = Vector2.new(0.5, 0.5),
+				Position = UDim2.fromScale(0.5, 0.36),
+				Size = UDim2.fromOffset(340, 210),
+				Active = true,
+				BackgroundColor3 = Color3.fromRGB(20, 24, 36),
+				BackgroundTransparency = 0.1,
+				Visible = shopOpen,
+				[Children] = {
+					scope:New("UICorner")({ CornerRadius = UDim.new(0, 14) }),
+					scope:New("TextLabel")({
+						Size = UDim2.new(1, -50, 0, 32),
+						Position = UDim2.fromOffset(10, 2),
+						BackgroundTransparency = 1,
+						Font = Enum.Font.FredokaOne,
+						TextSize = 20,
+						TextXAlignment = Enum.TextXAlignment.Left,
+						TextColor3 = Color3.fromRGB(0, 229, 255),
+						Text = "Loja de iscas",
+					}),
+					scope:New("TextButton")({
+						Name = "Close",
+						AnchorPoint = Vector2.new(1, 0),
+						Position = UDim2.new(1, -8, 0, 4),
+						Size = UDim2.fromOffset(30, 28),
+						BackgroundColor3 = Color3.fromRGB(255, 90, 90),
+						Font = Enum.Font.FredokaOne,
+						TextSize = 16,
+						TextColor3 = Color3.new(1, 1, 1),
+						Text = "X",
+						[OnEvent("Activated")] = toggleShop,
+						[Children] = { scope:New("UICorner")({ CornerRadius = UDim.new(0, 8) }) } :: any,
+					}),
+					scope:New("Frame")({
+						Name = "Rows",
+						Size = UDim2.fromScale(1, 1),
+						BackgroundTransparency = 1,
+						[Children] = rows :: any,
+					}),
+				} :: any,
 			}),
 		},
 	})
@@ -108,6 +251,8 @@ function BaitController:Start()
 			throw()
 		elseif input.KeyCode == Enum.KeyCode.T then
 			cycle()
+		elseif input.KeyCode == Enum.KeyCode.B then
+			toggleShop()
 		end
 	end)
 end

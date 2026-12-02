@@ -46,6 +46,9 @@ for _, bait in list do
 end
 
 return table.freeze({
+	-- Loja: máximo de iscas guardadas de cada tipo e quantidades dos botões de compra.
+	MaxStock = 99,
+	BuyQuantities = table.freeze({ 1, 5 }),
 	BaseMultipliers = table.freeze({ Secret = 0 }),
 	List = table.freeze(list),
 	ById = table.freeze(byId),

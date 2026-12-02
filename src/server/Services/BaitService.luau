@@ -11,6 +11,8 @@ local Baits = require(ReplicatedStorage.Shared.Config.Baits)
 local Harpoon = require(ReplicatedStorage.Shared.Config.Harpoon)
 local Hunt = require(ReplicatedStorage.Shared.Config.Hunt)
 local Aim = require(ReplicatedStorage.Shared.Logic.Aim)
+local BaitShop = require(ReplicatedStorage.Shared.Logic.BaitShop)
+local Types = require(ReplicatedStorage.Shared.Types)
 local CurrencyService = require(script.Parent.CurrencyService)
 local DataService = require(script.Parent.DataService)
 local HarpoonService = require(script.Parent.HarpoonService)
@@ -23,6 +25,13 @@ local cooldownUntil: { [Player]: number } = {}
 
 local function notice(player: Player, text: string)
 	NetServer.Send(player, "Notice", text)
+end
+
+-- Replica o estoque ao dono (atributos BaitStock_<Id> do Player, somente leitura no cliente).
+local function syncStock(player: Player, data: Types.PlayerData)
+	for _, bait in Baits.List do
+		player:SetAttribute(`BaitStock_{bait.Id}`, data.BaitStock[bait.Id] or 0)
+	end
 end
 
 local function onThrow(player: Player, ...: any)
@@ -38,7 +47,8 @@ local function onThrow(player: Player, ...: any)
 	if not (root and root:IsA("BasePart")) or not humanoid or humanoid.Health <= 0 then
 		return
 	end
-	if not DataService:GetData(player) then
+	local data = DataService:GetData(player)
+	if not data then
 		return
 	end
 	cooldownUntil[player] = now + Hunt.BaitThrowCooldownSeconds
@@ -48,8 +58,8 @@ local function onThrow(player: Player, ...: any)
 		local readyAt = player:GetAttribute("FreeBaitReadyAt")
 		useFree = type(readyAt) ~= "number" or Workspace:GetServerTimeNow() >= readyAt
 	end
-	if not useFree and CurrencyService:Get(player) < bait.Price then
-		notice(player, `Gosma insuficiente para a isca {bait.DisplayName} ({bait.Price}).`)
+	if not useFree and (data.BaitStock[bait.Id] or 0) <= 0 then
+		notice(player, `Você não tem iscas {bait.DisplayName}. Compre na loja de iscas.`)
 		return
 	end
 
@@ -91,16 +101,35 @@ local function onThrow(player: Player, ...: any)
 			"FreeBaitReadyAt",
 			Workspace:GetServerTimeNow() + (bait.FreeEverySeconds :: number)
 		)
-	elseif not CurrencyService:TrySpend(player, bait.Price) then
-		-- Perdeu a Gosma entre a checagem e a cobrança: o esconderijo fica sem isca.
-		spot.BaitedBy = nil
-		spot.BaitMultipliers = nil
-		spot.EmergeAt = 0
-		if spot.BaitPart then
-			spot.BaitPart:Destroy()
-			spot.BaitPart = nil
-		end
-		spot.Model:SetAttribute("Baited", nil)
+	else
+		-- Sem yield entre a checagem do estoque e este consumo.
+		data.BaitStock[bait.Id] = (data.BaitStock[bait.Id] or 0) - 1
+		syncStock(player, data)
+	end
+end
+
+local function onBuy(player: Player, ...: any)
+	local baitId, quantity = ...
+	local bait = Baits.ById[baitId :: string]
+	local data = DataService:GetData(player)
+	if not bait or not data or not table.find(Baits.BuyQuantities, quantity :: number) then
+		return
+	end
+	local stock = data.BaitStock[bait.Id] or 0
+	local plan =
+		BaitShop.Plan(CurrencyService:Get(player), stock, bait.Price, quantity :: number, Baits.MaxStock)
+	if plan.Count > 0 and CurrencyService:TrySpend(player, plan.Cost) then
+		data.BaitStock[bait.Id] = stock + plan.Count
+		syncStock(player, data)
+		local partial = if plan.Limit == "Full"
+			then " (estoque cheio)"
+			elseif plan.Limit == "Poor" then " (acabou a Gosma)"
+			else ""
+		notice(player, `Comprou {plan.Count}x isca {bait.DisplayName} (-{plan.Cost} Gosma){partial}.`)
+	elseif plan.Limit == "Full" then
+		notice(player, `Estoque de iscas {bait.DisplayName} cheio ({Baits.MaxStock}).`)
+	else
+		notice(player, `Gosma insuficiente para a isca {bait.DisplayName} ({bait.Price}).`)
 	end
 end
 
@@ -111,6 +140,7 @@ function BaitService:Init()
 	for _, player in Players:GetPlayers() do
 		player:SetAttribute("FreeBaitReadyAt", 0)
 	end
+	DataService.ProfileLoaded:Connect(syncStock)
 	Players.PlayerRemoving:Connect(function(player)
 		cooldownUntil[player] = nil
 	end)
@@ -118,6 +148,7 @@ end
 
 function BaitService:Start()
 	NetServer.On("BaitThrow", onThrow)
+	NetServer.On("BaitBuy", onBuy)
 end
 
 return BaitService
