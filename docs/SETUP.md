@@ -29,6 +29,12 @@ modo simulado e nada é salvo.
   `/esconderijos`, `/ir` e `/sair` servem para testar a caçada; as respostas aparecem no chat.
   Dica: se um código novo "não faz nada" no Studio, o Rojo provavelmente ficou desatualizado:
   Disconnect e Connect no plugin e Play de novo.
-- Etapas 4b a 4e (arpão/puxão, mochila, detector/iscas, outros comportamentos): pendentes.
+- Etapa 4b (Arpão e puxão): branch `etapa-4b-arpao`, **ainda não testada no Studio**.
+  Teste: `/ir`, `/sair Zorp` (Common) e dispare com o botão **ARPÃO** (ou tecla F) olhando
+  para o alien; segure **PUXAR** (ou E). Common enche em ~1,5 s. `/sair Glorbo` (Rare) tem
+  2 trancos: quando a barra para e fica vermelha, SOLTE até acabar; segurar arrebenta o cabo.
+  Capturado: o alien vai para uma câmara livre (provisório até a Mochila).
+  Com 2 jogadores, só um consegue arpoar o mesmo alien.
+- Etapas 4c a 4e (mochila, detector/iscas, outros comportamentos): pendentes.
 - Pendente de etapas futuras: animação dos aliens no cliente (arte) e ganhos offline a 50% (Etapa 9).
   Por enquanto, a produção acumulada durante a ausência vale 100%, até o teto de 30 min.

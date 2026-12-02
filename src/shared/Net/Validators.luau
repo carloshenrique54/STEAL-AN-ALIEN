@@ -22,6 +22,15 @@ function Validators.Integer(min: number, max: number): Validator
 	end
 end
 
+-- Vector3 finito e (quase) unitário, usado para direções de mira.
+function Validators.UnitVector3(value: any): boolean
+	if typeof(value) ~= "Vector3" then
+		return false
+	end
+	local magnitude = value.Magnitude
+	return magnitude == magnitude and magnitude > 0.99 and magnitude < 1.01
+end
+
 function Validators.Boolean(value: any): boolean
 	return type(value) == "boolean"
 end
