@@ -5,6 +5,10 @@
 --   /alien <Especie> [Mutacao]  cria um alien e coloca na primeira câmara livre
 --   /coletar           recolhe a Gosma das câmaras (igual ao Painel de Coleta)
 --   /tempo <segundos>  adianta a produção das câmaras (testar acúmulo e teto)
+--   /esconderijos      quantos esconderijos e aliens fora do esconderijo existem
+--   /ir                teleporta para um esconderijo aleatório
+--   /sair              força o esconderijo escondido mais próximo a soltar um alien
+-- As respostas vão para o Output (servidor) e para o chat do jogador.
 --   /resetdados        apaga o progresso e desconecta
 
 local Players = game:GetService("Players")
@@ -17,11 +21,19 @@ local AlienService = require(script.Parent.AlienService)
 local ChamberService = require(script.Parent.ChamberService)
 local CurrencyService = require(script.Parent.CurrencyService)
 local DataService = require(script.Parent.DataService)
+local HuntService = require(script.Parent.HuntService)
+local NetServer = require(script.Parent.Parent.Net.NetServer)
 
 type Command = {
 	Alias: string,
 	Run: (player: Player, args: { string }) -> string,
 }
+
+local function getRoot(player: Player): BasePart?
+	local character = player.Character
+	local root = character and character:FindFirstChild("HumanoidRootPart")
+	return if root and root:IsA("BasePart") then root else nil
+end
 
 local commands: { Command } = {
 	{
@@ -91,6 +103,49 @@ local commands: { Command } = {
 		end,
 	},
 	{
+		Alias = "/esconderijos",
+		Run = function()
+			return `{HuntService:GetSpotCount()} esconderijos, {HuntService:GetOutsideCount()} aliens fora`
+		end,
+	},
+	{
+		Alias = "/ir",
+		Run = function(player)
+			local root = getRoot(player)
+			if not root then
+				return "personagem não carregado"
+			end
+			local spots = HuntService:GetSpots()
+			local list = {}
+			for _, spot in spots do
+				table.insert(list, spot)
+			end
+			if #list == 0 then
+				return "nenhum esconderijo"
+			end
+			local spot = list[math.random(#list)]
+			root.CFrame = CFrame.new(spot.Position + Vector3.new(0, 8, 14))
+			return `teleportado ao esconderijo {spot.Id} ({spot.Zone})`
+		end,
+	},
+	{
+		Alias = "/sair",
+		Run = function(player)
+			local root = getRoot(player)
+			if not root then
+				return "personagem não carregado"
+			end
+			local spot = HuntService:GetNearestSpot(root.Position, "Hidden")
+			if not spot then
+				return "nenhum esconderijo escondido"
+			end
+			HuntService:Emerge(spot)
+			local alien = spot.Alien
+			return `esconderijo {spot.Id} soltou {if alien then alien:GetAttribute("Species") else "?"}`
+				.. ` ({if alien then alien:GetAttribute("Rarity") else "?"})`
+		end,
+	},
+	{
 		Alias = "/resetdados",
 		Run = function(player)
 			DataService:ResetData(player)
@@ -121,7 +176,9 @@ function DebugService:Start()
 			end
 			local args = string.split(message, " ")
 			table.remove(args, 1)
-			print(`[Debug] {player.Name} {command.Alias}: {command.Run(player, args)}`)
+			local result = command.Run(player, args)
+			print(`[Debug] {player.Name} {command.Alias}: {result}`)
+			NetServer.Send(player, "DebugMessage", `{command.Alias}: {result}`)
 		end)
 		textCommand.Parent = TextChatService
 	end

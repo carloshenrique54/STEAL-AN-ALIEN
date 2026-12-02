@@ -8,17 +8,16 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Economy = require(ReplicatedStorage.Shared.Config.Economy)
 local Mutations = require(ReplicatedStorage.Shared.Config.Mutations)
-local Rarities = require(ReplicatedStorage.Shared.Config.Rarities)
 local Species = require(ReplicatedStorage.Shared.Config.Species)
 local Production = require(ReplicatedStorage.Shared.Logic.Production)
 local Format = require(ReplicatedStorage.Shared.Util.Format)
 local Types = require(ReplicatedStorage.Shared.Types)
+local AlienModel = require(script.Parent.Parent.Aliens.AlienModel)
 local AlienService = require(script.Parent.AlienService)
 local BaseService = require(script.Parent.BaseService)
 local CurrencyService = require(script.Parent.CurrencyService)
 local DataService = require(script.Parent.DataService)
 
-local ALIEN_SIZE = 3
 local PANEL_REFRESH_SECONDS = 1
 
 local ChamberService = {}
@@ -79,33 +78,6 @@ function ChamberService:Rewind(player: Player, seconds: number)
 	end
 end
 
-local function buildLabel(record: Types.AlienRecord): BillboardGui
-	local species = Species.ById[record.Species]
-	local rarity = Rarities.ById[species.Rarity]
-	local mutationName = if record.Mutation then Mutations.ById[record.Mutation].DisplayName else nil
-
-	local gui = Instance.new("BillboardGui")
-	gui.Name = "Label"
-	gui.Size = UDim2.fromOffset(220, 80)
-	gui.StudsOffset = Vector3.new(0, 3, 0)
-	-- Aparece através do vidro da câmara e das outras câmaras da frente.
-	gui.AlwaysOnTop = true
-	gui.MaxDistance = 80
-
-	local label = Instance.new("TextLabel")
-	label.Size = UDim2.fromScale(1, 1)
-	label.BackgroundTransparency = 1
-	label.Font = Enum.Font.FredokaOne
-	label.TextScaled = true
-	label.TextColor3 = Color3.fromHex(rarity.Color)
-	label.TextStrokeTransparency = 0
-	label.RichText = true
-	label.Text = `{species.DisplayName}{if mutationName then ` ({mutationName})` else ""}\n`
-		.. `{Format.Number(gpsOf(record))}/s · {rarity.DisplayName}`
-	label.Parent = gui
-	return gui
-end
-
 local function showAlien(chamber: Model, record: Types.AlienRecord)
 	local old = chamber:FindFirstChild("Alien")
 	if old then
@@ -117,21 +89,8 @@ local function showAlien(chamber: Model, record: Types.AlienRecord)
 		return
 	end
 
-	local species = Species.ById[record.Species]
-	local part = Instance.new("Part")
-	part.Name = "Alien"
-	part.Shape = Enum.PartType.Ball
-	part.Size = Vector3.one * ALIEN_SIZE
-	part.Anchored = true
-	part.CanCollide = false
-	part.Material = Enum.Material.SmoothPlastic
-	part.Color = Color3.fromHex(Rarities.ById[species.Rarity].Color)
-	part.CFrame = CFrame.new(spot.WorldPosition + Vector3.new(0, ALIEN_SIZE / 2, 0))
-	part:SetAttribute("Species", record.Species)
-	if record.Mutation then
-		part:SetAttribute("Mutation", record.Mutation)
-	end
-	buildLabel(record).Parent = part
+	local part = AlienModel.Build(record.Species, record.Mutation, gpsOf(record))
+	part.CFrame = CFrame.new(spot.WorldPosition + Vector3.new(0, AlienModel.Size / 2, 0))
 	part.Parent = chamber
 end
 
