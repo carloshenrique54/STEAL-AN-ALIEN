@@ -3,17 +3,22 @@
 -- ativas; de tempos em tempos um deles solta um alien (até Hunt.MaxOutside fora ao mesmo
 -- tempo), com raridade e espécie sorteadas AQUI no servidor, e depois ele volta a se esconder.
 -- Hierarquia: Workspace.HidingSpots > Spot<N> (Model, atributos SpotId, Zone, State)
---   Rock (Part)   e, quando State = "Out", o alien (Part "Alien", atributos Species e Rarity).
+--   Rock (Part)   e, quando State = "Out", o alien (Part "Alien", atributos Species, Rarity,
+--   Behavior, Home, Seed, EmergedAt e ClaimedAt).
+-- O alien foge conforme o comportamento da espécie (Logic/Flee). O servidor não move a peça:
+-- calcula a posição quando precisa (GetAlienPosition) e cada cliente anima a sua cópia.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Workspace = game:GetService("Workspace")
 
 local Baits = require(ReplicatedStorage.Shared.Config.Baits)
+local FleeConfig = require(ReplicatedStorage.Shared.Config.Flee)
 local Hunt = require(ReplicatedStorage.Shared.Config.Hunt)
 local Plots = require(ReplicatedStorage.Shared.Config.Plots)
 local Rarities = require(ReplicatedStorage.Shared.Config.Rarities)
 local Species = require(ReplicatedStorage.Shared.Config.Species)
 local Zones = require(ReplicatedStorage.Shared.Config.Zones)
+local Flee = require(ReplicatedStorage.Shared.Logic.Flee)
 local Production = require(ReplicatedStorage.Shared.Logic.Production)
 local RarityRoll = require(ReplicatedStorage.Shared.Logic.RarityRoll)
 local SpotPlacement = require(ReplicatedStorage.Shared.Logic.SpotPlacement)
@@ -26,6 +31,8 @@ export type Spot = {
 	Model: Model,
 	State: "Hidden" | "Out",
 	Alien: Part?,
+	-- Movimento de fuga do alien que está fora (instantes em Workspace:GetServerTimeNow()).
+	Motion: Flee.Motion?,
 	-- Caçador que arpoou o alien: ninguém mais pode arpoá-lo enquanto durar o puxão.
 	ClaimedBy: Player?,
 	-- Isca jogada neste esconderijo: o alien sai em EmergeAt (os.clock()) com estes multiplicadores.
@@ -135,6 +142,7 @@ local function createSpot(zone: Zones.Zone): Spot?
 		Model = model,
 		State = "Hidden",
 		Alien = nil,
+		Motion = nil,
 		ClaimedBy = nil,
 		BaitedBy = nil,
 		BaitMultipliers = nil,
@@ -217,16 +225,36 @@ function HuntService:Emerge(spot: Spot, forcedSpeciesId: string?)
 
 	local alien = AlienModel.Build(speciesId, nil, Production.GosmaPerSecond(species.GosmaPerSecond, nil))
 	local angle = math.random() * math.pi * 2
-	local offset = Vector3.new(math.cos(angle), 0, math.sin(angle)) * EMERGE_DISTANCE
-	alien.CFrame = CFrame.new(
-		Vector3.new(spot.Position.X, Plots.GroundY + AlienModel.Size / 2, spot.Position.Z) + offset
-	)
+	local zone = Zones.ById[spot.Zone]
+	local motion: Flee.Motion = {
+		Behavior = species.Behavior,
+		Seed = math.random(1, 10000),
+		HomeX = spot.Position.X + math.cos(angle) * EMERGE_DISTANCE,
+		HomeY = Plots.GroundY + AlienModel.Size / 2,
+		HomeZ = spot.Position.Z + math.sin(angle) * EMERGE_DISTANCE,
+		InnerRadius = zone.InnerRadius,
+		OuterRadius = zone.OuterRadius,
+		EmergedAt = Workspace:GetServerTimeNow(),
+		ClaimedAt = nil,
+	}
+	local x, y, z = Flee.Position(FleeConfig, motion, motion.EmergedAt)
+	alien.CFrame = CFrame.new(x, y, z)
+	alien:SetAttribute("Behavior", motion.Behavior)
+	alien:SetAttribute("Seed", motion.Seed)
+	alien:SetAttribute("Home", Vector3.new(motion.HomeX, motion.HomeY, motion.HomeZ))
+	alien:SetAttribute("EmergedAt", motion.EmergedAt)
 	alien.Parent = spot.Model
 
 	spot.Alien = alien
+	spot.Motion = motion
 	spot.State = "Out"
 	local now = os.clock()
-	spot.ExpiresAt = now + Hunt.OutsideSeconds
+	spot.ExpiresAt = now
+		+ (
+			if species.Behavior == "Dorminhoco"
+				then FleeConfig.Dorminhoco.OutsideSeconds
+				else Hunt.OutsideSeconds
+		)
 	if baitOwner then
 		spot.ReservedFor = baitOwner
 		spot.ReservedUntil = now + Hunt.BaitReserveSeconds
@@ -295,6 +323,7 @@ function HuntService:Hide(spot: Spot)
 		spot.Alien:Destroy()
 		spot.Alien = nil
 	end
+	spot.Motion = nil
 	spot.State = "Hidden"
 	spot.ClaimedBy = nil
 	spot.ReservedFor = nil
@@ -309,10 +338,22 @@ function HuntService:Claim(spot: Spot, player: Player): boolean
 		return false
 	end
 	spot.ClaimedBy = player
-	if spot.Alien then
-		spot.Alien:SetAttribute("Claimed", true)
+	local motion = spot.Motion
+	if spot.Alien and motion then
+		motion.ClaimedAt = Workspace:GetServerTimeNow()
+		spot.Alien:SetAttribute("ClaimedAt", motion.ClaimedAt)
 	end
 	return true
+end
+
+-- Onde o alien está agora (a peça do servidor fica parada no ponto de saída).
+function HuntService:GetAlienPosition(spot: Spot): Vector3?
+	local motion = spot.Motion
+	if spot.State ~= "Out" or not motion then
+		return nil
+	end
+	local x, y, z = Flee.Position(FleeConfig, motion, Workspace:GetServerTimeNow())
+	return Vector3.new(x, y, z)
 end
 
 -- Captura: remove o alien e o esconderijo; o laço de manutenção repõe outro em seguida.

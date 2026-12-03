@@ -68,6 +68,8 @@ local definitions: { [string]: Definition } = {
 	PullProgress = { Direction = "ToClient" },
 	-- Fim do puxão: "Captured", "Broken" ou "Escaped".
 	PullEnded = { Direction = "ToClient" },
+	-- O alien derrubou o caçador: (segundos no chão).
+	KnockedDown = { Direction = "ToClient" },
 }
 
 return table.freeze(definitions)

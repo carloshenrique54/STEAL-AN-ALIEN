@@ -102,6 +102,16 @@ executados por `shared/Util/Loader`.
   nível; `client/Controllers/DetectorController` bipa/treme a rocha mais próxima em State Hidden.
   Controles: G joga a isca, T troca de isca.
 
+## Fuga dos aliens
+- `Logic/Flee` (puro, testado) dá a posição do alien em função de comportamento, semente e
+  tempo (`Workspace:GetServerTimeNow()`); parâmetros em `Config/Flee`.
+- O servidor não move a peça: guarda `spot.Motion` e usa `HuntService:GetAlienPosition(spot)`.
+  Quem precisar da posição de um alien solto no servidor usa isso, nunca `alien.Position`.
+  O cliente anima com os mesmos atributos (`AlienMotionController`).
+- Arpoado, o alien para (o Flutuante sobe). O alien nunca sai do anel da zona dele.
+- Dorminhoco volta a se enterrar em 6 s; Brutamontes derruba quem não solta no tranco
+  (`KnockedDown`).
+
 ## Zonas e credenciais (5c)
 - `Config/Zones`: discos concêntricos (Cratera no meio, Cânion até o raio 230, Deserto fora do
   anel de bases). `Spots` é a cota de esconderijos de cada zona (soma = `Hunt.MaxSpots`).

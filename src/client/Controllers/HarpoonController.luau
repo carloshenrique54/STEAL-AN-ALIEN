@@ -290,6 +290,22 @@ function HarpoonController:Start()
 		end
 	end)
 
+	-- Derrubado por um Brutamontes: o personagem cai e se levanta sozinho.
+	NetClient.On("KnockedDown", function(seconds: any)
+		local character = Players.LocalPlayer.Character
+		local humanoid = character and character:FindFirstChildOfClass("Humanoid")
+		local root = character and character:FindFirstChild("HumanoidRootPart")
+		if type(seconds) ~= "number" or not humanoid or not root or not root:IsA("BasePart") then
+			return
+		end
+		humanoid.PlatformStand = true
+		root:ApplyAngularImpulse(root.CFrame.RightVector * root.AssemblyMass * 12)
+		task.delay(seconds, function()
+			humanoid.PlatformStand = false
+			humanoid:ChangeState(Enum.HumanoidStateType.GettingUp)
+		end)
+	end)
+
 	NetClient.On("PullEnded", function(result: any)
 		pulling:set(false)
 		jerking:set(false)

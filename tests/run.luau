@@ -15,6 +15,7 @@ local specs = {
 	"baitshop",
 	"economy",
 	"zones",
+	"flee",
 }
 
 for _, name in specs do
