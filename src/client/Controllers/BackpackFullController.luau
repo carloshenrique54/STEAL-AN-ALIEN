@@ -131,11 +131,9 @@ local function row(parent: Instance, order: number, alien: any, weakest: any)
 	end)
 
 	local worse = weakest.GosmaPerSecond >= alien.GosmaPerSecond
-	local detail = `Trocar: sai {Species.ById[weakest.Species].DisplayName}`
+	local leaving = `sai {Species.ById[weakest.Species].DisplayName}`
 		.. ` ({Format.Number(weakest.GosmaPerSecond)}/s), vendido por +{Format.Number(weakest.Value)}`
-	if worse then
-		detail = `Atenção: {detail}. Ele rende igual ou mais!`
-	end
+	local detail = if worse then `Atenção: {leaving}, e rende igual ou mais!` else `Trocar: {leaving}`
 	local note = label(card, detail, 12, if worse then ORANGE else Color3.fromRGB(180, 190, 210))
 	note.Position = UDim2.fromOffset(22, 60)
 	note.Size = UDim2.new(1, -30, 0, 18)

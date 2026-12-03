@@ -315,7 +315,8 @@ end
 local function flutuante(context: Context): View
 	local setup = context.Setup
 	local marker: number = context.State.Marker
-	local gauge = box(context.Indicator, UDim2.fromOffset(0, 6), UDim2.new(1, 0, 0, 36), TRACK)
+	-- Recuo de meio marcador: nas pontas ele continua dentro do quadro.
+	local gauge = box(context.Indicator, UDim2.fromOffset(14, 6), UDim2.new(1, -28, 0, 36), TRACK)
 	local band = box(gauge, UDim2.fromScale(0.5, 0), UDim2.fromScale(setup.HalfWidth * 2, 1), CYAN)
 	band.AnchorPoint = Vector2.new(0.5, 0)
 	band.BackgroundTransparency = 0.45
