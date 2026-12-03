@@ -270,7 +270,7 @@ function LabController:Start()
 		[Children] = {
 			scope:New("TextButton")({
 				Name = "LabButton",
-				Position = UDim2.fromOffset(16, 116),
+				Position = UDim2.fromOffset(16, 58),
 				Size = UDim2.fromOffset(150, 36),
 				BackgroundColor3 = CYAN,
 				Font = Enum.Font.FredokaOne,

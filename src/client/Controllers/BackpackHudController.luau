@@ -33,7 +33,8 @@ function BackpackHudController:Start()
 			scope:New("TextLabel")({
 				Name = "Backpack",
 				AnchorPoint = Vector2.new(0, 0),
-				Position = UDim2.fromOffset(16, 70),
+				-- Alta o bastante para a coluna da esquerda não encostar no analógico do celular.
+				Position = UDim2.fromOffset(16, 12),
 				Size = UDim2.fromOffset(150, 36),
 				BackgroundColor3 = Color3.fromRGB(20, 24, 36),
 				BackgroundTransparency = 0.2,

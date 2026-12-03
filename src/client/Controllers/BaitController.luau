@@ -12,6 +12,7 @@ local Baits = require(ReplicatedStorage.Shared.Config.Baits)
 local Format = require(ReplicatedStorage.Shared.Util.Format)
 local NetClient = require(script.Parent.Parent.Net.NetClient)
 local InputMode = require(script.Parent.Parent.State.InputMode)
+local TouchSlots = require(script.Parent.Parent.State.TouchSlots)
 
 local BaitController = {}
 
@@ -29,6 +30,21 @@ function BaitController:Start()
 	InputMode.Observe(function(value)
 		touchButtons:set(value)
 	end)
+	local slots = scope:Value(nil :: any)
+	TouchSlots.Observe(function(layout)
+		slots:set(layout)
+	end)
+
+	local function slotPosition(name: string)
+		return scope:Computed(function(use: any)
+			return TouchSlots.Position(use(slots)[name])
+		end)
+	end
+	local function slotSize(name: string)
+		return scope:Computed(function(use: any)
+			return TouchSlots.Size(use(slots)[name])
+		end)
+	end
 
 	local function current()
 		return Baits.List[Fusion.peek(selected)]
@@ -150,8 +166,8 @@ function BaitController:Start()
 			scope:New("TextButton")({
 				Name = "BaitButton",
 				AnchorPoint = Vector2.new(1, 1),
-				Position = UDim2.new(1, -250, 1, -40),
-				Size = UDim2.fromOffset(84, 84),
+				Position = slotPosition("Bait"),
+				Size = slotSize("Bait"),
 				BackgroundColor3 = scope:Computed(function(use)
 					return Color3.fromHex(Baits.List[use(selected)].Color)
 				end),
@@ -161,13 +177,13 @@ function BaitController:Start()
 				Text = "ISCA",
 				Visible = touchButtons,
 				[OnEvent("Activated")] = throw,
-				[Children] = { scope:New("UICorner")({ CornerRadius = UDim.new(0, 42) }) } :: any,
+				[Children] = { scope:New("UICorner")({ CornerRadius = UDim.new(0.5, 0) }) } :: any,
 			}),
 			scope:New("TextButton")({
 				Name = "BaitSelector",
 				AnchorPoint = Vector2.new(1, 1),
-				Position = UDim2.new(1, -250, 1, -130),
-				Size = UDim2.fromOffset(130, 44),
+				Position = slotPosition("BaitSelector"),
+				Size = slotSize("BaitSelector"),
 				BackgroundColor3 = Color3.fromRGB(20, 24, 36),
 				BackgroundTransparency = 0.2,
 				Font = Enum.Font.FredokaOne,
@@ -210,9 +226,9 @@ function BaitController:Start()
 			}),
 			scope:New("TextButton")({
 				Name = "ShopButton",
-				AnchorPoint = Vector2.new(1, 1),
-				Position = UDim2.new(1, -250, 1, -182),
-				Size = UDim2.fromOffset(110, 36),
+				-- Menus ficam na coluna da esquerda, abaixo do botão LABORATÓRIO.
+				Position = UDim2.fromOffset(16, 104),
+				Size = UDim2.fromOffset(150, 36),
 				BackgroundColor3 = Color3.fromRGB(0, 229, 255),
 				Font = Enum.Font.FredokaOne,
 				TextSize = 16,

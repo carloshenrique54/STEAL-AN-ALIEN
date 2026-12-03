@@ -16,6 +16,7 @@ local specs = {
 	"economy",
 	"zones",
 	"flee",
+	"touchlayout",
 }
 
 for _, name in specs do

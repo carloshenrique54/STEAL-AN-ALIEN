@@ -125,6 +125,7 @@ executados por `shared/Util/Loader`.
   (`ZoneService:CanHunt`).
 - Cliente: `client/State/Credentials` (visual) filtra Detector e mira; a compra fica na tela
   do Laboratório.
+- Os comandos `/ir` e `/sair` só usam esconderijos de zonas liberadas para quem digitou.
 
 ## Economia (Etapa 5)
 - Venda: `AlienService:Sell` paga `Logic/Upgrades.SellValue` (valor base = Gosma/s × `ValueSeconds`
@@ -148,6 +149,9 @@ executados por `shared/Util/Loader`.
 - Botões de ação e de menus só aparecem fora do teclado e mouse (`client/State/InputMode`,
   por `UserInputService.PreferredInput`). No teclado há o quadro da isca, o aviso do puxão e a
   lista de controles (`ControlsController`, tecla H). Atalho novo entra também nessa lista.
+- No toque o meio da tela fica livre: Arpão/Puxar e Isca se agrupam em volta do pulo do Roblox
+  (`Logic/TouchLayout`, testado no Lune; `client/State/TouchSlots`), LABORATÓRIO e LOJA ficam
+  na coluna da esquerda e a barra do puxão vai para o topo.
 
 ## Dados salvos
 - ProfileStore oficial copiado em `src/server/Vendor/` (não editar; fora do lint).
