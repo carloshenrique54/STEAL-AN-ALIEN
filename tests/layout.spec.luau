@@ -45,6 +45,20 @@ return function()
 				`{tag}: painéis de descarga e de coleta separados`
 			)
 
+			local machine = room.MutationMachine
+			local reach = BaseLayout.MACHINE_SIZE / 2
+			Check.that(
+				math.abs(machine.X) + reach <= room.Width / 2
+					and math.abs(machine.Z) + reach <= room.Depth / 2,
+				`{tag}: Câmara de Mutação dentro da sala`
+			)
+			for name, other in { descarga = room.UnloadPanel, coleta = room.CollectPanel, spawn = room.Spawn } do
+				Check.that(distance(machine, other) > reach + 4, `{tag}: máquina longe ({name})`)
+			end
+			for i, chamber in room.Chambers do
+				Check.that(distance(chamber, machine) > reach + half, `{tag}: máquina longe da câmara {i}`)
+			end
+
 			for i, chamber in room.Chambers do
 				Check.that(
 					math.abs(chamber.X) + half <= room.Width / 2

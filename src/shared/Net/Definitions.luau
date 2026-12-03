@@ -76,6 +76,18 @@ local definitions: { [string]: Definition } = {
 	-- Aliens que não couberam nas câmaras: (lista da mochila, mais fraco das câmaras ou nil).
 	-- Lista vazia fecha a janela.
 	BackpackLeftovers = { Direction = "ToClient" },
+	-- Câmara de Mutação: pedir a mutação de um alien (id), junto ao console da própria máquina.
+	MutationStart = {
+		Direction = "ToServer",
+		Validators = { Validators.String(12) },
+		MaxPerSecond = 3,
+	},
+	-- Aliens que podem entrar na máquina, com o preço. Lista vazia fecha a janela.
+	MutationOffers = { Direction = "ToClient" },
+	-- O experimento do próprio jogador terminou: (espécie, mutação).
+	MutationRevealed = { Direction = "ToClient" },
+	-- Mutação raríssima de alguém: (texto, mutação, posição da máquina).
+	MutationAnnounce = { Direction = "ToClient" },
 	-- O disparo acertou (true) ou errou (false e entra em recarga).
 	HarpoonResult = { Direction = "ToClient" },
 	-- Puxão começou: (peça do alien, comportamento, dados fixos do minigame, estado). Os dados

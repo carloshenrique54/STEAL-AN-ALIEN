@@ -149,6 +149,16 @@ executados por `shared/Util/Loader`.
   dono volta ao Spawn). O nível vai ao cliente no atributo `BaseLevel`.
 - Tela do Laboratório: `LabController` (botão LABORATÓRIO / tecla L).
 
+## Câmara de Mutação (Etapa 6)
+- `MutationService`: prompt "Mutar" no console da máquina (só o dono) → `MutationOffers`; o cliente
+  manda só `MutationStart(alienId)`. O servidor confere dono, distância e Gosma, sorteia na hora do
+  pagamento (`Logic/Mutation`, puro; chances em `Config/Mutations`) e já salva.
+- Durante `MutationChamber.DurationSeconds` o alien fica no tubo: `AlienService:IsBusy` (em memória)
+  impede venda e troca, e ele não produz. O roubo (Etapa 7) precisa respeitar isso.
+- Visual por mutação em `server/Aliens/MutationLooks`; o cliente anima a máquina (atributo
+  `BusyUntil`) e Glitch/Cósmico (marca `MutationFx`) em `MutationFxController`.
+- Janelas de lista usam `client/UI/Widgets`. Detalhes em `docs/MUTACAO.md`. Debug: `/mutacoes [n]`.
+
 ## HUD
 - Layout do GDD (seção 13): Gosma no topo à direita (`GosmaHudController`: total animado,
   Gosma/s e "Pronta"), Mochila à esquerda, botões de caça nos cantos inferiores direitos.

@@ -10,19 +10,28 @@ export type Mutation = {
 	DisplayName: string,
 	Multiplier: number,
 	Weight: number,
+	-- Cor dos textos e da roleta (hex).
+	Color: string,
 }
 
 -- Chave usada no Catálogo para o estado "sem mutação".
 local NORMAL_KEY = "Normal"
 
 local list: { Mutation } = {
-	{ Id = "Radioativo", Order = 1, DisplayName = "Radioativo", Multiplier = 1.5, Weight = 40 },
-	{ Id = "Congelado", Order = 2, DisplayName = "Congelado", Multiplier = 2, Weight = 22 },
-	{ Id = "Sombrio", Order = 3, DisplayName = "Sombrio", Multiplier = 2.5, Weight = 15 },
-	{ Id = "Dourado", Order = 4, DisplayName = "Dourado", Multiplier = 3, Weight = 12 },
-	{ Id = "Glitch", Order = 5, DisplayName = "Glitch", Multiplier = 4, Weight = 6 },
-	{ Id = "Gigante", Order = 6, DisplayName = "Gigante", Multiplier = 5, Weight = 4 },
-	{ Id = "Cosmico", Order = 7, DisplayName = "Cósmico", Multiplier = 8, Weight = 1 },
+	{
+		Id = "Radioativo",
+		Order = 1,
+		DisplayName = "Radioativo",
+		Multiplier = 1.5,
+		Weight = 40,
+		Color = "50FF50",
+	},
+	{ Id = "Congelado", Order = 2, DisplayName = "Congelado", Multiplier = 2, Weight = 22, Color = "AAE1FF" },
+	{ Id = "Sombrio", Order = 3, DisplayName = "Sombrio", Multiplier = 2.5, Weight = 15, Color = "A864FF" },
+	{ Id = "Dourado", Order = 4, DisplayName = "Dourado", Multiplier = 3, Weight = 12, Color = "FFC828" },
+	{ Id = "Glitch", Order = 5, DisplayName = "Glitch", Multiplier = 4, Weight = 6, Color = "FF4FD8" },
+	{ Id = "Gigante", Order = 6, DisplayName = "Gigante", Multiplier = 5, Weight = 4, Color = "FF8C32" },
+	{ Id = "Cosmico", Order = 7, DisplayName = "Cósmico", Multiplier = 8, Weight = 1, Color = "7C8CFF" },
 }
 
 local byId: { [string]: Mutation } = {}

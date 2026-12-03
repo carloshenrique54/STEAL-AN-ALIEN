@@ -6,6 +6,7 @@
 --   /coletar           recolhe a Gosma das câmaras (igual ao Painel de Coleta)
 --   /tempo <segundos>  adianta a produção das câmaras (testar acúmulo e teto)
 --   /mochila           mostra o conteúdo da Mochila de Contenção
+--   /mutacoes [n]      sorteia n mutações (padrão 100) e compara com as chances da tabela
 --   /esconderijos      quantos esconderijos e aliens fora do esconderijo existem
 --   /ir                teleporta para um esconderijo aleatório de zona liberada
 --   /sair [Especie]    força o esconderijo escondido mais próximo (de zona liberada) a soltar
@@ -19,11 +20,13 @@ local RunService = game:GetService("RunService")
 local TextChatService = game:GetService("TextChatService")
 
 local DebugConfig = require(ReplicatedStorage.Shared.Config.Debug)
+local Mutations = require(ReplicatedStorage.Shared.Config.Mutations)
 local AlienService = require(script.Parent.AlienService)
 local ChamberService = require(script.Parent.ChamberService)
 local CurrencyService = require(script.Parent.CurrencyService)
 local DataService = require(script.Parent.DataService)
 local HuntService = require(script.Parent.HuntService)
+local MutationService = require(script.Parent.MutationService)
 local ZoneService = require(script.Parent.ZoneService)
 local NetServer = require(script.Parent.Parent.Net.NetServer)
 
@@ -118,6 +121,26 @@ local commands: { Command } = {
 				table.insert(names, if record then record.Species else "?")
 			end
 			return `{#names}/{AlienService:GetBackpackCapacity(player)}: {table.concat(names, ", ")}`
+		end,
+	},
+	{
+		Alias = "/mutacoes",
+		Run = function(_, args)
+			local rolls = math.clamp(math.floor(tonumber(args[1]) or 100), 1, 100000)
+			local counts: { [string]: number } = {}
+			for _ = 1, rolls do
+				local id = MutationService:Roll()
+				counts[id] = (counts[id] or 0) + 1
+			end
+			local lines = {}
+			for _, mutation in Mutations.List do
+				local share = (counts[mutation.Id] or 0) / rolls * 100
+				table.insert(
+					lines,
+					`{mutation.DisplayName} {string.format("%.1f", share)}% (tabela {mutation.Weight}%)`
+				)
+			end
+			return `{rolls} sorteios: {table.concat(lines, " | ")}`
 		end,
 	},
 	{

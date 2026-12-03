@@ -2,10 +2,12 @@
 -- Aliens como dados: cada alien tem id, espécie e mutação, guardados no perfil do dono.
 -- Aliens fora de câmara ficam apenas em data.Aliens (reserva). Só o servidor cria e move aliens.
 
+local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local BackpackConfig = require(ReplicatedStorage.Shared.Config.Backpack)
 local BackpackLogic = require(ReplicatedStorage.Shared.Logic.Backpack)
+local MutationLogic = require(ReplicatedStorage.Shared.Logic.Mutation)
 local Economy = require(ReplicatedStorage.Shared.Config.Economy)
 local Mutations = require(ReplicatedStorage.Shared.Config.Mutations)
 local Rarities = require(ReplicatedStorage.Shared.Config.Rarities)
@@ -25,6 +27,10 @@ local AlienService = {
 	BackpackChanged = Signal.new() :: Signal.Signal<Player>,
 }
 
+-- Aliens dentro da Câmara de Mutação: não produzem e não podem ser vendidos (nem roubados).
+-- Só em memória: o resultado já está salvo quando o experimento começa.
+local busy: { [Player]: { [string]: boolean } } = {}
+
 -- Replica ao dono a contagem da mochila (atributos do Player, somente leitura no cliente).
 local function syncBackpack(player: Player, data: Types.PlayerData)
 	player:SetAttribute("BackpackCount", #data.Backpack)
@@ -36,6 +42,9 @@ end
 
 function AlienService:Init()
 	DataService.ProfileLoaded:Connect(syncBackpack)
+	Players.PlayerRemoving:Connect(function(player)
+		busy[player] = nil
+	end)
 end
 
 function AlienService:GetBackpack(player: Player): { string }
@@ -148,12 +157,79 @@ function AlienService:GetSellValue(record: Types.AlienRecord): number
 	return UpgradeLogic.SellValue(base, Economy.SellFraction)
 end
 
+function AlienService:IsBusy(player: Player, alienId: string): boolean
+	local own = busy[player]
+	return own ~= nil and own[alienId] == true
+end
+
+-- Preço de mutar este alien (Gosma). Não depende da mutação que ele já tem.
+function AlienService:GetMutationCost(record: Types.AlienRecord): number
+	local species = Species.ById[record.Species]
+	local base = UpgradeLogic.BaseValue(species.GosmaPerSecond, Rarities.ById[species.Rarity].ValueSeconds)
+	return MutationLogic.Cost(base, Economy.MutationCostFraction, Economy.MutationMinCost)
+end
+
+-- Aplica uma mutação já sorteada e paga a um alien de câmara. Recolhe o que ele tinha
+-- produzido e só volta a produzir depois de `seconds`.
+function AlienService:StartMutation(
+	player: Player,
+	alienId: string,
+	mutationId: string,
+	seconds: number
+): boolean
+	local data = DataService:GetData(player)
+	local record = if data then data.Aliens[alienId] else nil
+	local slot = AlienService:GetChamberAlienIdOf(player, alienId)
+	if not data or not record or not slot or not Mutations.ById[mutationId] then
+		return false
+	end
+	if AlienService:IsBusy(player, alienId) then
+		return false
+	end
+
+	local key = tostring(slot)
+	local now = os.time()
+	local pending = Production.Accrued(
+		AlienService:GetGosmaPerSecond(record),
+		data.ChamberCollectedAt[key] or now,
+		now,
+		Economy.ChamberAccumulationCapSeconds
+	)
+	if pending > 0 then
+		CurrencyService:Add(player, pending)
+	end
+
+	record.Mutation = mutationId
+	data.ChamberCollectedAt[key] = now + seconds
+	data.Stats.Mutations += 1
+	local entry = data.Catalog[record.Species] or {}
+	entry[mutationId] = true
+	data.Catalog[record.Species] = entry
+
+	local own = busy[player] or {}
+	own[alienId] = true
+	busy[player] = own
+	AlienService.ChamberChanged:Fire(player, slot, alienId)
+	return true
+end
+
+function AlienService:FinishMutation(player: Player, alienId: string)
+	local own = busy[player]
+	if own then
+		own[alienId] = nil
+	end
+	local slot = AlienService:GetChamberAlienIdOf(player, alienId)
+	if slot then
+		AlienService.ChamberChanged:Fire(player, slot, alienId)
+	end
+end
+
 -- Vende um alien do jogador (da câmara ou da mochila/reserva) e paga a Gosma.
 -- Devolve o valor pago, ou nil se o alien não existe.
 function AlienService:Sell(player: Player, alienId: string): number?
 	local data = DataService:GetData(player)
 	local record = if data then data.Aliens[alienId] else nil
-	if not data or not record then
+	if not data or not record or AlienService:IsBusy(player, alienId) then
 		return nil
 	end
 	local value = AlienService:GetSellValue(record)

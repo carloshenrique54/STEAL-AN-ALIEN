@@ -126,7 +126,7 @@ local function sendLeftovers(player: Player)
 	for slot = 1, AlienService:GetChamberCount(player) do
 		local alienId = data.Chambers[tostring(slot)]
 		local record = if alienId then data.Aliens[alienId] else nil
-		if alienId and record then
+		if alienId and record and not AlienService:IsBusy(player, alienId) then
 			table.insert(
 				producers,
 				{ AlienId = alienId, GosmaPerSecond = AlienService:GetGosmaPerSecond(record) }
