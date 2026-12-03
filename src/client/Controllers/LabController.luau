@@ -88,6 +88,7 @@ function LabController:Start()
 					Font = Enum.Font.FredokaOne,
 					TextSize = 14,
 					TextXAlignment = Enum.TextXAlignment.Left,
+					TextWrapped = true,
 					TextColor3 = Color3.new(1, 1, 1),
 					Text = scope:Computed(function(use)
 						local current = use(level)
@@ -145,6 +146,7 @@ function LabController:Start()
 					Font = Enum.Font.FredokaOne,
 					TextSize = 14,
 					TextXAlignment = Enum.TextXAlignment.Left,
+					TextWrapped = true,
 					TextColor3 = Color3.new(1, 1, 1),
 					Text = scope:Computed(function(use)
 						local current = BaseLevels.List[math.clamp(use(baseLevel), 1, BaseLevels.Max)]
@@ -203,6 +205,7 @@ function LabController:Start()
 					Font = Enum.Font.FredokaOne,
 					TextSize = 14,
 					TextXAlignment = Enum.TextXAlignment.Left,
+					TextWrapped = true,
 					TextColor3 = Color3.fromHex(zone.FenceColor or "#FFFFFF"),
 					Text = `{zone.CredentialName}\n{zone.DisplayName} · até {rarity.DisplayName}`,
 				}),
@@ -227,7 +230,6 @@ function LabController:Start()
 						end
 						return `Liberar\n{Format.Number(cost)}`
 					end),
-					TextScaled = false,
 					TextWrapped = true,
 					[OnEvent("Activated")] = function()
 						NetClient.Send("CredentialBuy", zone.Id)
