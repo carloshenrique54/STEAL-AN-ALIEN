@@ -6,11 +6,16 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local BackpackConfig = require(ReplicatedStorage.Shared.Config.Backpack)
 local BackpackLogic = require(ReplicatedStorage.Shared.Logic.Backpack)
+local Economy = require(ReplicatedStorage.Shared.Config.Economy)
 local Mutations = require(ReplicatedStorage.Shared.Config.Mutations)
+local Rarities = require(ReplicatedStorage.Shared.Config.Rarities)
 local Species = require(ReplicatedStorage.Shared.Config.Species)
+local Production = require(ReplicatedStorage.Shared.Logic.Production)
+local UpgradeLogic = require(ReplicatedStorage.Shared.Logic.Upgrades)
 local BaseLevels = require(ReplicatedStorage.Shared.Config.BaseLevels)
 local Signal = require(ReplicatedStorage.Shared.Util.Signal)
 local Types = require(ReplicatedStorage.Shared.Types)
+local CurrencyService = require(script.Parent.CurrencyService)
 local DataService = require(script.Parent.DataService)
 
 local AlienService = {
@@ -95,6 +100,58 @@ function AlienService:UnloadBackpack(player: Player): (number, number)
 	return placed, #data.Backpack
 end
 
+-- Atualiza os atributos da mochila (ex.: depois de melhorar a capacidade).
+function AlienService:SyncBackpack(player: Player)
+	local data = DataService:GetData(player)
+	if data then
+		syncBackpack(player, data)
+	end
+end
+
+-- Quanto o alien rende se vendido agora (Gosma).
+function AlienService:GetSellValue(record: Types.AlienRecord): number
+	local species = Species.ById[record.Species]
+	local mutation = if record.Mutation then Mutations.ById[record.Mutation] else nil
+	local gps =
+		Production.GosmaPerSecond(species.GosmaPerSecond, if mutation then mutation.Multiplier else nil)
+	local base = UpgradeLogic.BaseValue(gps, Rarities.ById[species.Rarity].ValueSeconds)
+	return UpgradeLogic.SellValue(base, Economy.SellFraction)
+end
+
+-- Vende um alien do jogador (da câmara ou da mochila/reserva) e paga a Gosma.
+-- Devolve o valor pago, ou nil se o alien não existe.
+function AlienService:Sell(player: Player, alienId: string): number?
+	local data = DataService:GetData(player)
+	local record = if data then data.Aliens[alienId] else nil
+	if not data or not record then
+		return nil
+	end
+	local value = AlienService:GetSellValue(record)
+
+	data.Aliens[alienId] = nil
+	data.Sealed[alienId] = nil
+	local backpackIndex = table.find(data.Backpack, alienId)
+	if backpackIndex then
+		table.remove(data.Backpack, backpackIndex)
+		syncBackpack(player, data)
+		AlienService.BackpackChanged:Fire(player)
+	end
+	for key, placed in data.Chambers do
+		if placed == alienId then
+			data.Chambers[key] = nil
+			data.ChamberCollectedAt[key] = nil
+			local slot = tonumber(key)
+			if slot then
+				AlienService.ChamberChanged:Fire(player, slot, nil)
+			end
+		end
+	end
+	if value > 0 then
+		CurrencyService:Add(player, value)
+	end
+	return value
+end
+
 function AlienService:GetChamberCount(player: Player): number
 	local data = DataService:GetData(player)
 	if not data then
@@ -130,6 +187,20 @@ end
 function AlienService:GetChamberAlienId(player: Player, slot: number): string?
 	local data = DataService:GetData(player)
 	return if data then data.Chambers[tostring(slot)] else nil
+end
+
+-- O alien está numa câmara deste jogador? Devolve o slot.
+function AlienService:GetChamberAlienIdOf(player: Player, alienId: string): number?
+	local data = DataService:GetData(player)
+	if not data then
+		return nil
+	end
+	for key, placed in data.Chambers do
+		if placed == alienId then
+			return tonumber(key)
+		end
+	end
+	return nil
 end
 
 function AlienService:FindFreeSlot(player: Player): number?

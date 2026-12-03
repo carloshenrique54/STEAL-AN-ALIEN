@@ -42,6 +42,12 @@ local definitions: { [string]: Definition } = {
 		Validators = { Validators.String(24), Validators.Integer(1, 99) },
 		MaxPerSecond = 5,
 	},
+	-- Melhorar um equipamento no Laboratório ("Harpoon", "Detector" ou "Backpack").
+	UpgradeBuy = {
+		Direction = "ToServer",
+		Validators = { Validators.String(16) },
+		MaxPerSecond = 4,
+	},
 	-- O disparo acertou (true) ou errou (false e entra em recarga).
 	HarpoonResult = { Direction = "ToClient" },
 	-- Puxão começou: (peça do alien, marcas de tranco de 0 a 1, segundos para encher).

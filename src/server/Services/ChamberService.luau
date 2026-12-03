@@ -94,7 +94,7 @@ function ChamberService:Rewind(player: Player, seconds: number)
 	end
 end
 
-local function showAlien(chamber: Model, record: Types.AlienRecord)
+local function showAlien(chamber: Model, record: Types.AlienRecord, player: Player, alienId: string)
 	local old = chamber:FindFirstChild("Alien")
 	if old then
 		old:Destroy()
@@ -107,6 +107,23 @@ local function showAlien(chamber: Model, record: Types.AlienRecord)
 
 	local part = AlienModel.Build(record.Species, record.Mutation, gpsOf(record))
 	part.CFrame = CFrame.new(spot.WorldPosition + Vector3.new(0, AlienModel.Size / 2, 0))
+
+	-- Vender: segurar para confirmar, só o dono. O servidor recalcula o valor ao vender.
+	local sell = Instance.new("ProximityPrompt")
+	sell.Name = "SellPrompt"
+	sell.ActionText = `Vender ({Format.Number(AlienService:GetSellValue(record))} Gosma)`
+	sell.ObjectText = Species.ById[record.Species].DisplayName
+	sell.KeyboardKeyCode = Enum.KeyCode.X
+	sell.HoldDuration = 1.5
+	sell.MaxActivationDistance = 7
+	sell.RequiresLineOfSight = false
+	sell.Triggered:Connect(function(who: Player)
+		if who == player and AlienService:GetChamberAlienIdOf(player, alienId) then
+			AlienService:Sell(player, alienId)
+		end
+	end)
+	sell.Parent = part
+
 	part.Parent = chamber
 end
 
@@ -127,8 +144,8 @@ local function refreshChamber(player: Player, slot: number, alienId: string?)
 		return
 	end
 	local record = if alienId then data.Aliens[alienId] else nil
-	if record then
-		showAlien(chamber, record)
+	if record and alienId then
+		showAlien(chamber, record, player, alienId)
 	else
 		local old = chamber:FindFirstChild("Alien")
 		if old then
@@ -147,7 +164,7 @@ local function populate(player: Player, base: Model)
 		local chamber = if slot then findChamber(base, slot) else nil
 		local record = data.Aliens[alienId]
 		if chamber and record then
-			showAlien(chamber, record)
+			showAlien(chamber, record, player, alienId)
 		end
 	end
 end

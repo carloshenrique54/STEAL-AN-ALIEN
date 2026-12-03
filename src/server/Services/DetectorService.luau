@@ -10,12 +10,19 @@ local DataService = require(script.Parent.DataService)
 
 local DetectorService = {}
 
-function DetectorService:Init()
-	DataService.ProfileLoaded:Connect(function(player, data)
+function DetectorService:Refresh(player: Player)
+	local data = DataService:GetData(player)
+	if data then
 		player:SetAttribute(
 			"DetectorRange",
 			Detector.Range(DetectorConfig.RangeByLevel, data.Upgrades.Detector)
 		)
+	end
+end
+
+function DetectorService:Init()
+	DataService.ProfileLoaded:Connect(function(player)
+		DetectorService:Refresh(player)
 	end)
 end
 
