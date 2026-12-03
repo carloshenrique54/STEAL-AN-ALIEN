@@ -382,11 +382,15 @@ function HuntService:GetSpotCount(): number
 	return spotCount
 end
 
-function HuntService:GetNearestSpot(position: Vector3, state: ("Hidden" | "Out")?): Spot?
+function HuntService:GetNearestSpot(
+	position: Vector3,
+	state: ("Hidden" | "Out")?,
+	accept: ((spot: Spot) -> boolean)?
+): Spot?
 	local best: Spot? = nil
 	local bestDistance = math.huge
 	for _, spot in spots do
-		if state == nil or spot.State == state then
+		if (state == nil or spot.State == state) and (accept == nil or accept(spot)) then
 			local distance = (spot.Position - position).Magnitude
 			if distance < bestDistance then
 				best, bestDistance = spot, distance

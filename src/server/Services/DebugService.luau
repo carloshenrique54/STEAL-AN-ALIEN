@@ -7,9 +7,9 @@
 --   /tempo <segundos>  adianta a produção das câmaras (testar acúmulo e teto)
 --   /mochila           mostra o conteúdo da Mochila de Contenção
 --   /esconderijos      quantos esconderijos e aliens fora do esconderijo existem
---   /ir                teleporta para um esconderijo aleatório
---   /sair [Especie]    força o esconderijo escondido mais próximo a soltar um alien
---                      (com Especie, solta essa espécie: ex. /sair Glorbo)
+--   /ir                teleporta para um esconderijo aleatório de zona liberada
+--   /sair [Especie]    força o esconderijo escondido mais próximo (de zona liberada) a soltar
+--                      um alien (com Especie, solta essa espécie: ex. /sair Glorbo)
 -- As respostas vão para o Output (servidor) e para o chat do jogador.
 --   /resetdados        apaga o progresso e desconecta
 
@@ -24,6 +24,7 @@ local ChamberService = require(script.Parent.ChamberService)
 local CurrencyService = require(script.Parent.CurrencyService)
 local DataService = require(script.Parent.DataService)
 local HuntService = require(script.Parent.HuntService)
+local ZoneService = require(script.Parent.ZoneService)
 local NetServer = require(script.Parent.Parent.Net.NetServer)
 
 type Command = {
@@ -132,13 +133,14 @@ local commands: { Command } = {
 			if not root then
 				return "personagem não carregado"
 			end
-			local spots = HuntService:GetSpots()
 			local list = {}
-			for _, spot in spots do
-				table.insert(list, spot)
+			for _, spot in HuntService:GetSpots() do
+				if ZoneService:CanHunt(player, spot.Zone) then
+					table.insert(list, spot)
+				end
 			end
 			if #list == 0 then
-				return "nenhum esconderijo"
+				return "nenhum esconderijo em zona liberada"
 			end
 			local spot = list[math.random(#list)]
 			root.CFrame = CFrame.new(spot.Position + Vector3.new(0, 8, 14))
@@ -152,7 +154,9 @@ local commands: { Command } = {
 			if not root then
 				return "personagem não carregado"
 			end
-			local spot = HuntService:GetNearestSpot(root.Position, "Hidden")
+			local spot = HuntService:GetNearestSpot(root.Position, "Hidden", function(candidate)
+				return ZoneService:CanHunt(player, candidate.Zone)
+			end)
 			if not spot then
 				return "nenhum esconderijo escondido"
 			end
