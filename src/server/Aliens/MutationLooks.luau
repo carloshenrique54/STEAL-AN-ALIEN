@@ -98,9 +98,10 @@ local looks: { [string]: (body: Part, radius: number) -> () } = {
 	end,
 	-- Metal dourado com brilhos.
 	Dourado = function(body)
-		body.Color = Color3.fromRGB(255, 196, 40)
-		body.Material = Enum.Material.Metal
-		body.Reflectance = 0.35
+		-- Foil: o metal liso reflete o céu e, atrás do vidro, o dourado fica apagado.
+		body.Color = Color3.fromRGB(255, 176, 0)
+		body.Material = Enum.Material.Foil
+		body.Reflectance = 0.25
 		particles(body, SPARKLE, Color3.fromRGB(255, 240, 150), 0.5, 7)
 	end,
 	-- Cores trocando e pedaços pulando de lugar (animação no cliente).

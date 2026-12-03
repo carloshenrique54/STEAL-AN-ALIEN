@@ -211,7 +211,7 @@ local function buildChamber(slot: number, point: BaseLayout.Point, pivot: CFrame
 			CFrame = base * CFrame.new(side.Offset),
 			Color = Colors.Glass,
 			-- Não usar o material Glass: ele esconde o que for translúcido lá dentro.
-			Transparency = 0.7,
+			Transparency = 0.85,
 		}, glass)
 	end
 	glass.Parent = chamber
@@ -277,7 +277,7 @@ local function buildMachine(point: BaseLayout.Point, pivot: CFrame, parent: Inst
 		Size = Vector3.new(CHAMBER_GLASS_HEIGHT, size - 1, size - 1),
 		CFrame = base * CFrame.new(0, 1 + CHAMBER_GLASS_HEIGHT / 2, 0) * upright,
 		Color = Colors.Glass,
-		Transparency = 0.75,
+		Transparency = 0.82,
 	}, machine)
 	tube.Shape = Enum.PartType.Cylinder
 	local cap = makePart({
