@@ -17,6 +17,7 @@ local CurrencyService = require(script.Parent.CurrencyService)
 local DataService = require(script.Parent.DataService)
 local HarpoonService = require(script.Parent.HarpoonService)
 local HuntService = require(script.Parent.HuntService)
+local ZoneService = require(script.Parent.ZoneService)
 local NetServer = require(script.Parent.Parent.Net.NetServer)
 
 local BaitService = {}
@@ -67,7 +68,12 @@ local function onThrow(player: Player, ...: any)
 	local dir = direction :: Vector3
 	local candidates: { Aim.Candidate } = {}
 	for id, spot in HuntService:GetSpots() do
-		if spot.State == "Hidden" and spot.BaitedBy == nil and spot.ClaimedBy == nil then
+		if
+			spot.State == "Hidden"
+			and spot.BaitedBy == nil
+			and spot.ClaimedBy == nil
+			and ZoneService:CanHunt(player, spot.Zone)
+		then
 			table.insert(
 				candidates,
 				{ Id = id, X = spot.Position.X, Y = spot.Position.Y, Z = spot.Position.Z }

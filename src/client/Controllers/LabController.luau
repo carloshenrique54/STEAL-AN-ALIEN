@@ -11,6 +11,8 @@ local Detector = require(ReplicatedStorage.Shared.Config.Detector)
 local Harpoon = require(ReplicatedStorage.Shared.Config.Harpoon)
 local BaseLevels = require(ReplicatedStorage.Shared.Config.BaseLevels)
 local Upgrades = require(ReplicatedStorage.Shared.Config.Upgrades)
+local Rarities = require(ReplicatedStorage.Shared.Config.Rarities)
+local Zones = require(ReplicatedStorage.Shared.Config.Zones)
 local BaseProgress = require(ReplicatedStorage.Shared.Logic.BaseProgress)
 local UpgradeLogic = require(ReplicatedStorage.Shared.Logic.Upgrades)
 local Format = require(ReplicatedStorage.Shared.Util.Format)
@@ -20,6 +22,8 @@ local CYAN = Color3.fromRGB(0, 229, 255)
 local YELLOW = Color3.fromRGB(255, 205, 40)
 local GREY = Color3.fromRGB(90, 94, 110)
 local PANEL = Color3.fromRGB(20, 24, 36)
+-- As credenciais de zona vêm depois da base e dos equipamentos na lista.
+local CREDENTIAL_ORDER = 100
 
 local LabController = {}
 
@@ -49,6 +53,13 @@ function LabController:Start()
 		local function sync()
 			local value = player:GetAttribute(name)
 			state:set(if type(value) == "number" then value else default)
+		end
+		player:GetAttributeChangedSignal(name):Connect(sync)
+		sync()
+	end
+	local function bindFlag(name: string, state: any)
+		local function sync()
+			state:set(player:GetAttribute(name) == true)
 		end
 		player:GetAttributeChangedSignal(name):Connect(sync)
 		sync()
@@ -169,17 +180,79 @@ function LabController:Start()
 		})
 	end
 
+	local function credentialRow(zone: Zones.Zone, order: number)
+		local owned = scope:Value(false)
+		bindFlag(`Credential_{zone.Id}`, owned)
+		local required = if zone.Requires then Zones.ById[zone.Requires] else nil
+		local requiredOwned = scope:Value(required == nil)
+		if required then
+			bindFlag(`Credential_{required.Id}`, requiredOwned)
+		end
+		local cost = zone.CredentialCost :: number
+		local rarity = Rarities.ById[zone.MaxRarity]
+
+		return scope:New("Frame")({
+			Name = `Credential{zone.Id}`,
+			Size = UDim2.new(1, 0, 0, 62),
+			BackgroundTransparency = 1,
+			LayoutOrder = order,
+			[Children] = {
+				scope:New("TextLabel")({
+					Size = UDim2.fromScale(0.62, 1),
+					BackgroundTransparency = 1,
+					Font = Enum.Font.FredokaOne,
+					TextSize = 14,
+					TextXAlignment = Enum.TextXAlignment.Left,
+					TextColor3 = Color3.fromHex(zone.FenceColor or "#FFFFFF"),
+					Text = `{zone.CredentialName}\n{zone.DisplayName} · até {rarity.DisplayName}`,
+				}),
+				scope:New("TextButton")({
+					AnchorPoint = Vector2.new(1, 0.5),
+					Position = UDim2.fromScale(1, 0.5),
+					Size = UDim2.fromScale(0.36, 0.7),
+					Font = Enum.Font.FredokaOne,
+					TextSize = 14,
+					TextColor3 = Color3.fromRGB(20, 24, 36),
+					BackgroundColor3 = scope:Computed(function(use)
+						if use(owned) then
+							return CYAN
+						end
+						return if use(requiredOwned) and use(gosma) >= cost then YELLOW else GREY
+					end),
+					Text = scope:Computed(function(use)
+						if use(owned) then
+							return "LIBERADA"
+						elseif required and not use(requiredOwned) then
+							return `Requer a\n{required.CredentialName}`
+						end
+						return `Liberar\n{Format.Number(cost)}`
+					end),
+					TextScaled = false,
+					TextWrapped = true,
+					[OnEvent("Activated")] = function()
+						NetClient.Send("CredentialBuy", zone.Id)
+					end,
+					[Children] = { scope:New("UICorner")({ CornerRadius = UDim.new(0, 8) }) } :: any,
+				}),
+			} :: any,
+		})
+	end
+
 	local rows: { any } = {
 		scope:New("UIListLayout")({ SortOrder = Enum.SortOrder.LayoutOrder, Padding = UDim.new(0, 6) }),
 		scope:New("UIPadding")({
-			PaddingTop = UDim.new(0, 40),
 			PaddingLeft = UDim.new(0, 12),
-			PaddingRight = UDim.new(0, 12),
+			PaddingRight = UDim.new(0, 16),
 		}),
 	}
 	table.insert(rows, baseRow())
 	for _, kind in Upgrades.List do
 		table.insert(rows, row(kind))
+	end
+	for index, zone in Zones.List do
+		if zone.CredentialCost then
+			table.insert(rows, credentialRow(zone, CREDENTIAL_ORDER + index))
+		end
 	end
 
 	scope:New("ScreenGui")({
@@ -203,14 +276,16 @@ function LabController:Start()
 			scope:New("Frame")({
 				Name = "LabPanel",
 				AnchorPoint = Vector2.new(0.5, 0.5),
-				Position = UDim2.fromScale(0.5, 0.36),
-				Size = UDim2.fromOffset(400, 330),
+				Position = UDim2.fromScale(0.5, 0.45),
+				-- Em telas baixas (celular) o painel encolhe e a lista rola.
+				Size = UDim2.new(0, 400, 0.7, 0),
 				BackgroundColor3 = PANEL,
 				BackgroundTransparency = 0.1,
 				Active = true,
 				Visible = open,
 				[Children] = {
 					scope:New("UICorner")({ CornerRadius = UDim.new(0, 14) }),
+					scope:New("UISizeConstraint")({ MaxSize = Vector2.new(400, 450) }),
 					scope:New("TextLabel")({
 						Size = UDim2.new(1, -50, 0, 32),
 						Position = UDim2.fromOffset(12, 4),
@@ -234,10 +309,16 @@ function LabController:Start()
 						[OnEvent("Activated")] = toggle,
 						[Children] = { scope:New("UICorner")({ CornerRadius = UDim.new(0, 8) }) } :: any,
 					}),
-					scope:New("Frame")({
+					scope:New("ScrollingFrame")({
 						Name = "Rows",
-						Size = UDim2.fromScale(1, 1),
+						Position = UDim2.fromOffset(0, 40),
+						Size = UDim2.new(1, 0, 1, -48),
 						BackgroundTransparency = 1,
+						BorderSizePixel = 0,
+						CanvasSize = UDim2.fromOffset(0, 0),
+						AutomaticCanvasSize = Enum.AutomaticSize.Y,
+						ScrollingDirection = Enum.ScrollingDirection.Y,
+						ScrollBarThickness = 6,
 						[Children] = rows :: any,
 					}),
 				} :: any,

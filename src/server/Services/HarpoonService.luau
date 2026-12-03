@@ -19,6 +19,7 @@ local Pull = require(ReplicatedStorage.Shared.Logic.Pull)
 local AlienService = require(script.Parent.AlienService)
 local DataService = require(script.Parent.DataService)
 local HuntService = require(script.Parent.HuntService)
+local ZoneService = require(script.Parent.ZoneService)
 local NetServer = require(script.Parent.Parent.Net.NetServer)
 
 local PROGRESS_INTERVAL = 0.1
@@ -130,6 +131,8 @@ local function onFire(player: Player, ...: any)
 			and spot.ClaimedBy == nil
 			and alien
 			and not HuntService:IsReservedForOther(spot, player, now)
+			-- Alien de zona cercada só pode ser arpoado por quem tem a credencial.
+			and ZoneService:CanHunt(player, spot.Zone)
 		then
 			local position = alien.Position
 			local offset = position - origin

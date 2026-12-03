@@ -149,16 +149,32 @@ local function createSpot(zone: Zones.Zone): Spot?
 	return spot
 end
 
+local function countInZone(zoneId: string): number
+	local count = 0
+	for _, spot in spots do
+		if spot.Zone == zoneId then
+			count += 1
+		end
+	end
+	return count
+end
+
+-- Cada zona mantém a sua cota (Zones.Spots), para as zonas cercadas não esvaziarem o deserto.
 local function fillSpots()
 	local zones = activeZones()
 	if #zones == 0 then
 		warn("[Hunt] nenhuma zona ativa em Config/Zones")
 		return
 	end
-	local failures = 0
-	while spotCount < Hunt.MaxSpots and failures < 5 do
-		if not createSpot(zones[math.random(#zones)]) then
-			failures += 1
+	for _, zone in zones do
+		local missing = zone.Spots - countInZone(zone.Id)
+		local failures = 0
+		while missing > 0 and spotCount < Hunt.MaxSpots and failures < 5 do
+			if createSpot(zone) then
+				missing -= 1
+			else
+				failures += 1
+			end
 		end
 	end
 end

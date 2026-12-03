@@ -102,6 +102,18 @@ executados por `shared/Util/Loader`.
   nível; `client/Controllers/DetectorController` bipa/treme a rocha mais próxima em State Hidden.
   Controles: G joga a isca, T troca de isca.
 
+## Zonas e credenciais (5c)
+- `Config/Zones`: discos concêntricos (Cratera no meio, Cânion até o raio 230, Deserto fora do
+  anel de bases). `Spots` é a cota de esconderijos de cada zona (soma = `Hunt.MaxSpots`).
+- Zona com `CredentialCost` é cercada: `ZoneService` vende (`CredentialBuy(zoneId)`, regras em
+  `Logic/ZoneAccess`, `Requires` = compra em ordem), grava em `data.Credentials` e replica nos
+  atributos `Credential_<ZoneId>`.
+- A cerca (`Workspace.ZoneFences/<ZoneId>`) é só visual e não bloqueia raios; quem entra sem
+  credencial é devolvido pelo servidor pela posição. Arpão e iscas também recusam esconderijos
+  de zona bloqueada (`ZoneService:CanHunt`).
+- Cliente: `client/State/Credentials` (visual) filtra Detector e mira; `ZoneFenceController`
+  apaga as cercas liberadas; a compra fica na tela do Laboratório.
+
 ## Economia (Etapa 5)
 - Venda: `AlienService:Sell` paga `Logic/Upgrades.SellValue` (valor base = Gosma/s × `ValueSeconds`
   da raridade; `Economy.SellFraction`). Na base, ProximityPrompt "Vender" (segurar 1,5 s, tecla X,
