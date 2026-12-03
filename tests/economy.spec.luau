@@ -2,6 +2,8 @@
 
 local Check = require("./lib/Check")
 local Backpack = require("../src/shared/Config/Backpack")
+local BaseLevels = require("../src/shared/Config/BaseLevels")
+local BaseProgress = require("../src/shared/Logic/BaseProgress")
 local Detector = require("../src/shared/Config/Detector")
 local Economy = require("../src/shared/Config/Economy")
 local Harpoon = require("../src/shared/Config/Harpoon")
@@ -34,6 +36,17 @@ return function()
 	Check.that(UpgradeLogic.NextCost(costs, 2) == 400000, "nível 2 → 3 custa 400 mil")
 	Check.that(UpgradeLogic.NextCost(costs, 3) == nil, "no máximo não há próximo custo")
 	Check.that(UpgradeLogic.NextCost(costs, 0) == 8000, "nível inválido vale 1")
+
+	-- Níveis da base: só avança até o último nível do MVP, e as câmaras só crescem.
+	local levels = BaseLevels.List
+	Check.that(BaseProgress.Next(levels, 1).Level == 2, "do nível 1 vai ao 2")
+	Check.that(BaseProgress.Next(levels, 2).Level == 3, "do nível 2 vai ao 3")
+	Check.that(BaseProgress.Next(levels, 3) == nil, "nível 4 ainda não está no MVP")
+	Check.that(BaseProgress.Next(levels, 0).Level == 2, "nível inválido vale 1")
+	for index = 2, #levels do
+		Check.that(levels[index].Chambers > levels[index - 1].Chambers, `nível {index}: mais câmaras`)
+		Check.that(levels[index].Cost > levels[index - 1].Cost, `nível {index}: custo cresce`)
+	end
 
 	-- Valor e venda: Common produz 15 s de valor; vender paga 50%, arredondado para baixo.
 	local common = Rarities.ById.Common.ValueSeconds

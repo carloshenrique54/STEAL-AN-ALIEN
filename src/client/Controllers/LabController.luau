@@ -9,7 +9,9 @@ local UserInputService = game:GetService("UserInputService")
 local Backpack = require(ReplicatedStorage.Shared.Config.Backpack)
 local Detector = require(ReplicatedStorage.Shared.Config.Detector)
 local Harpoon = require(ReplicatedStorage.Shared.Config.Harpoon)
+local BaseLevels = require(ReplicatedStorage.Shared.Config.BaseLevels)
 local Upgrades = require(ReplicatedStorage.Shared.Config.Upgrades)
+local BaseProgress = require(ReplicatedStorage.Shared.Logic.BaseProgress)
 local UpgradeLogic = require(ReplicatedStorage.Shared.Logic.Upgrades)
 local Format = require(ReplicatedStorage.Shared.Util.Format)
 local NetClient = require(script.Parent.Parent.Net.NetClient)
@@ -113,6 +115,60 @@ function LabController:Start()
 		})
 	end
 
+	local baseLevel = scope:Value(1)
+	bind("BaseLevel", baseLevel, 1)
+
+	local function baseRow()
+		local function nextLevel(use: any): BaseProgress.Level?
+			return BaseProgress.Next(BaseLevels.List, use(baseLevel))
+		end
+		return scope:New("Frame")({
+			Name = "Base",
+			Size = UDim2.new(1, 0, 0, 62),
+			BackgroundTransparency = 1,
+			LayoutOrder = 0,
+			[Children] = {
+				scope:New("TextLabel")({
+					Size = UDim2.fromScale(0.62, 1),
+					BackgroundTransparency = 1,
+					Font = Enum.Font.FredokaOne,
+					TextSize = 14,
+					TextXAlignment = Enum.TextXAlignment.Left,
+					TextColor3 = Color3.new(1, 1, 1),
+					Text = scope:Computed(function(use)
+						local current = BaseLevels.List[math.clamp(use(baseLevel), 1, BaseLevels.Max)]
+						local text = `Base: {current.Name}\n{current.Chambers} câmaras`
+						local nextOne = nextLevel(use)
+						if nextOne then
+							text ..= `  →  {nextOne.Chambers} câmaras`
+						end
+						return text
+					end),
+				}),
+				scope:New("TextButton")({
+					AnchorPoint = Vector2.new(1, 0.5),
+					Position = UDim2.fromScale(1, 0.5),
+					Size = UDim2.fromScale(0.36, 0.7),
+					Font = Enum.Font.FredokaOne,
+					TextSize = 14,
+					TextColor3 = Color3.fromRGB(20, 24, 36),
+					BackgroundColor3 = scope:Computed(function(use)
+						local nextOne = nextLevel(use)
+						return if nextOne and use(gosma) >= nextOne.Cost then YELLOW else GREY
+					end),
+					Text = scope:Computed(function(use)
+						local nextOne = nextLevel(use)
+						return if nextOne then `Melhorar\n{Format.Number(nextOne.Cost)}` else "MÁXIMO"
+					end),
+					[OnEvent("Activated")] = function()
+						NetClient.Send("BaseUpgrade")
+					end,
+					[Children] = { scope:New("UICorner")({ CornerRadius = UDim.new(0, 8) }) } :: any,
+				}),
+			} :: any,
+		})
+	end
+
 	local rows: { any } = {
 		scope:New("UIListLayout")({ SortOrder = Enum.SortOrder.LayoutOrder, Padding = UDim.new(0, 6) }),
 		scope:New("UIPadding")({
@@ -121,6 +177,7 @@ function LabController:Start()
 			PaddingRight = UDim.new(0, 12),
 		}),
 	}
+	table.insert(rows, baseRow())
 	for _, kind in Upgrades.List do
 		table.insert(rows, row(kind))
 	end
@@ -147,7 +204,7 @@ function LabController:Start()
 				Name = "LabPanel",
 				AnchorPoint = Vector2.new(0.5, 0.5),
 				Position = UDim2.fromScale(0.5, 0.36),
-				Size = UDim2.fromOffset(400, 260),
+				Size = UDim2.fromOffset(400, 330),
 				BackgroundColor3 = PANEL,
 				BackgroundTransparency = 0.1,
 				Active = true,

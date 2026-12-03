@@ -4,10 +4,13 @@
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
+local BaseLevels = require(ReplicatedStorage.Shared.Config.BaseLevels)
 local Upgrades = require(ReplicatedStorage.Shared.Config.Upgrades)
+local BaseProgress = require(ReplicatedStorage.Shared.Logic.BaseProgress)
 local UpgradeLogic = require(ReplicatedStorage.Shared.Logic.Upgrades)
 local Types = require(ReplicatedStorage.Shared.Types)
 local AlienService = require(script.Parent.AlienService)
+local BaseService = require(script.Parent.BaseService)
 local CurrencyService = require(script.Parent.CurrencyService)
 local DataService = require(script.Parent.DataService)
 local DetectorService = require(script.Parent.DetectorService)
@@ -16,6 +19,7 @@ local NetServer = require(script.Parent.Parent.Net.NetServer)
 local UpgradeService = {}
 
 local function syncLevels(player: Player, data: Types.PlayerData)
+	player:SetAttribute("BaseLevel", data.BaseLevel)
 	for _, kind in Upgrades.List do
 		player:SetAttribute(`Upgrade_{kind.Id}`, (data.Upgrades :: any)[kind.Id])
 	end
@@ -45,12 +49,33 @@ local function onBuy(player: Player, ...: any)
 	NetServer.Send(player, "Notice", `{kind.DisplayName} melhorado para o nível {level + 1}!`)
 end
 
+local function onBaseUpgrade(player: Player)
+	local data = DataService:GetData(player)
+	if not data then
+		return
+	end
+	local nextLevel = BaseProgress.Next(BaseLevels.List, data.BaseLevel)
+	if not nextLevel then
+		NetServer.Send(player, "Notice", "Sua base já está no nível máximo disponível.")
+		return
+	end
+	if not CurrencyService:TrySpend(player, nextLevel.Cost) then
+		NetServer.Send(player, "Notice", "Gosma insuficiente para melhorar a base.")
+		return
+	end
+	data.BaseLevel = nextLevel.Level
+	player:SetAttribute("BaseLevel", data.BaseLevel)
+	BaseService:Rebuild(player)
+	NetServer.Send(player, "Notice", `Base melhorada: {nextLevel.Name} ({nextLevel.Chambers} câmaras)!`)
+end
+
 function UpgradeService:Init()
 	DataService.ProfileLoaded:Connect(syncLevels)
 end
 
 function UpgradeService:Start()
 	NetServer.On("UpgradeBuy", onBuy)
+	NetServer.On("BaseUpgrade", onBaseUpgrade)
 end
 
 return UpgradeService
