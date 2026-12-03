@@ -1,5 +1,6 @@
 {
   "name": "STEAL AN ALIEN - teste local",
+  "servePlaceIds": [0],
   "tree": {
     "$className": "DataModel",
     "ReplicatedStorage": {
