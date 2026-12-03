@@ -17,7 +17,10 @@ local function refresh(folder: Instance)
 		local open = Credentials.CanEnter(fence.Name)
 		for _, part in fence:GetChildren() do
 			if part:IsA("BasePart") then
-				part.CanCollide = not open
+				-- Só os painéis barram; os filetes são enfeite.
+				if part.Name == "Segment" then
+					part.CanCollide = not open
+				end
 				part.LocalTransparencyModifier = if open then OPEN_TRANSPARENCY else 0
 				local sign = part:FindFirstChild("Sign")
 				if sign and sign:IsA("BillboardGui") then

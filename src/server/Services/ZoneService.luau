@@ -26,8 +26,12 @@ local BREACH_TOLERANCE = 3
 local NOTICE_DISTANCE = 4
 -- Alta o bastante para não ser pulada, nem de cima de uma rocha.
 local FENCE_HEIGHT = 16
-local FENCE_THICKNESS = 2
-local FENCE_TRANSPARENCY = 0.35
+-- Fina de propósito: com espessura, as laterais dos pedaços aparecem através do painel como
+-- faixas escuras e a parede deixa de parecer uma peça só.
+local FENCE_THICKNESS = 0.1
+local FENCE_TRANSPARENCY = 0.45
+-- Filetes neon contínuos no topo e no pé, que fecham o anel.
+local RAIL_SIZE = 0.6
 local SEGMENT_LENGTH = 12
 local SIGNS_PER_FENCE = 8
 
@@ -100,6 +104,21 @@ local function buildFence(zone: Zones.Zone, folder: Folder)
 		part.Parent = model
 		if index % signEvery == 0 then
 			addSign(part, `{zone.CredentialName} ({Format.Number(zone.CredentialCost or 0)})`, color)
+		end
+		for _, offset in { FENCE_HEIGHT / 2, RAIL_SIZE / 2 - FENCE_HEIGHT / 2 } do
+			local rail = Instance.new("Part")
+			rail.Name = "Rail"
+			rail.Anchored = true
+			rail.CanCollide = false
+			rail.CanQuery = false
+			rail.CanTouch = false
+			rail.Material = Enum.Material.Neon
+			rail.Color = color
+			rail.CastShadow = false
+			-- A sobra fecha a fresta do lado de fora entre dois pedaços em ângulo.
+			rail.Size = Vector3.new(length + 0.02, RAIL_SIZE, RAIL_SIZE)
+			rail.CFrame = part.CFrame + Vector3.new(0, offset, 0)
+			rail.Parent = model
 		end
 	end
 	model.Parent = folder
