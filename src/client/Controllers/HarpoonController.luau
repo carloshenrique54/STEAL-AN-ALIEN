@@ -60,13 +60,84 @@ function HarpoonController:Start()
 		onCooldown:set(true)
 	end
 
+	local spotsFolder = Workspace:WaitForChild("HidingSpots")
+
+	-- Aliens soltos (fora do esconderijo) que o cliente consegue ver.
+	local function outAliens(): { BasePart }
+		local list: { BasePart } = {}
+		for _, spot in spotsFolder:GetChildren() do
+			local alien = spot:FindFirstChild("Alien")
+			if spot:GetAttribute("State") == "Out" and alien and alien:IsA("BasePart") then
+				table.insert(list, alien)
+			end
+		end
+		return list
+	end
+
+	local function eyePosition(): Vector3?
+		local character = Players.LocalPlayer.Character
+		local root = character and character:FindFirstChild("HumanoidRootPart")
+		if root and root:IsA("BasePart") then
+			return root.Position + Vector3.new(0, Harpoon.EyeHeight, 0)
+		end
+		return nil
+	end
+
+	local function fireAt(alien: BasePart)
+		local origin = eyePosition()
+		if origin and (alien.Position - origin).Magnitude > 0 then
+			NetClient.Send("HarpoonFire", (alien.Position - origin).Unit)
+		end
+	end
+
+	-- Mira assistida do cliente: o alien ao alcance mais perto do centro da tela. Sem alvo,
+	-- atira para onde a câmera olha (o servidor ainda confere cone, alcance e linha de visão).
 	local function fire()
 		if peek(pulling) or peek(onCooldown) then
 			return
 		end
 		local camera = Workspace.CurrentCamera
-		if camera then
+		local origin = eyePosition()
+		if not camera then
+			return
+		end
+		local best: BasePart? = nil
+		local bestDot = 0.5
+		if origin then
+			for _, alien in outAliens() do
+				local offset = alien.Position - origin
+				if offset.Magnitude <= Harpoon.Range then
+					local dot = camera.CFrame.LookVector:Dot(offset.Unit)
+					if dot > bestDot then
+						best, bestDot = alien, dot
+					end
+				end
+			end
+		end
+		if best then
+			fireAt(best)
+		else
 			NetClient.Send("HarpoonFire", camera.CFrame.LookVector)
+		end
+	end
+
+	-- Clicar/tocar em cima do alien atira nele.
+	local function fireAtPointer(position: Vector2)
+		if peek(pulling) or peek(onCooldown) then
+			return
+		end
+		local camera = Workspace.CurrentCamera
+		local aliens = outAliens()
+		if not camera or #aliens == 0 then
+			return
+		end
+		local ray = camera:ViewportPointToRay(position.X, position.Y)
+		local params = RaycastParams.new()
+		params.FilterType = Enum.RaycastFilterType.Include
+		params.FilterDescendantsInstances = aliens :: { any }
+		local hit = Workspace:Spherecast(ray.Origin, 2.5, ray.Direction * 300, params)
+		if hit and hit.Instance:IsA("BasePart") then
+			fireAt(hit.Instance)
 		end
 	end
 
@@ -213,6 +284,8 @@ function HarpoonController:Start()
 			fire()
 		elseif input.KeyCode == Enum.KeyCode.E then
 			beginHold(nil)
+		elseif isPress(input) then
+			fireAtPointer(Vector2.new(input.Position.X, input.Position.Y))
 		end
 	end)
 
