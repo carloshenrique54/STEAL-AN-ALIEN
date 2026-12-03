@@ -102,6 +102,12 @@ executados por `shared/Util/Loader`.
   nível; `client/Controllers/DetectorController` bipa/treme a rocha mais próxima em State Hidden.
   Controles: G joga a isca, T troca de isca.
 
+## HUD
+- Layout do GDD (seção 13): Gosma no topo à direita (`GosmaHudController`: total animado,
+  Gosma/s e "Pronta"), Mochila à esquerda, botões de caça nos cantos inferiores direitos.
+- O servidor replica nos atributos do Player: `Gosma` (CurrencyService), `GosmaPerSecond` e
+  `GosmaPending` (ChamberService, 1x/s). O HUD só lê atributos; nunca calcula economia.
+
 ## Dados salvos
 - ProfileStore oficial copiado em `src/server/Vendor/` (não editar; fora do lint).
 - Formato em `shared/Types.luau`; perfil inicial em `DataService/Template.luau`;
