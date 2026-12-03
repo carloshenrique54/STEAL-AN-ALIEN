@@ -1,0 +1,67 @@
+--!strict
+-- Anima os aliens soltos na caçada: calcula no cliente a mesma fuga que o servidor usa para
+-- validar o Arpão (Logic/Flee), a partir dos atributos que a peça do alien traz.
+
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
+local Workspace = game:GetService("Workspace")
+
+local FleeConfig = require(ReplicatedStorage.Shared.Config.Flee)
+local Zones = require(ReplicatedStorage.Shared.Config.Zones)
+local Flee = require(ReplicatedStorage.Shared.Logic.Flee)
+
+local VANISH_TRANSPARENCY = 0.85
+
+local AlienMotionController = {}
+
+local function readMotion(spot: Instance, alien: BasePart): Flee.Motion?
+	local zoneId = spot:GetAttribute("Zone")
+	local zone = if type(zoneId) == "string" then Zones.ById[zoneId] else nil
+	local behavior = alien:GetAttribute("Behavior")
+	local seed = alien:GetAttribute("Seed")
+	local home = alien:GetAttribute("Home")
+	local emergedAt = alien:GetAttribute("EmergedAt")
+	local claimedAt = alien:GetAttribute("ClaimedAt")
+	if
+		not zone
+		or type(behavior) ~= "string"
+		or type(seed) ~= "number"
+		or typeof(home) ~= "Vector3"
+		or type(emergedAt) ~= "number"
+	then
+		return nil
+	end
+	return {
+		Behavior = behavior,
+		Seed = seed,
+		HomeX = home.X,
+		HomeY = home.Y,
+		HomeZ = home.Z,
+		InnerRadius = zone.InnerRadius,
+		OuterRadius = zone.OuterRadius,
+		EmergedAt = emergedAt,
+		ClaimedAt = if type(claimedAt) == "number" then claimedAt else nil,
+	}
+end
+
+function AlienMotionController:Start()
+	local spotsFolder = Workspace:WaitForChild("HidingSpots")
+	RunService.RenderStepped:Connect(function()
+		local now = Workspace:GetServerTimeNow()
+		for _, spot in spotsFolder:GetChildren() do
+			local alien = spot:FindFirstChild("Alien")
+			if alien and alien:IsA("BasePart") then
+				local motion = readMotion(spot, alien)
+				if motion then
+					local x, y, z = Flee.Position(FleeConfig, motion, now)
+					alien.CFrame = CFrame.new(x, y, z)
+					local vanishing = motion.ClaimedAt == nil
+						and Flee.IsVanishing(FleeConfig, motion.Behavior, now - motion.EmergedAt)
+					alien.LocalTransparencyModifier = if vanishing then VANISH_TRANSPARENCY else 0
+				end
+			end
+		end
+	end)
+end
+
+return AlienMotionController

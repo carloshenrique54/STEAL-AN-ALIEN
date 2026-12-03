@@ -1,0 +1,127 @@
+--!strict
+-- Lista de controles do teclado e mouse: botão no canto inferior esquerdo (tecla H).
+-- No toque não aparece, porque lá os botões já estão na tela.
+
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local UserInputService = game:GetService("UserInputService")
+
+local InputMode = require(script.Parent.Parent.State.InputMode)
+
+local CYAN = Color3.fromRGB(0, 229, 255)
+local PANEL = Color3.fromRGB(20, 24, 36)
+local ROW_HEIGHT = 22
+
+-- Manter em dia com os atalhos dos outros controllers e dos ProximityPrompts.
+local CONTROLS = {
+	{ "Clique no alien / F", "Disparar o Arpão" },
+	{ "E / mouse (segurar)", "Puxar o alien" },
+	{ "G", "Jogar isca" },
+	{ "T", "Trocar de isca" },
+	{ "B", "Loja de iscas" },
+	{ "L", "Laboratório" },
+	{ "E (perto do painel)", "Coletar e descarregar" },
+	{ "X (segurar)", "Vender alien da câmara" },
+	{ "H", "Abrir e fechar esta lista" },
+}
+
+local ControlsController = {}
+
+function ControlsController:Start()
+	local Fusion =
+		require(ReplicatedStorage:WaitForChild("Packages"):WaitForChild("Fusion") :: ModuleScript) :: any
+	local scope = Fusion.scoped(Fusion)
+	local Children, OnEvent, peek = Fusion.Children, Fusion.OnEvent, Fusion.peek
+
+	local open = scope:Value(false)
+	local touchButtons = scope:Value(false)
+	InputMode.Observe(function(value)
+		touchButtons:set(value)
+	end)
+
+	local function toggle()
+		open:set(not peek(open))
+	end
+
+	local function cell(text: string, position: number, width: number, color: Color3)
+		return scope:New("TextLabel")({
+			Position = UDim2.fromScale(position, 0),
+			Size = UDim2.fromScale(width, 1),
+			BackgroundTransparency = 1,
+			Font = Enum.Font.FredokaOne,
+			TextSize = 14,
+			TextXAlignment = Enum.TextXAlignment.Left,
+			TextColor3 = color,
+			Text = text,
+		})
+	end
+
+	local rows: { any } = {
+		scope:New("UICorner")({ CornerRadius = UDim.new(0, 12) }),
+		scope:New("UIListLayout")({ SortOrder = Enum.SortOrder.LayoutOrder }),
+		scope:New("UIPadding")({
+			PaddingTop = UDim.new(0, 10),
+			PaddingLeft = UDim.new(0, 12),
+			PaddingRight = UDim.new(0, 12),
+		}),
+	}
+	for index, control in CONTROLS do
+		table.insert(
+			rows,
+			scope:New("Frame")({
+				LayoutOrder = index,
+				Size = UDim2.new(1, 0, 0, ROW_HEIGHT),
+				BackgroundTransparency = 1,
+				[Children] = {
+					cell(control[1], 0, 0.48, CYAN),
+					cell(control[2], 0.5, 0.5, Color3.new(1, 1, 1)),
+				},
+			})
+		)
+	end
+
+	scope:New("ScreenGui")({
+		Name = "ControlsHud",
+		ResetOnSpawn = false,
+		ZIndexBehavior = Enum.ZIndexBehavior.Sibling,
+		Parent = Players.LocalPlayer:WaitForChild("PlayerGui"),
+		[Children] = {
+			scope:New("TextButton")({
+				Name = "ControlsButton",
+				AnchorPoint = Vector2.new(0, 1),
+				Position = UDim2.new(0, 16, 1, -16),
+				Size = UDim2.fromOffset(150, 36),
+				BackgroundColor3 = CYAN,
+				Font = Enum.Font.FredokaOne,
+				TextSize = 16,
+				TextColor3 = PANEL,
+				Text = "CONTROLES (H)",
+				Visible = scope:Computed(function(use)
+					return not use(touchButtons)
+				end),
+				[OnEvent("Activated")] = toggle,
+				[Children] = { scope:New("UICorner")({ CornerRadius = UDim.new(0, 10) }) } :: any,
+			}),
+			scope:New("Frame")({
+				Name = "ControlsPanel",
+				AnchorPoint = Vector2.new(0, 1),
+				Position = UDim2.new(0, 16, 1, -60),
+				Size = UDim2.fromOffset(380, #CONTROLS * ROW_HEIGHT + 20),
+				BackgroundColor3 = PANEL,
+				BackgroundTransparency = 0.15,
+				Visible = scope:Computed(function(use)
+					return use(open) and not use(touchButtons)
+				end),
+				[Children] = rows :: any,
+			}),
+		},
+	})
+
+	UserInputService.InputBegan:Connect(function(input, processed)
+		if not processed and input.KeyCode == Enum.KeyCode.H then
+			toggle()
+		end
+	end)
+end
+
+return ControlsController

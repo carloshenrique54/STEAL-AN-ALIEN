@@ -153,7 +153,7 @@ local function enforce(player: Player)
 				NetServer.Send(
 					player,
 					"Notice",
-					`{zone.DisplayName}: precisa da {zone.CredentialName} (Laboratório, tecla L).`
+					`{zone.DisplayName}: precisa da {zone.CredentialName} (compre no Laboratório).`
 				)
 			end
 		end

@@ -12,6 +12,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local Workspace = game:GetService("Workspace")
 
+local FleeConfig = require(ReplicatedStorage.Shared.Config.Flee)
 local Harpoon = require(ReplicatedStorage.Shared.Config.Harpoon)
 local Species = require(ReplicatedStorage.Shared.Config.Species)
 local Aim = require(ReplicatedStorage.Shared.Logic.Aim)
@@ -130,16 +131,14 @@ local function onFire(player: Player, ...: any)
 	local params = buildRayParams()
 	local candidates: { Aim.Candidate } = {}
 	for id, spot in HuntService:GetSpots() do
-		local alien = spot.Alien
+		local position = HuntService:GetAlienPosition(spot)
 		if
-			spot.State == "Out"
+			position
 			and spot.ClaimedBy == nil
-			and alien
 			and not HuntService:IsReservedForOther(spot, player, now)
 			-- Alien de zona cercada só pode ser arpoado por quem tem a credencial.
 			and ZoneService:CanHunt(player, spot.Zone)
 		then
-			local position = alien.Position
 			local offset = position - origin
 			if offset.Magnitude <= Harpoon.Range and Workspace:Raycast(origin, offset, params) == nil then
 				table.insert(candidates, { Id = id, X = position.X, Y = position.Y, Z = position.Z })
@@ -195,12 +194,18 @@ local function finish(player: Player, result: string)
 		NetServer.Send(player, "Notice", text)
 	else
 		HuntService:Hide(entry.Spot)
-		cooldownUntil[player] = os.clock() + Harpoon.MissCooldownSeconds
-		NetServer.Send(
-			player,
-			"Notice",
-			if result == "Broken" then "O cabo arrebentou! O alien fugiu." else "O alien escapou!"
-		)
+		local cooldown = Harpoon.MissCooldownSeconds
+		local text = if result == "Broken" then "O cabo arrebentou! O alien fugiu." else "O alien escapou!"
+		local species = Species.ById[entry.SpeciesId]
+		-- Brutamontes: quem não solta no tranco vai ao chão.
+		if result == "Broken" and species.Behavior == "Brutamontes" then
+			local seconds = FleeConfig.Brutamontes.KnockdownSeconds
+			cooldown = math.max(cooldown, seconds)
+			text = `{species.DisplayName} te derrubou!`
+			NetServer.Send(player, "KnockedDown", seconds)
+		end
+		cooldownUntil[player] = os.clock() + cooldown
+		NetServer.Send(player, "Notice", text)
 	end
 	NetServer.Send(player, "PullEnded", result)
 end
@@ -210,11 +215,12 @@ local function step()
 	for player, entry in active do
 		local root = getRoot(player)
 		local alien = entry.Spot.Alien
-		if not root or not alien or alien.Parent == nil then
+		local position = HuntService:GetAlienPosition(entry.Spot)
+		if not root or not alien or alien.Parent == nil or not position then
 			finish(player, "Escaped")
 			continue
 		end
-		if (alien.Position - root.Position).Magnitude > Harpoon.Range * Harpoon.TetherFactor then
+		if (position - root.Position).Magnitude > Harpoon.Range * Harpoon.TetherFactor then
 			finish(player, "Escaped")
 			continue
 		end

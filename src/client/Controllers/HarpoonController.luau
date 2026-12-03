@@ -1,7 +1,7 @@
 --!strict
--- Arpão e puxão no cliente: botões na tela (toque e mouse), barra de captura e cabo.
+-- Arpão e puxão no cliente: botões na tela (só no toque), barra de captura e cabo.
 -- Só envia intenções (disparar, segurar/soltar); quem decide tudo é o servidor.
--- Teclado: F dispara, E (segurar) puxa.
+-- Teclado e mouse: F ou clique no alien dispara; E ou botão do mouse (segurar) puxa.
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -13,6 +13,8 @@ local Harpoon = require(ReplicatedStorage.Shared.Config.Harpoon)
 local Cable = require(script.Parent.Parent.Effects.Cable)
 local NetClient = require(script.Parent.Parent.Net.NetClient)
 local Credentials = require(script.Parent.Parent.State.Credentials)
+local InputMode = require(script.Parent.Parent.State.InputMode)
+local TouchSlots = require(script.Parent.Parent.State.TouchSlots)
 
 local CYAN = Color3.fromRGB(0, 229, 255)
 local PANEL = Color3.fromRGB(20, 24, 36)
@@ -35,6 +37,26 @@ function HarpoonController:Start()
 	local pulling = scope:Value(false)
 	local jerking = scope:Value(false)
 	local onCooldown = scope:Value(false)
+	local touchButtons = scope:Value(false)
+	InputMode.Observe(function(value)
+		touchButtons:set(value)
+	end)
+	local slots = scope:Value(nil :: any)
+	TouchSlots.Observe(function(layout)
+		slots:set(layout)
+	end)
+
+	-- Posição e tamanho de um botão de toque, seguindo o tamanho da tela.
+	local function slotPosition(name: string)
+		return scope:Computed(function(use: any)
+			return TouchSlots.Position(use(slots)[name])
+		end)
+	end
+	local function slotSize(name: string)
+		return scope:Computed(function(use: any)
+			return TouchSlots.Size(use(slots)[name])
+		end)
+	end
 
 	-- Estado local (não reativo).
 	local cooldownUntil = 0
@@ -163,16 +185,24 @@ function HarpoonController:Start()
 		return scope:New("UICorner")({ CornerRadius = UDim.new(0, radius) })
 	end
 
-	-- Barra de captura com as marcas dos trancos.
+	-- Barra de captura com as marcas dos trancos. No toque vai para o topo, longe dos
+	-- polegares, e encolhe para caber entre a coluna da esquerda e o quadro da Gosma.
 	local bar = scope:New("Frame")({
 		Name = "PullBar",
-		AnchorPoint = Vector2.new(0.5, 1),
-		Position = UDim2.fromScale(0.5, 0.74),
-		Size = UDim2.fromOffset(320, 26),
+		AnchorPoint = scope:Computed(function(use)
+			return Vector2.new(0.5, if use(touchButtons) then 0 else 1)
+		end),
+		Position = scope:Computed(function(use)
+			return if use(touchButtons) then UDim2.new(0.5, 0, 0, 14) else UDim2.fromScale(0.5, 0.74)
+		end),
+		Size = scope:Computed(function(use)
+			return if use(touchButtons) then UDim2.new(1, -430, 0, 26) else UDim2.fromOffset(320, 26)
+		end),
 		BackgroundColor3 = PANEL,
 		BorderSizePixel = 0,
 		Visible = pulling,
 		[Children] = {
+			scope:New("UISizeConstraint")({ MinSize = Vector2.new(180, 26), MaxSize = Vector2.new(320, 26) }),
 			round(13),
 			scope:New("Frame")({
 				Name = "Fill",
@@ -196,8 +226,8 @@ function HarpoonController:Start()
 			scope:New("TextButton")({
 				Name = "HarpoonButton",
 				AnchorPoint = Vector2.new(1, 1),
-				Position = UDim2.new(1, -130, 1, -40),
-				Size = UDim2.fromOffset(96, 96),
+				Position = slotPosition("Harpoon"),
+				Size = slotSize("Harpoon"),
 				BackgroundColor3 = scope:Computed(function(use)
 					return if use(onCooldown) then Color3.fromRGB(70, 74, 90) else CYAN
 				end),
@@ -209,30 +239,50 @@ function HarpoonController:Start()
 					return if use(onCooldown) then "..." else "ARPÃO"
 				end),
 				Visible = scope:Computed(function(use)
-					return not use(pulling)
+					return use(touchButtons) and not use(pulling)
 				end),
 				[OnEvent("Activated")] = fire,
-				[Children] = { round(48) } :: any,
+				[Children] = { scope:New("UICorner")({ CornerRadius = UDim.new(0.5, 0) }) } :: any,
 			}),
 			scope:New("TextButton")({
 				Name = "PullButton",
 				AnchorPoint = Vector2.new(1, 1),
-				Position = UDim2.new(1, -120, 1, -40),
-				Size = UDim2.fromOffset(120, 120),
+				Position = slotPosition("Pull"),
+				Size = slotSize("Pull"),
 				BackgroundColor3 = CYAN,
 				Font = Enum.Font.FredokaOne,
 				TextSize = 24,
 				TextColor3 = Color3.new(1, 1, 1),
 				TextStrokeTransparency = 0.4,
 				Text = "PUXAR",
-				Visible = pulling,
+				Visible = scope:Computed(function(use)
+					return use(touchButtons) and use(pulling)
+				end),
 				AutoButtonColor = false,
 				[OnEvent("InputBegan")] = function(input: InputObject)
 					if isPress(input) then
 						beginHold(input)
 					end
 				end,
-				[Children] = { round(60) } :: any,
+				[Children] = { scope:New("UICorner")({ CornerRadius = UDim.new(0.5, 0) }) } :: any,
+			}),
+			-- No teclado e mouse não há botões: um aviso curto diz o que fazer.
+			scope:New("TextLabel")({
+				Name = "KeyboardHint",
+				AnchorPoint = Vector2.new(0.5, 0),
+				Position = UDim2.new(0.5, 0, 0.74, 8),
+				Size = UDim2.fromOffset(360, 28),
+				BackgroundTransparency = 1,
+				Font = Enum.Font.FredokaOne,
+				TextSize = 18,
+				TextColor3 = Color3.new(1, 1, 1),
+				TextStrokeTransparency = 0.3,
+				Text = scope:Computed(function(use)
+					return if use(pulling) then "Segure E ou o botão do mouse" else "Arpão recarregando..."
+				end),
+				Visible = scope:Computed(function(use)
+					return not use(touchButtons) and (use(pulling) or use(onCooldown))
+				end),
 			}),
 		},
 	})
@@ -251,6 +301,9 @@ function HarpoonController:Start()
 			fire()
 		elseif input.KeyCode == Enum.KeyCode.E then
 			beginHold(nil)
+		elseif input.UserInputType == Enum.UserInputType.MouseButton1 and peek(pulling) then
+			-- No toque isto fica de fora: arrastar o dedo é para girar a câmera.
+			beginHold(input)
 		elseif isPress(input) then
 			fireAtPointer(Vector2.new(input.Position.X, input.Position.Y))
 		end
@@ -288,6 +341,22 @@ function HarpoonController:Start()
 		if cable then
 			cable:SetJerking(serverJerking == true)
 		end
+	end)
+
+	-- Derrubado por um Brutamontes: o personagem cai e se levanta sozinho.
+	NetClient.On("KnockedDown", function(seconds: any)
+		local character = Players.LocalPlayer.Character
+		local humanoid = character and character:FindFirstChildOfClass("Humanoid")
+		local root = character and character:FindFirstChild("HumanoidRootPart")
+		if type(seconds) ~= "number" or not humanoid or not root or not root:IsA("BasePart") then
+			return
+		end
+		humanoid.PlatformStand = true
+		root:ApplyAngularImpulse(root.CFrame.RightVector * root.AssemblyMass * 12)
+		task.delay(seconds, function()
+			humanoid.PlatformStand = false
+			humanoid:ChangeState(Enum.HumanoidStateType.GettingUp)
+		end)
 	end)
 
 	NetClient.On("PullEnded", function(result: any)
