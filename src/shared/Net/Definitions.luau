@@ -61,13 +61,29 @@ local definitions: { [string]: Definition } = {
 		Validators = { Validators.String(16) },
 		MaxPerSecond = 2,
 	},
+	-- Base cheia: vender um alien da mochila (id), junto ao Painel de Descarga.
+	BackpackSell = {
+		Direction = "ToServer",
+		Validators = { Validators.String(12) },
+		MaxPerSecond = 4,
+	},
+	-- Base cheia: trocar (id na mochila, id na câmara que será vendido).
+	BackpackSwap = {
+		Direction = "ToServer",
+		Validators = { Validators.String(12), Validators.String(12) },
+		MaxPerSecond = 4,
+	},
+	-- Aliens que não couberam nas câmaras: (lista da mochila, mais fraco das câmaras ou nil).
+	-- Lista vazia fecha a janela.
+	BackpackLeftovers = { Direction = "ToClient" },
 	-- O disparo acertou (true) ou errou (false e entra em recarga).
 	HarpoonResult = { Direction = "ToClient" },
-	-- Puxão começou: (peça do alien, comportamento, dados fixos do minigame, estado).
+	-- Puxão começou: (peça do alien, comportamento, dados fixos do minigame, estado). Os dados
+	-- fixos trazem StartedAt, o instante em que o minigame começa a valer.
 	PullStarted = { Direction = "ToClient" },
 	-- Estado do puxão: (progresso de 0 a 1, estado do minigame). Enviado ~10x/s e a cada mudança.
 	PullProgress = { Direction = "ToClient" },
-	-- Fim do puxão: "Captured", "Broken" ou "Escaped".
+	-- Fim do puxão: ("Captured", "Broken" ou "Escaped", captura perfeita, bônus em Gosma).
 	PullEnded = { Direction = "ToClient" },
 	-- O alien derrubou o caçador: (segundos no chão).
 	KnockedDown = { Direction = "ToClient" },

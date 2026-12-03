@@ -88,6 +88,12 @@ executados por `shared/Util/Loader`.
   `BackpackService` cuida do tanque nas costas e do Painel de Descarga (`UnloadPanel`, laranja,
   só o dono). `Logic/Backpack` é puro e testado. Contagem replicada nos atributos
   `BackpackCount`/`BackpackCapacity` do Player. Debug: `/mochila`.
+- Base cheia: o que não cabe ao descarregar vira a janela `BackpackFullController`
+  (`BackpackLeftovers`); `BackpackSell` e `BackpackSwap` (troca pelo alien de câmara que menos
+  produz, que é vendido) só valem junto ao próprio `UnloadPanel` (`Backpack.ManageDistance`).
+  As bolinhas do tanque seguem a grade de `Backpack.Tank` (`Logic/Backpack.BallOffset`).
+- Captura sem erro é "perfeita" e paga `Harpoon.PerfectBonusFraction`; o minigame só vale depois
+  de `Minigames.PrepSeconds`. Referências de design em `docs/PESQUISA-MINIGAMES.md`.
 - Disparo e recarga em Fusion 0.3 (`client/Controllers/HarpoonController`); cabo em `client/Effects/Cable`.
 
 - Iscas (`BaitService`, `Config/Baits`): cliente manda só `BaitThrow(idDaIsca, direção)`. Servidor

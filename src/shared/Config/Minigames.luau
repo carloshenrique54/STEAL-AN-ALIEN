@@ -5,6 +5,8 @@
 return table.freeze({
 	-- Teto da compensação de latência nos minigames de tempo certo (metade do ping).
 	MaxLagSeconds = 0.25,
+	-- Respiro entre o arpão acertar e o minigame valer, para dar tempo de ler a tela.
+	PrepSeconds = 1.2,
 
 	-- Não acorde: segurar enche a barra de captura e o barulho; soltar acalma.
 	Dorminhoco = table.freeze({
@@ -16,6 +18,8 @@ return table.freeze({
 		NoiseFallSeconds = 0.9,
 		-- Tolerância (latência) depois de o barulho encher.
 		WakeGraceSeconds = 0.2,
+		-- Captura perfeita: o barulho nunca passou disto.
+		PerfectNoise = 0.9,
 	}),
 
 	-- Cabo de guerra: o alien corre para um lado e o jogador puxa para o oposto.
@@ -37,6 +41,9 @@ return table.freeze({
 		HopMaxSeconds = 1.4,
 		HopFasterPerJerk = 0.04,
 		WindowSeconds = 0.2,
+		-- Toque dentro desta fração da janela é "perfeito" e vale este tanto a mais.
+		PerfectFraction = 0.4,
+		PerfectExtra = 0.5,
 		-- Fração de um acerto que a barra perde num toque fora de hora.
 		MissPenalty = 0.5,
 		MaxMisses = 4,
@@ -52,6 +59,11 @@ return table.freeze({
 		DrainTapsPerSecond = 1.5,
 		-- Toques mais rápidos que isto são ignorados (autoclique).
 		MinTapInterval = 0.08,
+		-- A tolerância no tranco (Harpoon.GraceSeconds) encolhe com a raridade.
+		GraceShorterPerJerk = 0.028,
+		MinGraceSeconds = 0.42,
+		-- Captura perfeita: nenhum toque depois deste tempo de tranco.
+		PerfectGraceSeconds = 0.35,
 	}),
 
 	-- Cadê ele?: o alien pisca entre três pontos; tocar onde ele parou.
@@ -67,6 +79,8 @@ return table.freeze({
 		-- Pausa antes de cada sequência (dá tempo de a mensagem chegar ao cliente).
 		PauseSeconds = 0.8,
 		AnswerSeconds = 3,
+		AnswerShorterPerJerk = 0.12,
+		MinAnswerSeconds = 1.8,
 		Lives = 2,
 	}),
 
@@ -81,6 +95,12 @@ return table.freeze({
 		BandPeriodSeconds = 4.5,
 		BandFasterPerJerk = 0.2,
 		MinBandPeriodSeconds = 2.8,
+		-- Balanço extra, mais curto, que torna a faixa imprevisível nos raros.
+		WobblePerJerk = 0.014,
+		MaxWobble = 0.09,
+		WobblePeriodSeconds = 2.1,
+		-- Captura perfeita: menos que isto fora da faixa, somando tudo.
+		PerfectOutsideSeconds = 0.6,
 		-- Folga somada à faixa no servidor (latência).
 		Margin = 0.05,
 		DrainFactor = 0.35,

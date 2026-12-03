@@ -16,6 +16,14 @@ uma tática, e a raridade deixa o mesmo minigame mais longo ou mais rápido.
 ## Regras comuns
 
 - Dificuldade: `Harpoon.Pull[raridade]` (`Seconds` = tamanho da barra, `Jerks` = dificuldade).
+  Do Rare para cima o salto é grande de propósito (pedido do playtest). Além disso, nos raros a
+  tolerância do tranco encolhe, o tempo para responder no Cadê ele? diminui e a faixa do
+  Equilíbrio ganha um balanço extra.
+- Preparo de `Minigames.PrepSeconds` antes de valer: toques e escolhas são ignorados; segurar
+  um comando já vale quando começar.
+- Captura perfeita (nenhum erro) paga na hora `Harpoon.PerfectBonusFraction` do valor de venda.
+- Quadro na tela: nome e raridade, minigame, barra que vai do vermelho ao verde, palavras de
+  acerto e erro e cartaz do resultado (ver `PESQUISA-MINIGAMES.md`).
 - A força do Arpão (`Harpoon.PowerByLevel`) multiplica o avanço da barra.
 - Nenhum puxão passa de `Harpoon.MaxPullSeconds`.
 - Não há aviso de "solte agora": o sinal vem do mundo (o alien, o cabo vermelho).
@@ -34,7 +42,7 @@ uma tática, e a raridade deixa o mesmo minigame mais longo ou mais rápido.
   `shared/Config/Minigames`.
 - Rede: o cliente manda só `PullInput(0..3)`. O servidor (`HarpoonService`) simula com o relógio
   `Workspace:GetServerTimeNow()` e envia `PullStarted(alien, comportamento, setup, estado)`,
-  `PullProgress(progresso, estado)` e `PullEnded`.
+  `PullProgress(progresso, estado)` e `PullEnded(resultado, perfeita, bônus)`.
 - Latência: nos minigames de tempo certo o servidor desconta metade do ping que ele mesmo mede,
   até `Minigames.MaxLagSeconds`.
 - Cliente: `MinigameController` (barra, cabo, comandos) e `client/Minigames/Views` (desenho de

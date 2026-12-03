@@ -149,12 +149,16 @@ return function()
 	local side = game:GetState().Side
 	game:Input(if side < 0 then 3 else 2, 100)
 	local revision = game:GetRevision()
-	game:Update(101.7)
+	local switched = 100
+	while game:GetState().Side == side and switched < 104 do
+		switched += FRAME
+		game:Update(switched)
+	end
 	Check.that(game:GetState().Side == -side and game:GetRevision() > revision, "Corredor: o alien vira")
 	local before = game:GetProgress()
-	game:Update(102.1)
+	game:Update(switched + Config.Corredor.GraceSeconds - 0.1)
 	Check.that(game:GetProgress() >= before, "Corredor: tempo para reagir depois da virada")
-	game:Update(103)
+	game:Update(switched + Config.Corredor.GraceSeconds + 0.4)
 	Check.that(game:GetProgress() < before, "Corredor: lado errado faz a barra voltar")
 
 	-- Tempo certo: tocar fora de hora arrebenta o cabo.
@@ -216,6 +220,62 @@ return function()
 	game = make("Flutuante", "Rare")
 	game:Input(1, 100)
 	Check.that(play(game) == "Escaped", "Flutuante: só segurar não captura")
+
+	-- Jogar sem errar dá captura perfeita em todas as raridades.
+	for behavior in behaviors do
+		for _, rarity in { "Common", "Rare", "Epic" } do
+			local current = make(behavior, rarity)
+			play(current, good(behavior))
+			Check.that(current:IsPerfect(), `{behavior} {rarity}: jogada limpa é perfeita`)
+		end
+	end
+
+	-- Um erro tira o "perfeito" sem impedir a captura.
+	game = make("Teleportador", "Rare")
+	state = game:GetState()
+	game:Input(state.Sequence[#state.Sequence] % 3 + 1, state.ShowEnd + 0.5)
+	local sloppy = good("Teleportador")
+	local now = state.ShowEnd + 0.5
+	while game:GetStatus() == "Pulling" and now < 140 do
+		now += FRAME
+		game:Update(now)
+		sloppy(game, now)
+	end
+	Check.that(game:GetStatus() == "Captured" and not game:IsPerfect(), "captura com erro não é perfeita")
+
+	-- Tempo certo: toque em cima da hora vale mais que um toque na beirada da janela.
+	local sharp = make("Saltador", "Rare", 1, 0.5)
+	sharp:Input(1, sharp.Setup.Landings[1])
+	local loose = make("Saltador", "Rare", 1, 0.5)
+	loose:Input(1, loose.Setup.Landings[1] + Config.Saltador.WindowSeconds * 0.9)
+	Check.that(sharp:GetState().Perfects == 1 and loose:GetState().Perfects == 0, "Saltador: toque perfeito")
+	Check.that(sharp:GetProgress() > loose:GetProgress(), "Saltador: o perfeito enche mais")
+
+	-- Preparo: toques antes da hora não contam; segurar um lado já vale quando começar.
+	game = make("Brutamontes", "Rare", 1, 0.5)
+	game:Input(1, 99.5)
+	Check.that(game:GetProgress() == 0, "toque durante o preparo é ignorado")
+	game = make("Saltador", "Rare", 1, 0.5)
+	game:Input(1, 99)
+	Check.that(game:GetState().Misses == 0, "toque durante o preparo não é erro")
+	game = make("Corredor", "Rare", 1, 0.5)
+	game:Input(if game:GetState().Side < 0 then 3 else 2, 99.2)
+	game:Update(100.5)
+	Check.that(game:GetProgress() > 0, "puxar desde o preparo vale")
+
+	-- Raros dão bem mais trabalho; a faixa do Equilíbrio nunca sai do medidor.
+	Check.that(Harpoon.Pull.Rare.Seconds >= 2 * Harpoon.Pull.Uncommon.Seconds, "salto no Rare")
+	for _, rarity in Rarities.List do
+		local current = make("Flutuante", rarity.Id)
+		local inside = true
+		for step = 0, 400 do
+			local center = Minigames.BandCenter(current.Setup, 100 + step * 0.05)
+			inside = inside
+				and center - current.Setup.HalfWidth >= -1e-9
+				and center + current.Setup.HalfWidth <= 1 + 1e-9
+		end
+		Check.that(inside, `Flutuante {rarity.Id}: faixa dentro do medidor`)
+	end
 
 	-- Estado final não muda.
 	game = make("Dorminhoco", "Common")

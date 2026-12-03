@@ -6,7 +6,8 @@
 -- Comandos: 0 solta; 1 ação (segurar ou tocar); 2 puxar à esquerda; 3 puxar à direita.
 -- No Teleportador, 1 a 3 escolhem o ponto.
 -- Em todos: Seconds e Jerks (dificuldade) vêm da raridade, Power é a força do arpão e
--- acaba em "Captured", "Broken" (cabo arrebentou) ou "Escaped".
+-- acaba em "Captured", "Broken" (cabo arrebentou) ou "Escaped". Captura sem nenhum erro é
+-- "perfeita". O minigame só começa a valer em startedAt (antes disso é o preparo).
 
 export type Status = "Pulling" | "Captured" | "Broken" | "Escaped"
 
@@ -30,6 +31,8 @@ export type Game = {
 	Input: (self: Game, code: number, now: number, lag: number?) -> (),
 	GetProgress: (self: Game) -> number,
 	GetStatus: (self: Game) -> Status,
+	-- Nenhum erro até agora.
+	IsPerfect: (self: Game) -> boolean,
 	-- Estado que muda durante o minigame.
 	GetState: (self: Game) -> { [string]: any },
 	-- Sobe a cada mudança brusca (virada, tranco, rodada): o servidor reenvia na hora.
@@ -40,6 +43,7 @@ type Core = {
 	Progress: number,
 	Status: Status,
 	Revision: number,
+	Perfect: boolean,
 }
 
 type Rules = {
@@ -88,6 +92,9 @@ local function dorminhoco(config: any, context: Context): Rules
 			if holding then
 				idle = 0
 				noise += dt / rise
+				if noise > config.PerfectNoise then
+					core.Perfect = false
+				end
 				add(core, dt * context.Power / context.Seconds)
 			else
 				idle += dt
@@ -134,6 +141,7 @@ local function corredor(config: any, context: Context, startedAt: number): Rules
 				add(core, rate)
 			elseif sinceSwitch > config.GraceSeconds then
 				if pull ~= 0 then
+					core.Perfect = false
 					add(core, -rate * config.DrainFactor)
 				end
 				failing += dt
@@ -165,7 +173,7 @@ local function saltador(config: any, context: Context, startedAt: number, maxLag
 	end
 	local used: { [number]: boolean } = {}
 	local pending = 1
-	local hits, misses, idleHops = 0, 0, 0
+	local hits, misses, idleHops, perfects = 0, 0, 0, 0
 	return {
 		Setup = {
 			Landings = landings,
@@ -202,8 +210,14 @@ local function saltador(config: any, context: Context, startedAt: number, maxLag
 				used[best] = true
 				hits += 1
 				idleHops = 0
-				add(core, share)
+				if bestOff <= config.WindowSeconds * config.PerfectFraction then
+					perfects += 1
+					add(core, share * (1 + config.PerfectExtra))
+				else
+					add(core, share)
+				end
 			else
+				core.Perfect = false
 				misses += 1
 				add(core, -share * config.MissPenalty)
 				if misses >= config.MaxMisses then
@@ -212,7 +226,7 @@ local function saltador(config: any, context: Context, startedAt: number, maxLag
 			end
 		end,
 		State = function()
-			return { Hits = hits, Misses = misses }
+			return { Hits = hits, Misses = misses, Perfects = perfects }
 		end,
 	}
 end
@@ -221,6 +235,8 @@ local function brutamontes(config: any, context: Context): Rules
 	local taps = math.max(1, context.Seconds * config.TapsPerSecondOfPull)
 	local share = context.Power / taps
 	local drain = config.DrainTapsPerSecond / taps
+	local grace =
+		math.max(config.MinGraceSeconds, context.GraceSeconds - config.GraceShorterPerJerk * context.Jerks)
 	-- Marcas de progresso em que o alien dá um tranco.
 	local markers: { number } = {}
 	for index = 1, context.Jerks do
@@ -256,7 +272,10 @@ local function brutamontes(config: any, context: Context): Rules
 			lastTap = now
 			if jerking then
 				-- A tolerância cobre os toques que já estavam a caminho.
-				if now - jerkStart > context.GraceSeconds then
+				if now - jerkStart > config.PerfectGraceSeconds then
+					core.Perfect = false
+				end
+				if now - jerkStart > grace then
 					finish(core, "Broken")
 				end
 				return
@@ -285,6 +304,8 @@ local function teleportador(config: any, context: Context, startedAt: number, ma
 	local hopSeconds =
 		math.max(config.MinHopSeconds, config.HopSeconds - config.HopFasterPerJerk * context.Jerks)
 	local spots = config.Spots
+	local answerSeconds =
+		math.max(config.MinAnswerSeconds, config.AnswerSeconds - config.AnswerShorterPerJerk * context.Jerks)
 
 	local round = 0
 	local lives = config.Lives
@@ -307,11 +328,12 @@ local function teleportador(config: any, context: Context, startedAt: number, ma
 		end
 		showStart = now + config.PauseSeconds
 		showEnd = showStart + hops * hopSeconds
-		chooseEnd = showEnd + config.AnswerSeconds
+		chooseEnd = showEnd + answerSeconds
 	end
 
 	local function loseLife(core: Core, now: number, status: Status)
 		lives -= 1
+		core.Perfect = false
 		core.Revision += 1
 		if lives <= 0 then
 			finish(core, status)
@@ -360,7 +382,11 @@ end
 
 -- Centro da faixa do Equilíbrio no instante dado (usado também pelo desenho no cliente).
 function Minigames.BandCenter(setup: { [string]: any }, now: number): number
-	return 0.5 + setup.Amplitude * math.sin(2 * math.pi * (now - setup.StartedAt) / setup.Period)
+	local elapsed = math.max(0, now - setup.StartedAt)
+	local center = 0.5
+		+ setup.Amplitude * math.sin(2 * math.pi * elapsed / setup.Period)
+		+ setup.Wobble * math.sin(2 * math.pi * elapsed / setup.WobblePeriod)
+	return math.clamp(center, setup.HalfWidth, 1 - setup.HalfWidth)
 end
 
 -- Altura do alien (0 no chão, 1 no alto) no Tempo certo.
@@ -388,13 +414,15 @@ local function flutuante(config: any, context: Context, startedAt: number): Rule
 			config.MinBandHalfWidth,
 			config.BandHalfWidth - config.BandNarrowerPerJerk * context.Jerks
 		),
+		Wobble = math.min(config.MaxWobble, config.WobblePerJerk * context.Jerks),
+		WobblePeriod = config.WobblePeriodSeconds,
 		RiseSpeed = config.RiseSpeed,
 		FallSpeed = config.FallSpeed,
 		AlienLift = config.AlienLift,
 	}
 	local marker = 0.5
 	local holding = false
-	local outside = 0
+	local outside, totalOutside = 0, 0
 	return {
 		Setup = setup,
 		Step = function(core, dt, now)
@@ -407,6 +435,10 @@ local function flutuante(config: any, context: Context, startedAt: number): Rule
 			else
 				add(core, -rate * config.DrainFactor)
 				outside += dt
+				totalOutside += dt
+				if totalOutside > config.PerfectOutsideSeconds then
+					core.Perfect = false
+				end
 				if outside >= config.OutsideTimeoutSeconds then
 					finish(core, "Escaped")
 				end
@@ -442,7 +474,11 @@ function Minigames.new(config: any, behavior: string, context: Context, startedA
 		error(`comportamento sem minigame: {behavior}`)
 	end
 
-	local core: Core = { Progress = 0, Status = "Pulling", Revision = 0 }
+	rules.Setup.StartedAt = startedAt
+	-- Segurar um comando já durante o preparo vale; toques e escolhas antes da hora, não.
+	local holds = behavior == "Dorminhoco" or behavior == "Corredor" or behavior == "Flutuante"
+
+	local core: Core = { Progress = 0, Status = "Pulling", Revision = 0, Perfect = true }
 	local clock = startedAt
 	local deadline = startedAt + context.MaxSeconds
 
@@ -463,8 +499,9 @@ function Minigames.new(config: any, behavior: string, context: Context, startedA
 
 	function self.Input(selfRef: Game, code: number, now: number, lag: number?)
 		selfRef:Update(now)
-		if core.Status == "Pulling" then
-			rules.Input(core, code, now, math.clamp(lag or 0, 0, maxLag))
+		local late = math.clamp(lag or 0, 0, maxLag)
+		if core.Status == "Pulling" and (holds or now - late >= startedAt) then
+			rules.Input(core, code, now, late)
 		end
 	end
 
@@ -474,6 +511,10 @@ function Minigames.new(config: any, behavior: string, context: Context, startedA
 
 	function self.GetStatus(_: Game): Status
 		return core.Status
+	end
+
+	function self.IsPerfect(_: Game): boolean
+		return core.Perfect
 	end
 
 	function self.GetState(_: Game): { [string]: any }

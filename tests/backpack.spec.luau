@@ -29,4 +29,29 @@ return function()
 
 	placements, remaining = Backpack.PlanUnload({}, { 1 })
 	Check.that(#placements == 0 and #remaining == 0, "mochila vazia")
+
+	-- Com a capacidade máxima as bolinhas ficam dentro do tanque e não se sobrepõem.
+	local tank = BackpackConfig.Tank
+	local largest = capacity[#capacity]
+	local seen = {}
+	for index = 1, largest do
+		local x, y = Backpack.BallOffset(index, largest, tank.Columns, tank.BallStep)
+		Check.that(
+			math.abs(x) + tank.BallSize / 2 <= tank.Width / 2
+				and math.abs(y) + tank.BallSize / 2 <= tank.Height / 2,
+			`bolinha {index} dentro do tanque ({x}, {y})`
+		)
+		local key = `{x}|{y}`
+		Check.that(not seen[key], `bolinha {index} em lugar próprio`)
+		seen[key] = true
+	end
+	Check.that(tank.BallStep >= tank.BallSize, "bolinhas não se sobrepõem")
+
+	Check.that(Backpack.Weakest({}) == nil, "sem câmaras ocupadas não há mais fraco")
+	local weakest = Backpack.Weakest({
+		{ AlienId = "1", GosmaPerSecond = 5 },
+		{ AlienId = "2", GosmaPerSecond = 2 },
+		{ AlienId = "3", GosmaPerSecond = 2 },
+	})
+	Check.that(weakest ~= nil and weakest.AlienId == "2", "troca pelo que menos produz")
 end

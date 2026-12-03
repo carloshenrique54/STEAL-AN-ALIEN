@@ -4,6 +4,8 @@
 -- linha de visão e recarga, reserva o alien para quem acertou primeiro, roda o minigame do
 -- comportamento do alien (Logic/Minigames) e decide o resultado.
 --
+-- Captura sem nenhum erro paga um bônus em Gosma (Harpoon.PerfectBonusFraction).
+--
 -- O alien capturado vai para a Mochila de Contenção (descarregada na base, ver BackpackService).
 -- Com a mochila cheia, o disparo é recusado.
 
@@ -18,7 +20,9 @@ local MinigameConfig = require(ReplicatedStorage.Shared.Config.Minigames)
 local Species = require(ReplicatedStorage.Shared.Config.Species)
 local Aim = require(ReplicatedStorage.Shared.Logic.Aim)
 local Minigames = require(ReplicatedStorage.Shared.Logic.Minigames)
+local Format = require(ReplicatedStorage.Shared.Util.Format)
 local AlienService = require(script.Parent.AlienService)
+local CurrencyService = require(script.Parent.CurrencyService)
 local DataService = require(script.Parent.DataService)
 local HuntService = require(script.Parent.HuntService)
 local ZoneService = require(script.Parent.ZoneService)
@@ -99,7 +103,7 @@ local function startPull(player: Player, data: any, spot: HuntService.Spot)
 		Random = function()
 			return math.random()
 		end,
-	}, now)
+	}, now + MinigameConfig.PrepSeconds)
 
 	active[player] = {
 		Spot = spot,
@@ -179,6 +183,8 @@ local function finish(player: Player, result: string)
 		return
 	end
 	active[player] = nil
+	local perfect = result == "Captured" and entry.Game:IsPerfect()
+	local bonus = 0
 
 	if result == "Captured" then
 		local species = Species.ById[entry.SpeciesId]
@@ -191,6 +197,14 @@ local function finish(player: Player, result: string)
 				text ..= ` Mochila {#data.Backpack}/{AlienService:GetBackpackCapacity(player)}.`
 			else
 				text ..= " Ficou na reserva (mochila indisponível)."
+			end
+			local record = if id then AlienService:GetAlien(player, id) else nil
+			if perfect and record then
+				bonus = math.floor(AlienService:GetSellValue(record) * Harpoon.PerfectBonusFraction)
+				if bonus > 0 then
+					CurrencyService:Add(player, bonus)
+					text ..= ` Perfeita! +{Format.Number(bonus)} Gosma.`
+				end
 			end
 		end
 		HuntService:Capture(entry.Spot)
@@ -213,7 +227,7 @@ local function finish(player: Player, result: string)
 		cooldownUntil[player] = os.clock() + cooldown
 		NetServer.Send(player, "Notice", text)
 	end
-	NetServer.Send(player, "PullEnded", result)
+	NetServer.Send(player, "PullEnded", result, perfect, bonus)
 end
 
 local function step()

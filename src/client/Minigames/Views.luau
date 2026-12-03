@@ -1,5 +1,5 @@
 --!strict
--- O desenho de cada minigame de captura: o indicador sob a barra e o que o alien faz no mundo.
+-- O desenho de cada minigame de captura: o indicador do quadro e o que o alien faz no mundo.
 -- As regras ficam em shared/Logic/Minigames (o servidor decide); os comandos, no
 -- MinigameController. Nada aqui avisa a hora de agir: quem mostra é o próprio alien.
 
@@ -14,15 +14,15 @@ export type Mode = "hold" | "tap" | "sides" | "choice"
 export type Context = {
 	Setup: { [string]: any },
 	State: { [string]: any },
-	-- Área livre sob a barra de captura.
+	-- Área livre do quadro (INDICATOR_HEIGHT de altura).
 	Indicator: Frame,
 	Alien: BasePart,
 	-- Os três botões de ponto (só no modo "choice").
 	Choices: { TextButton },
 	Held: (code: number) -> boolean,
 	SetJerking: (jerking: boolean) -> (),
-	-- Pisca a barra: verde para acerto, vermelho para erro.
-	Flash: (good: boolean) -> (),
+	-- Pisca a barra (verde para acerto, vermelho para erro) e solta uma palavra, se houver.
+	Flash: (good: boolean, word: string?) -> (),
 }
 
 export type View = {
@@ -37,10 +37,12 @@ export type Kind = {
 	Create: (context: Context) -> View,
 }
 
-local PANEL = Color3.fromRGB(20, 24, 36)
+local TRACK = Color3.fromRGB(10, 13, 22)
 local CYAN = Color3.fromRGB(0, 229, 255)
 local GREEN = Color3.fromRGB(90, 230, 120)
+local YELLOW = Color3.fromRGB(255, 205, 40)
 local RED = Color3.fromRGB(255, 70, 70)
+local WHITE = Color3.new(1, 1, 1)
 -- Distância (studs) para os lados no Cabo de guerra e no Cadê ele?.
 local SIDE_STEP = 6
 
@@ -71,11 +73,19 @@ local function text(parent: Instance, content: string, position: UDim2, size: UD
 	label.BackgroundTransparency = 1
 	label.Font = Enum.Font.FredokaOne
 	label.TextSize = 14
-	label.TextColor3 = Color3.new(1, 1, 1)
+	label.TextColor3 = WHITE
 	label.TextStrokeTransparency = 0.3
 	label.Text = content
 	label.Parent = parent
 	return label
+end
+
+-- Os dois olhos que fazem uma bolinha da cor da raridade parecer o alien.
+local function face(parent: Frame)
+	for _, x in { 0.32, 0.68 } do
+		local eye = dot(parent, TRACK, math.max(3, parent.Size.X.Offset // 5))
+		eye.Position = UDim2.fromScale(x, 0.42)
+	end
 end
 
 local function cameraRight(): Vector3
@@ -87,11 +97,31 @@ local function cameraRight(): Vector3
 	return if flat.Magnitude > 0.01 then flat.Unit else Vector3.xAxis
 end
 
+-- Contador em bolinhas: as primeiras count acesas.
+local function pips(parent: Instance, total: number, position: UDim2, color: Color3): (count: number) -> ()
+	local dots: { Frame } = {}
+	for index = 1, total do
+		local pip = dot(parent, TRACK, 10)
+		pip.Position = position + UDim2.fromOffset((index - 1) * 14, 0)
+		dots[index] = pip
+	end
+	return function(count)
+		for index, pip in dots do
+			pip.BackgroundColor3 = if index <= count then color else TRACK
+		end
+	end
+end
+
 local function dorminhoco(context: Context): View
 	local noise: number = context.State.Noise
-	text(context.Indicator, "Barulho", UDim2.new(), UDim2.new(1, 0, 0, 14))
-	local track = box(context.Indicator, UDim2.fromOffset(0, 18), UDim2.new(1, 0, 0, 14), PANEL)
+	local title = text(context.Indicator, "Barulho", UDim2.new(), UDim2.new(0.5, 0, 0, 16))
+	title.TextXAlignment = Enum.TextXAlignment.Left
+	local mood = text(context.Indicator, "", UDim2.fromScale(0.5, 0), UDim2.new(0.5, 0, 0, 16))
+	mood.TextXAlignment = Enum.TextXAlignment.Right
+	local track = box(context.Indicator, UDim2.fromOffset(0, 22), UDim2.new(1, 0, 0, 22), TRACK)
 	local fill = box(track, UDim2.new(), UDim2.fromScale(0, 1), GREEN)
+	local limit = box(track, UDim2.new(1, -4, 0, -3), UDim2.new(0, 4, 1, 6), RED)
+	limit.ZIndex = 2
 	AlienPose.Set(context.Alien, function(base)
 		local clock = os.clock()
 		return base + Vector3.new(math.sin(clock * 40) * noise * 0.7, math.sin(clock * 2) * 0.2, 0), 0
@@ -100,13 +130,16 @@ local function dorminhoco(context: Context): View
 		OnState = function(state)
 			noise += (state.Noise - noise) * 0.2
 		end,
-		Step = function(_, dt)
-			local change = if context.Held(1)
-				then dt / context.Setup.NoiseRiseSeconds
-				else -dt / context.Setup.NoiseFallSeconds
-			noise = math.clamp(noise + change, 0, 1)
+		Step = function(now, dt)
+			if now >= context.Setup.StartedAt then
+				local change = if context.Held(1)
+					then dt / context.Setup.NoiseRiseSeconds
+					else -dt / context.Setup.NoiseFallSeconds
+				noise = math.clamp(noise + change, 0, 1)
+			end
 			fill.Size = UDim2.fromScale(noise, 1)
 			fill.BackgroundColor3 = GREEN:Lerp(RED, noise)
+			mood.Text = if noise < 0.35 then "Zzz..." elseif noise < 0.7 then "hmm?" else "!!"
 		end,
 	}
 end
@@ -114,8 +147,15 @@ end
 local function corredor(context: Context): View
 	local side: number = context.State.Side
 	local shown = 0
-	local track = box(context.Indicator, UDim2.fromOffset(0, 8), UDim2.new(1, 0, 0, 8), PANEL)
-	local runner = dot(track, context.Alien.Color, 24)
+	local track = box(context.Indicator, UDim2.fromOffset(0, 8), UDim2.new(1, 0, 0, 32), TRACK)
+	local left = box(track, UDim2.new(), UDim2.new(0, 44, 1, 0), TRACK)
+	local right = box(track, UDim2.new(1, -44, 0, 0), UDim2.new(0, 44, 1, 0), TRACK)
+	text(left, "◀", UDim2.new(), UDim2.fromScale(1, 1)).TextSize = 18
+	text(right, "▶", UDim2.new(), UDim2.fromScale(1, 1)).TextSize = 18
+	box(track, UDim2.new(0.5, -1, 0, 6), UDim2.new(0, 2, 1, -12), Color3.fromRGB(70, 80, 105))
+	local runner = dot(track, context.Alien.Color, 28)
+	runner.ZIndex = 2
+	face(runner)
 	AlienPose.Set(context.Alien, function(base)
 		return base + cameraRight() * (shown * SIDE_STEP), 0
 	end)
@@ -125,21 +165,27 @@ local function corredor(context: Context): View
 		end,
 		Step = function(_, dt)
 			shown += (side - shown) * math.min(1, dt * 8)
-			runner.Position = UDim2.fromScale(0.5 + shown * 0.4, 0.5)
+			runner.Position = UDim2.fromScale(0.5 + shown * 0.3, 0.5)
+			-- Acende o lado que o jogador está puxando.
+			left.BackgroundColor3 = if context.Held(2) then CYAN else TRACK
+			right.BackgroundColor3 = if context.Held(3) then CYAN else TRACK
 		end,
 	}
 end
 
 local function saltador(context: Context): View
 	local hits: number, misses: number = context.State.Hits, context.State.Misses
-	box(context.Indicator, UDim2.new(0.5, -40, 1, -4), UDim2.fromOffset(80, 4), CYAN)
-	local ball = dot(context.Indicator, context.Alien.Color, 14)
-	local errors = text(context.Indicator, "", UDim2.new(0.5, 48, 0, 8), UDim2.new(0.5, -48, 0, 20))
-	errors.TextXAlignment = Enum.TextXAlignment.Left
-	local function showErrors()
-		errors.Text = `Erros {misses}/{context.Setup.MaxMisses}`
-	end
-	showErrors()
+	local perfects: number = context.State.Perfects
+	local arena = box(context.Indicator, UDim2.new(), UDim2.fromScale(0.55, 1), TRACK)
+	local pad = box(arena, UDim2.new(0.5, -34, 1, -8), UDim2.fromOffset(68, 6), CYAN)
+	pad.ZIndex = 2
+	local ball = dot(arena, context.Alien.Color, 18)
+	ball.ZIndex = 3
+	face(ball)
+	local caption = text(context.Indicator, "Erros", UDim2.new(0.55, 12, 0, 4), UDim2.new(0.45, -12, 0, 16))
+	caption.TextXAlignment = Enum.TextXAlignment.Left
+	local showErrors = pips(context.Indicator, context.Setup.MaxMisses, UDim2.new(0.55, 18, 0, 32), RED)
+	showErrors(misses)
 
 	local home = context.Alien:GetAttribute("Home")
 	AlienPose.Set(context.Alien, function(base)
@@ -150,22 +196,33 @@ local function saltador(context: Context): View
 	return {
 		OnState = function(state)
 			if state.Hits > hits then
-				context.Flash(true)
+				context.Flash(true, if state.Perfects > perfects then "PERFEITO!" else "BOM!")
 			elseif state.Misses > misses then
-				context.Flash(false)
+				context.Flash(false, "ERROU!")
 			end
-			hits, misses = state.Hits, state.Misses
-			showErrors()
+			hits, misses, perfects = state.Hits, state.Misses, state.Perfects
+			showErrors(misses)
 		end,
 		Step = function(now)
 			local height = Minigames.HopHeight(context.Setup, now)
-			ball.Position = UDim2.new(0.5, 0, 1, -11 - height * 24)
+			ball.Position = UDim2.new(0.5, 0, 1, -17 - height * 22)
 		end,
 	}
 end
 
 local function brutamontes(context: Context): View
 	local jerking = false
+	local squeeze = 0
+	local wasHeld = false
+	local area = box(context.Indicator, UDim2.new(), UDim2.fromScale(1, 1), TRACK)
+	-- A corda do quadro repete o cabo do mundo (útil quando o alien está fora da tela).
+	local rope = box(area, UDim2.new(0, 34, 0.5, 0), UDim2.new(1, -76, 0, 6), CYAN)
+	rope.AnchorPoint = Vector2.new(0, 0.5)
+	local hand = dot(area, WHITE, 18)
+	hand.Position = UDim2.new(0, 24, 0.5, 0)
+	local brute = dot(area, context.Alien.Color, 34)
+	brute.Position = UDim2.new(1, -26, 0.5, 0)
+	face(brute)
 	AlienPose.Set(context.Alien, function(base)
 		if not jerking then
 			return base, 0
@@ -178,17 +235,33 @@ local function brutamontes(context: Context): View
 			jerking = state.Jerking
 			context.SetJerking(jerking)
 		end,
-		Step = function() end,
+		Step = function(_, dt)
+			local held = context.Held(1)
+			if held and not wasHeld then
+				squeeze = 1
+			end
+			wasHeld = held
+			squeeze = math.max(0, squeeze - dt * 6)
+			local shake = if jerking then math.sin(os.clock() * 45) * 4 else 0
+			rope.Position = UDim2.new(0, 34, 0.5, shake)
+			rope.Size = UDim2.new(1, -76, 0, 6 + squeeze * 6)
+			rope.BackgroundColor3 = if jerking then RED else CYAN
+			brute.Position = UDim2.new(1, -26 - squeeze * 4, 0.5, -shake)
+		end,
 	}
 end
 
 local function teleportador(context: Context): View
 	local state = context.State
-	local lives = text(context.Indicator, "", UDim2.new(), UDim2.new(1, 0, 0, 18))
+	local round = text(context.Indicator, "", UDim2.fromOffset(0, 4), UDim2.new(1, 0, 0, 18))
+	local caption = text(context.Indicator, "Vidas", UDim2.new(0.5, -46, 0, 26), UDim2.fromOffset(46, 16))
+	caption.TextXAlignment = Enum.TextXAlignment.Left
+	local showLives = pips(context.Indicator, state.Lives, UDim2.new(0.5, 14, 0, 34), GREEN)
 	local ghosts: { Frame } = {}
 	for index, choice in context.Choices do
-		ghosts[index] = dot(choice, context.Alien.Color, 40)
+		ghosts[index] = dot(choice, context.Alien.Color, 42)
 		ghosts[index].Visible = false
+		face(ghosts[index])
 	end
 
 	-- Ponto onde o alien está piscando agora; nil antes da sequência, 0 na hora de escolher.
@@ -212,26 +285,28 @@ local function teleportador(context: Context): View
 		return base + cameraRight() * ((spot - 2) * SIDE_STEP), 0
 	end)
 
-	local function showLives()
-		lives.Text = `Vidas: {state.Lives} · Rodada {state.Round}`
+	local function showRound()
+		round.Text = `Rodada {state.Round} de {context.Setup.Rounds}`
+		showLives(state.Lives)
 	end
-	showLives()
+	showRound()
 
 	return {
 		OnState = function(new)
 			if new.Lives < state.Lives then
-				context.Flash(false)
+				context.Flash(false, "ERROU!")
 			elseif new.Round > state.Round then
-				context.Flash(true)
+				context.Flash(true, "ACHOU!")
 			end
 			state = new
-			showLives()
+			showRound()
 		end,
 		Step = function(now)
 			local spot = showing(now)
 			for index, choice in context.Choices do
 				ghosts[index].Visible = spot == index
 				choice.Text = if spot == 0 then "?" elseif spot == nil then tostring(index) else ""
+				choice.BackgroundColor3 = if spot == 0 then Color3.fromRGB(46, 56, 84) else TRACK
 			end
 		end,
 	}
@@ -240,12 +315,16 @@ end
 local function flutuante(context: Context): View
 	local setup = context.Setup
 	local marker: number = context.State.Marker
-	local gauge = box(context.Indicator, UDim2.fromOffset(0, 6), UDim2.new(1, 0, 0, 24), PANEL)
+	local gauge = box(context.Indicator, UDim2.fromOffset(0, 6), UDim2.new(1, 0, 0, 36), TRACK)
 	local band = box(gauge, UDim2.fromScale(0.5, 0), UDim2.fromScale(setup.HalfWidth * 2, 1), CYAN)
 	band.AnchorPoint = Vector2.new(0.5, 0)
 	band.BackgroundTransparency = 0.45
-	local needle = box(gauge, UDim2.fromScale(0.5, -0.15), UDim2.new(0, 7, 1.3, 0), Color3.new(1, 1, 1))
-	needle.AnchorPoint = Vector2.new(0.5, 0)
+	local needle = dot(gauge, context.Alien.Color, 26)
+	needle.ZIndex = 2
+	face(needle)
+	local ring = Instance.new("UIStroke")
+	ring.Thickness = 3
+	ring.Parent = needle
 	AlienPose.Set(context.Alien, function(base)
 		return base + Vector3.new(0, (marker - 0.5) * setup.AlienLift, 0), 0
 	end)
@@ -258,12 +337,15 @@ local function flutuante(context: Context): View
 			end
 		end,
 		Step = function(now, dt)
-			local speed = if context.Held(1) then setup.RiseSpeed else -setup.FallSpeed
-			marker = math.clamp(marker + speed * dt, 0, 1)
+			if now >= setup.StartedAt then
+				local speed = if context.Held(1) then setup.RiseSpeed else -setup.FallSpeed
+				marker = math.clamp(marker + speed * dt, 0, 1)
+			end
 			local center = Minigames.BandCenter(setup, now)
 			band.Position = UDim2.fromScale(center, 0)
-			needle.Position = UDim2.fromScale(marker, -0.15)
-			needle.BackgroundColor3 = if math.abs(marker - center) <= setup.HalfWidth then GREEN else RED
+			needle.Position = UDim2.fromScale(marker, 0.5)
+			local inside = math.abs(marker - center) <= setup.HalfWidth
+			ring.Color = if inside then GREEN else YELLOW
 		end,
 	}
 end
@@ -301,9 +383,9 @@ local kinds: { [string]: Kind } = {
 		Create = teleportador,
 	},
 	Flutuante = {
-		Title = "Equilíbrio: deixe o marcador na faixa",
+		Title = "Equilíbrio: fique na faixa",
 		Mode = "hold",
-		KeyHint = "Segure E ou o botão do mouse para subir",
+		KeyHint = "Segure E ou o botão do mouse para ir à direita",
 		Create = flutuante,
 	},
 }
