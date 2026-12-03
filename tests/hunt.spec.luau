@@ -112,6 +112,21 @@ return function()
 	Check.that(Hunt.MaxOutside <= Hunt.MaxSpots, "aliens fora ≤ esconderijos")
 	Check.that(Hunt.MaxSpots == 40 and Hunt.MaxOutside == 15, "valores do GDD (40 esconderijos, 15 fora)")
 
+	-- Só parte das rochas esconde um alien.
+	Check.that(SpotPlacement.OccupiedQuota(22, 0.6) == 13, "Deserto: 13 de 22 rochas com alien")
+	Check.that(SpotPlacement.OccupiedQuota(1, 0.1) == 1, "zona com rocha tem ao menos um alien")
+	Check.that(SpotPlacement.OccupiedQuota(0, 0.6) == 0, "sem rocha, sem alien")
+	Check.that(SpotPlacement.OccupiedQuota(5, 2) == 5, "nunca mais aliens que rochas")
+	local occupied = 0
+	for _, zone in Zones.List do
+		if zone.Active then
+			local quota = SpotPlacement.OccupiedQuota(zone.Spots, Hunt.OccupiedFraction)
+			Check.that(quota < zone.Spots, `{zone.Id}: sobra rocha vazia`)
+			occupied += quota
+		end
+	end
+	Check.that(occupied >= Hunt.MaxOutside, "há rochas com alien para encher o mapa")
+
 	-- Limite de frequência.
 	local limiter = RateLimit.new(2)
 	Check.that(limiter:Allow("a", 0), "1ª passa")

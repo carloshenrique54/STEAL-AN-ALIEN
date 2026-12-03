@@ -21,6 +21,8 @@ local CONTROLS = {
 	{ "G", "Jogar isca" },
 	{ "T", "Trocar de isca" },
 	{ "B", "Loja de iscas" },
+	{ "V", "Detector: bipe ou radar" },
+	{ "M", "Detector: som ligado ou não" },
 	{ "L", "Laboratório" },
 	{ "E (perto do painel)", "Coletar e descarregar" },
 	{ "X (segurar)", "Vender alien da câmara" },

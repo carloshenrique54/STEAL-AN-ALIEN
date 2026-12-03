@@ -67,6 +67,7 @@ local function onThrow(player: Player, ...: any)
 	local origin = root.Position + Vector3.new(0, Harpoon.EyeHeight, 0)
 	local dir = direction :: Vector3
 	local candidates: { Aim.Candidate } = {}
+	local empties: { Aim.Candidate } = {}
 	for id, spot in HuntService:GetSpots() do
 		if
 			spot.State == "Hidden"
@@ -75,21 +76,30 @@ local function onThrow(player: Player, ...: any)
 			and ZoneService:CanHunt(player, spot.Zone)
 		then
 			table.insert(
-				candidates,
+				if spot.Occupied then candidates else empties,
 				{ Id = id, X = spot.Position.X, Y = spot.Position.Y, Z = spot.Position.Z }
 			)
 		end
 	end
-	local targetId = Aim.PickTarget(
-		{ X = origin.X, Y = origin.Y, Z = origin.Z },
-		{ X = dir.X, Y = dir.Y, Z = dir.Z },
-		candidates,
-		Hunt.BaitRange,
-		math.rad(Hunt.BaitConeHalfAngleDegrees)
-	)
+	local function aimAt(list: { Aim.Candidate })
+		return Aim.PickTarget(
+			{ X = origin.X, Y = origin.Y, Z = origin.Z },
+			{ X = dir.X, Y = dir.Y, Z = dir.Z },
+			list,
+			Hunt.BaitRange,
+			math.rad(Hunt.BaitConeHalfAngleDegrees)
+		)
+	end
+	local targetId = aimAt(candidates)
 	local spot = if targetId then HuntService:GetSpots()[targetId] else nil
 	if not spot then
-		notice(player, "Nenhum esconderijo por perto. Mire numa rocha a até 30 studs.")
+		-- Rocha vazia não gasta isca.
+		notice(
+			player,
+			if aimAt(empties)
+				then "Essa rocha está vazia. Siga o Detector."
+				else "Nenhum esconderijo por perto. Mire numa rocha a até 30 studs."
+		)
 		return
 	end
 	if not HuntService:CanBait() then

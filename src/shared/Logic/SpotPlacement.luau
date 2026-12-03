@@ -22,4 +22,12 @@ function SpotPlacement.IsFarEnough(points: { Point }, candidate: Point, minDista
 	return true
 end
 
+-- Quantas rochas de uma zona escondem um alien (as outras ficam vazias).
+function SpotPlacement.OccupiedQuota(total: number, fraction: number): number
+	if total <= 0 then
+		return 0
+	end
+	return math.clamp(math.floor(total * fraction + 0.5), 1, total)
+end
+
 return SpotPlacement

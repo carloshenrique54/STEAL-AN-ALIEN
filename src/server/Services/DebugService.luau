@@ -146,7 +146,8 @@ local commands: { Command } = {
 	{
 		Alias = "/esconderijos",
 		Run = function()
-			return `{HuntService:GetSpotCount()} esconderijos, {HuntService:GetOutsideCount()} aliens fora`
+			return `{HuntService:GetSpotCount()} esconderijos ({HuntService:GetOccupiedCount()} com alien), `
+				.. `{HuntService:GetOutsideCount()} aliens fora`
 		end,
 	},
 	{
@@ -158,7 +159,7 @@ local commands: { Command } = {
 			end
 			local list = {}
 			for _, spot in HuntService:GetSpots() do
-				if ZoneService:CanHunt(player, spot.Zone) then
+				if spot.Occupied and ZoneService:CanHunt(player, spot.Zone) then
 					table.insert(list, spot)
 				end
 			end
@@ -178,7 +179,7 @@ local commands: { Command } = {
 				return "personagem não carregado"
 			end
 			local spot = HuntService:GetNearestSpot(root.Position, "Hidden", function(candidate)
-				return ZoneService:CanHunt(player, candidate.Zone)
+				return candidate.Occupied and ZoneService:CanHunt(player, candidate.Zone)
 			end)
 			if not spot then
 				return "nenhum esconderijo escondido"

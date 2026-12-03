@@ -74,6 +74,10 @@ executados por `shared/Util/Loader`.
 - `HuntService` mantém até `Hunt.MaxSpots` esconderijos nas zonas com `Active = true`
   (`Config/Zones`) e solta aliens (até `Hunt.MaxOutside`), sorteando raridade e espécie
   no servidor via `Logic/RarityRoll` (teto de raridade por zona).
+- Nem toda rocha esconde um alien: cada zona mantém `Hunt.OccupiedFraction` das rochas ocupadas
+  (`spot.Occupied` / atributo `Occupied`, `Logic/SpotPlacement.OccupiedQuota`). Rocha vazia não
+  solta alien, não dá sinal no Detector e recusa isca sem consumi-la. O atributo vai ao cliente
+  (o Detector precisa), então um trapaceiro consegue lê-lo.
 - `server/Aliens/AlienModel` é o visual provisório do alien (câmara e caçada).
 - Debug: `/esconderijos`, `/ir`, `/sair [Especie]`. Respostas dos comandos vão ao chat do jogador.
 - Arpão (`HarpoonService`): cliente manda só `HarpoonFire(direção)` e `PullInput(0..3)`.
@@ -107,8 +111,10 @@ executados por `shared/Util/Loader`.
   (puro, testado); jogar a isca consome 1 do estoque (a Comum também é grátis a cada 30 s).
   Estoque replicado nos atributos `BaitStock_<Id>` do Player.
 - Detector (`DetectorService`, `Config/Detector`, `Logic/Detector`): atributo `DetectorRange` por
-  nível; `client/Controllers/DetectorController` bipa/treme a rocha mais próxima em State Hidden.
-  Controles: G joga a isca, T troca de isca.
+  nível; `client/Controllers/DetectorController` treme a rocha ocupada mais próxima (State Hidden)
+  e dá o sinal por bipe ou por radar (`client/UI/Radar`, geometria em `Logic/Detector.RadarPoint`),
+  com som que liga e desliga. As duas escolhas valem só na sessão. Controles: G joga a isca, T
+  troca de isca, V bipe/radar, M som; no toque, botões abaixo da LOJA.
 
 ## Fuga dos aliens
 - `Logic/Flee` (puro, testado) dá a posição do alien em função de comportamento, semente e
