@@ -14,6 +14,7 @@ local NetClient = require(script.Parent.Parent.Net.NetClient)
 local Credentials = require(script.Parent.Parent.State.Credentials)
 local InputMode = require(script.Parent.Parent.State.InputMode)
 local PullState = require(script.Parent.Parent.State.PullState)
+local TheftState = require(script.Parent.Parent.State.TheftState)
 local TouchSlots = require(script.Parent.Parent.State.TouchSlots)
 
 local CYAN = Color3.fromRGB(0, 229, 255)
@@ -40,6 +41,11 @@ function HarpoonController:Start()
 	local touchButtons = scope:Value(false)
 	InputMode.Observe(function(value)
 		touchButtons:set(value)
+	end)
+	-- Carregando um alien roubado não há Arpão; com um ladrão por perto, o Bastão toma o lugar.
+	local hidden = scope:Value(false)
+	TheftState.Observe(function(carrying, batonMode)
+		hidden:set(carrying or batonMode)
 	end)
 	local slots = scope:Value(nil :: any)
 	TouchSlots.Observe(function(layout)
@@ -103,8 +109,12 @@ function HarpoonController:Start()
 
 	-- Mira assistida do cliente: o alien ao alcance mais perto do centro da tela. Sem alvo,
 	-- atira para onde a câmera olha (o servidor ainda confere cone, alcance e linha de visão).
+	local function blocked(): boolean
+		return peek(pulling) or peek(onCooldown) or TheftState.IsCarrying() or TheftState.IsStunned()
+	end
+
 	local function fire()
-		if peek(pulling) or peek(onCooldown) then
+		if blocked() then
 			return
 		end
 		local camera = Workspace.CurrentCamera
@@ -134,7 +144,7 @@ function HarpoonController:Start()
 
 	-- Clicar/tocar em cima do alien atira nele.
 	local function fireAtPointer(position: Vector2)
-		if peek(pulling) or peek(onCooldown) then
+		if blocked() then
 			return
 		end
 		local camera = Workspace.CurrentCamera
@@ -174,7 +184,7 @@ function HarpoonController:Start()
 					return if use(onCooldown) then "..." else "ARPÃO"
 				end),
 				Visible = scope:Computed(function(use)
-					return use(touchButtons) and not use(pulling)
+					return use(touchButtons) and not use(pulling) and not use(hidden)
 				end),
 				[OnEvent("Activated")] = fire,
 				[Children] = { scope:New("UICorner")({ CornerRadius = UDim.new(0.5, 0) }) } :: any,

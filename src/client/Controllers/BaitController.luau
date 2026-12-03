@@ -13,6 +13,7 @@ local Format = require(ReplicatedStorage.Shared.Util.Format)
 local NetClient = require(script.Parent.Parent.Net.NetClient)
 local InputMode = require(script.Parent.Parent.State.InputMode)
 local PullState = require(script.Parent.Parent.State.PullState)
+local TheftState = require(script.Parent.Parent.State.TheftState)
 local TouchSlots = require(script.Parent.Parent.State.TouchSlots)
 
 local BaitController = {}
@@ -36,8 +37,12 @@ function BaitController:Start()
 	PullState.Observe(function(value)
 		pulling:set(value)
 	end)
+	local carrying = scope:Value(false)
+	TheftState.Observe(function(value)
+		carrying:set(value)
+	end)
 	local function showsButtons(use: any): boolean
-		return use(touchButtons) and not use(pulling)
+		return use(touchButtons) and not use(pulling) and not use(carrying)
 	end
 	local slots = scope:Value(nil :: any)
 	TouchSlots.Observe(function(layout)
@@ -61,7 +66,7 @@ function BaitController:Start()
 
 	local function throw()
 		local camera = Workspace.CurrentCamera
-		if camera then
+		if camera and not TheftState.IsCarrying() and not TheftState.IsStunned() then
 			NetClient.Send("BaitThrow", current().Id, camera.CFrame.LookVector)
 		end
 	end

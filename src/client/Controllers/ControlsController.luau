@@ -26,7 +26,12 @@ local CONTROLS = {
 	{ "L", "Laboratório" },
 	{ "E (perto do painel)", "Coletar e descarregar" },
 	{ "X (segurar)", "Vender alien da câmara" },
+	{ "C (segurar)", "Selar ou tirar o selo" },
 	{ "E (perto da máquina)", "Mutar um alien" },
+	{ "E (botão vermelho)", "Trancar a porta" },
+	{ "E (segurar, na rival)", "Roubar um alien" },
+	{ "E (câmara livre)", "Colocar o alien roubado" },
+	{ "R", "Bastão Atordoante" },
 	{ "H", "Abrir e fechar esta lista" },
 }
 
