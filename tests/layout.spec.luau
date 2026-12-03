@@ -4,6 +4,7 @@ local Check = require("./lib/Check")
 local BaseLayout = require("../src/shared/Logic/BaseLayout")
 local Plots = require("../src/shared/Config/Plots")
 local BaseLevels = require("../src/shared/Config/BaseLevels")
+local Security = require("../src/shared/Config/Security")
 
 local function distance(a, b): number
 	return math.sqrt((a.X - b.X) ^ 2 + (a.Z - b.Z) ^ 2)
@@ -58,6 +59,38 @@ return function()
 			for i, chamber in room.Chambers do
 				Check.that(distance(chamber, machine) > reach + half, `{tag}: máquina longe da câmara {i}`)
 			end
+
+			-- Trava da Porta e corredor de segurança (Etapa 7).
+			local lock = room.LockPanel
+			Check.that(BaseLayout.Contains(room, lock.X, lock.Z, -1), `{tag}: botão da Trava dentro da sala`)
+			Check.that(distance(lock, room.UnloadPanel) >= 10, `{tag}: Trava longe da descarga`)
+			Check.that(distance(lock, machine) > reach + 4, `{tag}: Trava longe da máquina`)
+			local corridorEnd = BaseLayout.FromDoor(room, BaseLayout.CORRIDOR_LENGTH)
+			local corridorHalf = room.DoorWidth / 2 + 1
+			Check.that(room.Spawn.Z > corridorEnd, `{tag}: spawn depois do corredor`)
+			for name, other in { coleta = room.CollectPanel, descarga = room.UnloadPanel, trava = lock } do
+				Check.that(
+					math.abs(other.X) > corridorHalf + 2,
+					`{tag}: corredor não cobre o painel de {name}`
+				)
+			end
+			for i, chamber in room.Chambers do
+				Check.that(chamber.Z - half > corridorEnd, `{tag}: câmara {i} fora do corredor`)
+				Check.that(distance(lock, chamber) > half + 5, `{tag}: Trava longe da câmara {i}`)
+			end
+			for _, row in Security.Lasers.Rows do
+				local z = BaseLayout.FromDoor(room, row.Depth)
+				Check.that(
+					row.Depth - Security.Lasers.HalfThickness > 0 and z < corridorEnd,
+					`{tag}: feixe dentro do corredor`
+				)
+			end
+			local outside = BaseLayout.OutsideDoor(room)
+			Check.that(
+				not BaseLayout.Contains(room, outside.X, outside.Z, 1),
+				`{tag}: expulsão fora da sala`
+			)
+			Check.that(BaseLayout.Contains(room, room.Spawn.X, room.Spawn.Z, 0), `{tag}: spawn dentro`)
 
 			for i, chamber in room.Chambers do
 				Check.that(

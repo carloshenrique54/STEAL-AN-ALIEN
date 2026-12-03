@@ -29,7 +29,13 @@ export type PlayerData = {
 		Harpoon: number,
 		Detector: number,
 		Backpack: number,
+		DoorLock: number,
+		SealedChamber: number,
 	},
+	-- [userId do ladrão, como string] = os.time() do último roubo bem-sucedido contra este jogador
+	RobbedBy: { [string]: number },
+	-- os.time() até quando a porta fica trancada pelo escudo pós-roubo
+	ShieldUntil: number,
 	-- [zoneId] = true
 	Credentials: { [string]: boolean },
 	-- [speciesId] = { [mutationId ou "Normal"] = true }

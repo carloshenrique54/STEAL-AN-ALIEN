@@ -14,6 +14,8 @@ export type Layout = {
 	PullRight: Slot,
 	Bait: Slot,
 	BaitSelector: Slot,
+	-- Bastão Atordoante: toma o lugar do Arpão quando há um ladrão por perto.
+	Baton: Slot,
 }
 
 -- O Roblox usa este limite (menor lado da tela) para escolher o tamanho do botão de pulo.
@@ -58,6 +60,7 @@ function TouchLayout.Compute(width: number, height: number): Layout
 		PullRight = pullRight,
 		Bait = bait,
 		BaitSelector = selector,
+		Baton = harpoon,
 	}
 end
 

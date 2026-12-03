@@ -42,12 +42,15 @@ return function()
 			{ "PullLeft", "Jump" },
 			{ "PullRight", "Jump" },
 			{ "PullLeft", "PullRight" },
+			{ "Baton", "Jump" },
+			{ "Baton", "Bait" },
+			{ "Baton", "BaitSelector" },
 		}
 		for _, pair in pairsToCheck do
 			local a, b = (layout :: any)[pair[1]], (layout :: any)[pair[2]]
 			Check.that(not overlaps(a, b), `{label}: {pair[1]} não cobre {pair[2]}`)
 		end
-		for _, name in { "Harpoon", "Pull", "PullLeft", "PullRight", "Bait", "BaitSelector" } do
+		for _, name in { "Harpoon", "Pull", "PullLeft", "PullRight", "Bait", "BaitSelector", "Baton" } do
 			local slot = (layout :: any)[name]
 			Check.that(slot.Right >= 0 and slot.Bottom >= 0, `{label}: {name} dentro da tela`)
 			Check.that(slot.Right + slot.Width <= width * 0.38, `{label}: {name} deixa o meio livre`)
