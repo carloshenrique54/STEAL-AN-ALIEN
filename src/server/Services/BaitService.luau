@@ -93,7 +93,7 @@ local function onThrow(player: Player, ...: any)
 
 	local delay = Hunt.BaitDelayMinSeconds
 		+ math.random() * (Hunt.BaitDelayMaxSeconds - Hunt.BaitDelayMinSeconds)
-	if not HuntService:Bait(spot, player, bait.Multipliers, delay) then
+	if not HuntService:Bait(spot, player, bait.Multipliers, delay, bait.Color) then
 		return
 	end
 	if useFree then

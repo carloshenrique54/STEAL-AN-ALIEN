@@ -241,7 +241,8 @@ function HuntService:Bait(
 	spot: Spot,
 	player: Player,
 	multipliers: { [string]: number },
-	delaySeconds: number
+	delaySeconds: number,
+	colorHex: string
 ): boolean
 	if
 		spot.State ~= "Hidden"
@@ -262,7 +263,7 @@ function HuntService:Bait(
 	part.Anchored = true
 	part.CanCollide = false
 	part.Material = Enum.Material.Neon
-	part.Color = Color3.fromRGB(255, 140, 0)
+	part.Color = Color3.fromHex(colorHex)
 	part.Position = Vector3.new(spot.Position.X + 5, Plots.GroundY + 0.7, spot.Position.Z)
 	part.Parent = spot.Model
 	spot.BaitPart = part

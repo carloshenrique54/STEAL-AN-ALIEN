@@ -8,6 +8,8 @@ export type Bait = {
 	Order: number,
 	DisplayName: string,
 	Price: number,
+	-- Cor da isca (hex): bolinha no esconderijo, seletor e loja, para saber qual está em uso.
+	Color: string,
 	-- Se definido, o jogador ganha uma isca grátis a cada tantos segundos (só a Comum).
 	FreeEverySeconds: number?,
 	Multipliers: { [string]: number },
@@ -19,6 +21,7 @@ local list: { Bait } = {
 		Order = 1,
 		DisplayName = "Comum",
 		Price = 20,
+		Color = "#FFD21F",
 		FreeEverySeconds = 30,
 		Multipliers = {},
 	},
@@ -28,6 +31,7 @@ local list: { Bait } = {
 		Order = 2,
 		DisplayName = "Radioativa",
 		Price = 2_000,
+		Color = "#39FF14",
 		Multipliers = { Rare = 2, Epic = 2, Legendary = 2, Mythic = 2 },
 	},
 	{
@@ -36,6 +40,7 @@ local list: { Bait } = {
 		Order = 3,
 		DisplayName = "Cósmica",
 		Price = 250_000,
+		Color = "#B14DFF",
 		Multipliers = { Epic = 3, Legendary = 3, Mythic = 3, Secret = 100 },
 	},
 }

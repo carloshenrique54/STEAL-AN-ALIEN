@@ -14,7 +14,6 @@ local Cable = require(script.Parent.Parent.Effects.Cable)
 local NetClient = require(script.Parent.Parent.Net.NetClient)
 
 local CYAN = Color3.fromRGB(0, 229, 255)
-local RED = Color3.fromRGB(255, 60, 60)
 local PANEL = Color3.fromRGB(20, 24, 36)
 
 local HarpoonController = {}
@@ -174,33 +173,12 @@ function HarpoonController:Start()
 				Size = scope:Computed(function(use)
 					return UDim2.fromScale(use(progress), 1)
 				end),
-				BackgroundColor3 = scope:Computed(function(use)
-					return if use(jerking) then RED else CYAN
-				end),
+				BackgroundColor3 = CYAN,
 				BorderSizePixel = 0,
 				[Children] = { round(13) },
 			}),
 		},
 	})
-
-	local function setMarkers(markers: { number })
-		for _, child in bar:GetChildren() do
-			if child.Name == "Marker" then
-				child:Destroy()
-			end
-		end
-		for _, marker in markers do
-			local tick = Instance.new("Frame")
-			tick.Name = "Marker"
-			tick.AnchorPoint = Vector2.new(0.5, 0.5)
-			tick.Position = UDim2.fromScale(marker, 0.5)
-			tick.Size = UDim2.new(0, 3, 1, 8)
-			tick.BackgroundColor3 = RED
-			tick.BorderSizePixel = 0
-			tick.ZIndex = 3
-			tick.Parent = bar
-		end
-	end
 
 	scope:New("ScreenGui")({
 		Name = "HuntHud",
@@ -209,19 +187,6 @@ function HarpoonController:Start()
 		Parent = Players.LocalPlayer:WaitForChild("PlayerGui"),
 		[Children] = {
 			bar,
-			scope:New("TextLabel")({
-				Name = "JerkWarning",
-				AnchorPoint = Vector2.new(0.5, 1),
-				Position = UDim2.fromScale(0.5, 0.68),
-				Size = UDim2.fromOffset(240, 50),
-				BackgroundTransparency = 1,
-				Font = Enum.Font.FredokaOne,
-				TextScaled = true,
-				Text = "SOLTE!",
-				TextColor3 = RED,
-				TextStrokeTransparency = 0,
-				Visible = jerking,
-			}),
 			scope:New("TextButton")({
 				Name = "HarpoonButton",
 				AnchorPoint = Vector2.new(1, 1),
@@ -248,16 +213,12 @@ function HarpoonController:Start()
 				AnchorPoint = Vector2.new(1, 1),
 				Position = UDim2.new(1, -120, 1, -40),
 				Size = UDim2.fromOffset(120, 120),
-				BackgroundColor3 = scope:Computed(function(use)
-					return if use(jerking) then RED else CYAN
-				end),
+				BackgroundColor3 = CYAN,
 				Font = Enum.Font.FredokaOne,
 				TextSize = 24,
 				TextColor3 = Color3.new(1, 1, 1),
 				TextStrokeTransparency = 0.4,
-				Text = scope:Computed(function(use)
-					return if use(jerking) then "SOLTE!" else "PUXAR"
-				end),
+				Text = "PUXAR",
 				Visible = pulling,
 				AutoButtonColor = false,
 				[OnEvent("InputBegan")] = function(input: InputObject)
@@ -304,7 +265,6 @@ function HarpoonController:Start()
 		progress:set(0)
 		jerking:set(false)
 		pulling:set(true)
-		setMarkers(markers)
 
 		local character = Players.LocalPlayer.Character
 		local root = character and character:FindFirstChild("HumanoidRootPart")
