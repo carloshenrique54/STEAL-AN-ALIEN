@@ -19,17 +19,18 @@ return table.freeze({
 	-- Altura, acima da raiz do personagem, de onde sai o disparo.
 	EyeHeight = 1.5,
 
-	-- Duração de cada tranco (cabo vermelho): é preciso soltar.
+	-- Puxão: cada comportamento de fuga tem o seu minigame (Config/Minigames).
+	-- Duração de cada tranco do Brutamontes (cabo vermelho): é preciso parar de tocar.
 	JerkSeconds = 1.3,
 	-- Tolerância para latência e reação: o cabo só arrebenta se o jogador ainda estiver
-	-- segurando depois deste tempo desde o início do tranco.
+	-- tocando depois deste tempo desde o início do tranco.
 	GraceSeconds = 0.7,
-	-- Sem segurar por tanto tempo (fora dos trancos), o alien escapa.
+	-- Sem fazer nada certo por tanto tempo, o alien escapa.
 	IdleTimeoutSeconds = 3,
 	-- Duração máxima de qualquer puxão.
-	MaxPullSeconds = 30,
+	MaxPullSeconds = 45,
 
-	-- Common ~1,5 s sem trancos; Mythic ~8 s com vários (GDD).
+	-- Seconds = tamanho da barra; Jerks = dificuldade. Common ~1,5 s; Mythic ~8 s (GDD).
 	Pull = {
 		Common = { Seconds = 1.5, Jerks = 0 },
 		Uncommon = { Seconds = 2.5, Jerks = 1 },

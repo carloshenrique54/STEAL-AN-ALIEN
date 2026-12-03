@@ -9,6 +9,9 @@ export type Layout = {
 	Jump: Slot,
 	Harpoon: Slot,
 	Pull: Slot,
+	-- Os dois lados do Cabo de guerra (usam o lugar da Isca, escondida durante o puxão).
+	PullLeft: Slot,
+	PullRight: Slot,
 	Bait: Slot,
 	BaitSelector: Slot,
 }
@@ -43,7 +46,19 @@ function TouchLayout.Compute(width: number, height: number): Layout
 		Height = if small then 40 else 44,
 	}
 
-	return { Jump = jump, Harpoon = harpoon, Pull = pull, Bait = bait, BaitSelector = selector }
+	local sideSize = if small then 80 else 110
+	local pullLeft = square(actionRight, actionBottom, if small then 88 else 110)
+	local pullRight = square(jump.Right + (jump.Width - sideSize) // 2, bait.Bottom, sideSize)
+
+	return {
+		Jump = jump,
+		Harpoon = harpoon,
+		Pull = pull,
+		PullLeft = pullLeft,
+		PullRight = pullRight,
+		Bait = bait,
+		BaitSelector = selector,
+	}
 end
 
 return TouchLayout

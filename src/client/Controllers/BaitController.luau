@@ -12,6 +12,7 @@ local Baits = require(ReplicatedStorage.Shared.Config.Baits)
 local Format = require(ReplicatedStorage.Shared.Util.Format)
 local NetClient = require(script.Parent.Parent.Net.NetClient)
 local InputMode = require(script.Parent.Parent.State.InputMode)
+local PullState = require(script.Parent.Parent.State.PullState)
 local TouchSlots = require(script.Parent.Parent.State.TouchSlots)
 
 local BaitController = {}
@@ -30,6 +31,14 @@ function BaitController:Start()
 	InputMode.Observe(function(value)
 		touchButtons:set(value)
 	end)
+	-- Durante o puxão os botões da isca saem da frente dos comandos do minigame.
+	local pulling = scope:Value(false)
+	PullState.Observe(function(value)
+		pulling:set(value)
+	end)
+	local function showsButtons(use: any): boolean
+		return use(touchButtons) and not use(pulling)
+	end
 	local slots = scope:Value(nil :: any)
 	TouchSlots.Observe(function(layout)
 		slots:set(layout)
@@ -175,7 +184,7 @@ function BaitController:Start()
 				TextSize = 20,
 				TextColor3 = Color3.fromRGB(20, 24, 36),
 				Text = "ISCA",
-				Visible = touchButtons,
+				Visible = scope:Computed(showsButtons),
 				[OnEvent("Activated")] = throw,
 				[Children] = { scope:New("UICorner")({ CornerRadius = UDim.new(0.5, 0) }) } :: any,
 			}),
@@ -193,7 +202,7 @@ function BaitController:Start()
 				end),
 				TextStrokeTransparency = 0.5,
 				Text = scope:Computed(label),
-				Visible = touchButtons,
+				Visible = scope:Computed(showsButtons),
 				[OnEvent("Activated")] = cycle,
 				[Children] = { scope:New("UICorner")({ CornerRadius = UDim.new(0, 10) }) } :: any,
 			}),

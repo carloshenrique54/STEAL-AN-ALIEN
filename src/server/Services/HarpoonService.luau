@@ -1,8 +1,8 @@
 --!strict
--- Arpão e puxão (GDD seção 9). O cliente só envia intenções (disparar na direção da câmera,
--- segurar/soltar "Puxar"). O servidor escolhe o alvo (mira assistida), confere alcance,
--- linha de visão e recarga, reserva o alien para quem acertou primeiro, roda o puxão
--- (Logic/Pull) e decide o resultado.
+-- Arpão e puxão (GDD seção 9). O cliente só envia intenções (disparar na direção da câmera e
+-- os comandos do minigame). O servidor escolhe o alvo (mira assistida), confere alcance,
+-- linha de visão e recarga, reserva o alien para quem acertou primeiro, roda o minigame do
+-- comportamento do alien (Logic/Minigames) e decide o resultado.
 --
 -- O alien capturado vai para a Mochila de Contenção (descarregada na base, ver BackpackService).
 -- Com a mochila cheia, o disparo é recusado.
@@ -14,9 +14,10 @@ local Workspace = game:GetService("Workspace")
 
 local FleeConfig = require(ReplicatedStorage.Shared.Config.Flee)
 local Harpoon = require(ReplicatedStorage.Shared.Config.Harpoon)
+local MinigameConfig = require(ReplicatedStorage.Shared.Config.Minigames)
 local Species = require(ReplicatedStorage.Shared.Config.Species)
 local Aim = require(ReplicatedStorage.Shared.Logic.Aim)
-local Pull = require(ReplicatedStorage.Shared.Logic.Pull)
+local Minigames = require(ReplicatedStorage.Shared.Logic.Minigames)
 local AlienService = require(script.Parent.AlienService)
 local DataService = require(script.Parent.DataService)
 local HuntService = require(script.Parent.HuntService)
@@ -27,10 +28,11 @@ local PROGRESS_INTERVAL = 0.1
 
 type ActivePull = {
 	Spot: HuntService.Spot,
-	Pull: Pull.Pull,
+	Game: Minigames.Game,
 	SpeciesId: string,
+	-- Relógio do jogo (Workspace:GetServerTimeNow), o mesmo que o cliente enxerga.
 	LastSentAt: number,
-	LastJerking: boolean,
+	LastRevision: number,
 }
 
 local active: { [Player]: ActivePull } = {}
@@ -79,17 +81,14 @@ local function miss(player: Player, now: number)
 	NetServer.Send(player, "HarpoonResult", false)
 end
 
-local function startPull(player: Player, data: any, spot: HuntService.Spot, now: number)
+local function startPull(player: Player, data: any, spot: HuntService.Spot)
 	local alien = spot.Alien :: Part
 	local speciesId = alien:GetAttribute("Species") :: string
-	local tier = Harpoon.Pull[Species.ById[speciesId].Rarity]
-
-	local randoms: { number } = {}
-	for index = 1, tier.Jerks do
-		randoms[index] = math.random()
-	end
+	local species = Species.ById[speciesId]
+	local tier = Harpoon.Pull[species.Rarity]
 	local level = math.clamp(data.Upgrades.Harpoon, 1, #Harpoon.PowerByLevel)
-	local plan = Pull.MakePlan({
+	local now = Workspace:GetServerTimeNow()
+	local game = Minigames.new(MinigameConfig, species.Behavior, {
 		Seconds = tier.Seconds,
 		Jerks = tier.Jerks,
 		Power = Harpoon.PowerByLevel[level],
@@ -97,17 +96,20 @@ local function startPull(player: Player, data: any, spot: HuntService.Spot, now:
 		GraceSeconds = Harpoon.GraceSeconds,
 		IdleTimeoutSeconds = Harpoon.IdleTimeoutSeconds,
 		MaxSeconds = Harpoon.MaxPullSeconds,
-	}, randoms)
+		Random = function()
+			return math.random()
+		end,
+	}, now)
 
 	active[player] = {
 		Spot = spot,
-		Pull = Pull.new(plan, now),
+		Game = game,
 		SpeciesId = speciesId,
 		LastSentAt = now,
-		LastJerking = false,
+		LastRevision = game:GetRevision(),
 	}
 	NetServer.Send(player, "HarpoonResult", true)
-	NetServer.Send(player, "PullStarted", alien, plan.Markers, plan.Seconds)
+	NetServer.Send(player, "PullStarted", alien, species.Behavior, game.Setup, game:GetState())
 end
 
 local function onFire(player: Player, ...: any)
@@ -159,14 +161,15 @@ local function onFire(player: Player, ...: any)
 		miss(player, now)
 		return
 	end
-	startPull(player, data, spot, now)
+	startPull(player, data, spot)
 end
 
-local function onHold(player: Player, ...: any)
-	local holding = (...) == true
+local function onInput(player: Player, ...: any)
+	local code = (...) :: number
 	local entry = active[player]
 	if entry then
-		entry.Pull:SetHolding(holding, os.clock())
+		-- Metade do ping medido pelo próprio servidor: o quanto o toque demorou a chegar.
+		entry.Game:Input(code, Workspace:GetServerTimeNow(), player:GetNetworkPing() / 2)
 	end
 end
 
@@ -197,6 +200,9 @@ local function finish(player: Player, result: string)
 		local cooldown = Harpoon.MissCooldownSeconds
 		local text = if result == "Broken" then "O cabo arrebentou! O alien fugiu." else "O alien escapou!"
 		local species = Species.ById[entry.SpeciesId]
+		if species.Behavior == "Dorminhoco" and entry.Game:GetState().Noise >= 1 then
+			text = "Muito barulho! O alien acordou e fugiu."
+		end
 		-- Brutamontes: quem não solta no tranco vai ao chão.
 		if result == "Broken" and species.Behavior == "Brutamontes" then
 			local seconds = FleeConfig.Brutamontes.KnockdownSeconds
@@ -211,7 +217,7 @@ local function finish(player: Player, result: string)
 end
 
 local function step()
-	local now = os.clock()
+	local now = Workspace:GetServerTimeNow()
 	for player, entry in active do
 		local root = getRoot(player)
 		local alien = entry.Spot.Alien
@@ -225,17 +231,17 @@ local function step()
 			continue
 		end
 
-		local status = entry.Pull:Update(now)
+		local status = entry.Game:Update(now)
 		if status ~= "Pulling" then
 			finish(player, status)
 			continue
 		end
 
-		local jerking = entry.Pull:IsJerking()
-		if jerking ~= entry.LastJerking or now - entry.LastSentAt >= PROGRESS_INTERVAL then
-			entry.LastJerking = jerking
+		local revision = entry.Game:GetRevision()
+		if revision ~= entry.LastRevision or now - entry.LastSentAt >= PROGRESS_INTERVAL then
+			entry.LastRevision = revision
 			entry.LastSentAt = now
-			NetServer.Send(player, "PullProgress", entry.Pull:GetProgress(), jerking)
+			NetServer.Send(player, "PullProgress", entry.Game:GetProgress(), entry.Game:GetState())
 		end
 	end
 end
@@ -246,7 +252,7 @@ end
 
 function HarpoonService:Start()
 	NetServer.On("HarpoonFire", onFire)
-	NetServer.On("PullHold", onHold)
+	NetServer.On("PullInput", onInput)
 	RunService.Heartbeat:Connect(step)
 
 	Players.PlayerRemoving:Connect(function(player)

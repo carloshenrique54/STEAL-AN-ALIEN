@@ -9,6 +9,7 @@ local Workspace = game:GetService("Workspace")
 local FleeConfig = require(ReplicatedStorage.Shared.Config.Flee)
 local Zones = require(ReplicatedStorage.Shared.Config.Zones)
 local Flee = require(ReplicatedStorage.Shared.Logic.Flee)
+local AlienPose = require(script.Parent.Parent.State.AlienPose)
 
 local VANISH_TRANSPARENCY = 0.85
 
@@ -54,10 +55,17 @@ function AlienMotionController:Start()
 				local motion = readMotion(spot, alien)
 				if motion then
 					local x, y, z = Flee.Position(FleeConfig, motion, now)
-					alien.CFrame = CFrame.new(x, y, z)
+					local position = Vector3.new(x, y, z)
 					local vanishing = motion.ClaimedAt == nil
 						and Flee.IsVanishing(FleeConfig, motion.Behavior, now - motion.EmergedAt)
-					alien.LocalTransparencyModifier = if vanishing then VANISH_TRANSPARENCY else 0
+					local transparency = if vanishing then VANISH_TRANSPARENCY else 0
+					local pose = AlienPose.Get(alien)
+					if pose then
+						local posed, hidden = pose(position)
+						position, transparency = posed, math.max(transparency, hidden)
+					end
+					alien.CFrame = CFrame.new(position)
+					alien.LocalTransparencyModifier = transparency
 				end
 			end
 		end
