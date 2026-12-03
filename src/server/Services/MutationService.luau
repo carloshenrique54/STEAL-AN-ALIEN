@@ -1,8 +1,8 @@
 --!strict
 -- Câmara de Mutação (GDD seções 6 e 7). O cliente só pede "mutar este alien"; o servidor confere
 -- dono, distância e Gosma, sorteia no instante do pagamento e já salva o resultado. Os segundos
--- no tubo são teatro: o cliente anima a máquina pelo atributo BusyUntil, e só no fim o dono
--- fica sabendo o que saiu.
+-- no tubo são teatro: o servidor troca o visual do alien como numa roleta (todos veem), que só
+-- para no resultado perto do fim, e o cliente anima a máquina pelo atributo BusyUntil.
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -22,6 +22,7 @@ local DataService = require(script.Parent.DataService)
 local NetServer = require(script.Parent.Parent.Net.NetServer)
 
 local TUBE_ALIEN = "TubeAlien"
+local SIGN = "RouletteSign"
 
 type Entry = {
 	AlienId: string,
@@ -29,7 +30,15 @@ type Entry = {
 	OldMutation: string?,
 	Mutation: string,
 	EndsAt: number,
+	Reel: { MutationLogic.Frame },
+	-- Quadro da roleta em exibição; 0 enquanto o alien ainda tem o visual antigo.
+	Frame: number,
 }
+
+local mutationIds: { string } = {}
+for _, mutation in Mutations.List do
+	table.insert(mutationIds, mutation.Id)
+end
 
 local rules: MutationLogic.AnnounceRules = {
 	NoticeMutationOrder = Mutations.ById[Config.NoticeMinMutation].Order,
@@ -91,7 +100,44 @@ local function offers(player: Player): { { [string]: any } }
 	return list
 end
 
--- Põe o alien (com o visual antigo) no tubo e avisa os clientes que a máquina está trabalhando.
+-- O letreiro do console sai de cena durante o experimento para não cobrir o da roleta.
+local function showConsoleLabel(machine: Model, visible: boolean)
+	local console = consoleOf(machine)
+	local label = console and console:FindFirstChild("Label")
+	if label and label:IsA("BillboardGui") then
+		label.Enabled = visible
+	end
+end
+
+-- Nome da mutação da roleta, grande, acima do tubo.
+local function setSign(spot: Attachment, content: string, color: Color3, landed: boolean)
+	local sign = spot:FindFirstChild(SIGN) :: BillboardGui?
+	if not sign then
+		local gui = Instance.new("BillboardGui")
+		gui.Name = SIGN
+		gui.StudsOffsetWorldSpace = Vector3.new(0, 6.5, 0)
+		gui.AlwaysOnTop = true
+		gui.MaxDistance = 80
+		local text = Instance.new("TextLabel")
+		text.Name = "Text"
+		text.Size = UDim2.fromScale(1, 1)
+		text.BackgroundTransparency = 1
+		text.Font = Enum.Font.FredokaOne
+		text.TextScaled = true
+		text.TextStrokeTransparency = 0
+		text.Parent = gui
+		gui.Parent = spot
+		sign = gui
+	end
+	local gui = sign :: BillboardGui
+	gui.Size = if landed then UDim2.fromOffset(260, 52) else UDim2.fromOffset(200, 38)
+	local text = gui:FindFirstChild("Text") :: TextLabel
+	text.Text = content
+	text.TextColor3 = color
+end
+
+-- Mostra no tubo o quadro atual da roleta (ou o visual antigo, antes de ela começar) e avisa os
+-- clientes que a máquina está trabalhando.
 local function showBusy(player: Player, entry: Entry)
 	local machine = machineOf(player)
 	local pad = machine and machine:FindFirstChild("Pad")
@@ -99,16 +145,34 @@ local function showBusy(player: Player, entry: Entry)
 	if not machine or not spot or not spot:IsA("Attachment") then
 		return
 	end
-	local height = AlienModel.DiameterOf(entry.OldMutation) / 2
+	local frame = entry.Reel[entry.Frame]
+	local shown = if frame then frame.Id else entry.OldMutation
+	local landed = entry.Frame == #entry.Reel
+
+	local height = AlienModel.DiameterOf(shown) / 2
 	local center = CFrame.new(spot.WorldPosition + Vector3.new(0, height + 0.6, 0))
 		* spot.WorldCFrame.Rotation
-	local alien = AlienModel.Build(entry.Species, entry.OldMutation, 0, center)
+	local alien = AlienModel.Build(entry.Species, shown, 0, center)
 	alien.Name = TUBE_ALIEN
+	alien:SetAttribute("Landed", landed)
 	local label = alien:FindFirstChild("Label")
 	if label then
 		label:Destroy()
 	end
+	local old = machine:FindFirstChild(TUBE_ALIEN)
+	if old then
+		old:Destroy()
+	end
 	alien.Parent = machine
+
+	if frame then
+		local mutation = Mutations.ById[frame.Id]
+		local name = string.upper(mutation.DisplayName)
+		setSign(spot, if landed then `★ {name} ★` else name, Color3.fromHex(mutation.Color), landed)
+	else
+		setSign(spot, "? ? ?", Color3.new(1, 1, 1), false)
+	end
+	showConsoleLabel(machine, false)
 	machine:SetAttribute("BusyUntil", entry.EndsAt)
 end
 
@@ -121,7 +185,21 @@ local function clearBusy(player: Player)
 	if alien then
 		alien:Destroy()
 	end
+	local pad = machine:FindFirstChild("Pad")
+	local spot = pad and pad:FindFirstChild("AlienSpot")
+	local sign = spot and spot:FindFirstChild(SIGN)
+	if sign then
+		sign:Destroy()
+	end
+	showConsoleLabel(machine, true)
 	machine:SetAttribute("BusyUntil", nil)
+end
+
+local function showFrame(player: Player, entry: Entry, index: number)
+	if running[player] == entry then
+		entry.Frame = index
+		showBusy(player, entry)
+	end
 end
 
 local function announce(player: Player, entry: Entry)
@@ -174,12 +252,17 @@ local function onStart(player: Player, ...: any)
 		return
 	end
 
+	local result = MutationService:Roll()
 	local entry: Entry = {
 		AlienId = alienId,
 		Species = record.Species,
 		OldMutation = record.Mutation,
-		Mutation = MutationService:Roll(),
+		Mutation = result,
 		EndsAt = Workspace:GetServerTimeNow() + Config.DurationSeconds,
+		Reel = MutationLogic.Reel(mutationIds, result, Config.DurationSeconds, Config.Reel, function()
+			return random:NextNumber()
+		end),
+		Frame = 0,
 	}
 	if not AlienService:StartMutation(player, alienId, entry.Mutation, Config.DurationSeconds) then
 		CurrencyService:Add(player, cost)
@@ -188,6 +271,9 @@ local function onStart(player: Player, ...: any)
 	running[player] = entry
 	showBusy(player, entry)
 	NetServer.Send(player, "MutationOffers", {})
+	for index, frame in entry.Reel do
+		task.delay(frame.At, showFrame, player, entry, index)
+	end
 	task.delay(Config.DurationSeconds, finish, player, entry)
 end
 

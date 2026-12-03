@@ -5,8 +5,13 @@
 1. No console da própria máquina (à direita, perto da entrada), "Mutar" abre a lista dos aliens
    das câmaras com o preço.
 2. Preço: 25% do valor base do alien, no mínimo 50 Gosma. Cada botão pede um segundo toque.
-3. O alien vai para o tubo por 8 s: roleta de cores, luz piscando, tubo tremendo e fumaça no fim.
-4. O resultado aparece em texto grande, com o multiplicador.
+3. O alien vai para o tubo por 8 s e vira uma roleta: troca de visual entre as mutações, com o
+   nome grande acima do tubo e as luzes na mesma cor. Vai desacelerando e para no resultado
+   (marcado com ★) 1,6 s antes do fim. Quem estiver por perto vê também.
+4. O alien volta para a câmara e o resultado aparece em texto grande, com o multiplicador.
+
+A roleta passa por todas as mutações com a mesma frequência; é só a cena. O resultado já foi
+sorteado pelas chances da tabela no momento do pagamento.
 
 Sempre sai uma mutação. Mutar de novo substitui a atual, até por uma pior.
 

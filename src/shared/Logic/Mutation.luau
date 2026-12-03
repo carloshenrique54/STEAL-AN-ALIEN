@@ -12,7 +12,56 @@ export type AnnounceRules = {
 	BannerRarityOrder: number,
 }
 
+export type Frame = { At: number, Id: string }
+
+export type ReelRules = {
+	StartSeconds: number,
+	FirstStepSeconds: number,
+	StepGrowth: number,
+	HoldSeconds: number,
+}
+
 local Mutation = {}
+
+-- Roteiro da roleta no tubo: que mutação mostrar e quando. Os intervalos só crescem e o último
+-- quadro é o resultado, HoldSeconds antes do fim. Precisa de ao menos 3 mutações em ids;
+-- random devolve um número em [0, 1).
+function Mutation.Reel(
+	ids: { string },
+	result: string,
+	seconds: number,
+	rules: ReelRules,
+	random: () -> number
+): { Frame }
+	local span = seconds - rules.HoldSeconds - rules.StartSeconds
+	local steps: { number } = {}
+	local total = 0
+	local step = rules.FirstStepSeconds
+	while total < span do
+		table.insert(steps, step)
+		total += step
+		step *= rules.StepGrowth
+	end
+
+	local frames: { Frame } = {}
+	local at = rules.StartSeconds
+	local previous: string? = nil
+	for index = 1, #steps do
+		-- Nunca repete o quadro anterior, e o penúltimo não pode já ser o resultado.
+		local choices: { string } = {}
+		for _, id in ids do
+			if id ~= previous and not (index == #steps and id == result) then
+				table.insert(choices, id)
+			end
+		end
+		local id = choices[math.floor(random() * #choices) + 1]
+		table.insert(frames, { At = at, Id = id })
+		previous = id
+		at += steps[index] * span / total
+	end
+	table.insert(frames, { At = seconds - rules.HoldSeconds, Id = result })
+	return frames
+end
 
 -- Preço em Gosma: fração do valor base do alien, nunca abaixo do mínimo.
 function Mutation.Cost(baseValue: number, fraction: number, minCost: number): number

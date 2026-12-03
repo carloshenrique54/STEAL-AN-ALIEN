@@ -1,6 +1,7 @@
 --!strict
--- Animações da mutação, só visuais: a máquina trabalhando (atributo BusyUntil: roleta de cores,
--- luz piscando, tubo tremendo e fumaça no fim) e os aliens Glitch e Cósmico (marca MutationFx).
+-- Animações da mutação, só visuais: a máquina trabalhando (atributo BusyUntil: luzes na cor da
+-- mutação que a roleta mostra no tubo, tremor até ela parar e fumaça no fim) e os aliens Glitch e
+-- Cósmico (marca MutationFx).
 
 local CollectionService = game:GetService("CollectionService")
 local Debris = game:GetService("Debris")
@@ -11,7 +12,6 @@ local Workspace = game:GetService("Workspace")
 local Config = require(ReplicatedStorage.Shared.Config.MutationChamber)
 local Mutations = require(ReplicatedStorage.Shared.Config.Mutations)
 
-local ROULETTE_PER_SECOND = 9
 local SHAKE_STUDS = 0.18
 
 type Machine = {
@@ -74,8 +74,6 @@ local function animateMachines(working: { [Instance]: Machine })
 		return
 	end
 	local now = Workspace:GetServerTimeNow()
-	local colorIndex = math.floor(now * ROULETTE_PER_SECOND) % #Mutations.List + 1
-	local roulette = Color3.fromHex(Mutations.List[colorIndex].Color)
 
 	for _, plot in plots:GetChildren() do
 		local base = plot:FindFirstChild("Base")
@@ -91,16 +89,21 @@ local function animateMachines(working: { [Instance]: Machine })
 				continue
 			end
 			working[model] = state
-			-- Treme mais conforme o fim chega.
+			-- Treme mais conforme o fim chega, e para quando a roleta para no resultado.
+			local alien = model:FindFirstChild("TubeAlien")
+			local landed = alien ~= nil and alien:GetAttribute("Landed") == true
+			local shown = alien and alien:GetAttribute("Mutation")
+			local mutation = if type(shown) == "string" then Mutations.ById[shown] else nil
 			local near = 1 - math.clamp((busyUntil - now) / Config.DurationSeconds, 0, 1)
-			local reach = SHAKE_STUDS * (0.3 + near)
+			local reach = if landed then 0 else SHAKE_STUDS * (0.3 + near)
 			local offset = Vector3.new(math.sin(now * 47), 0, math.cos(now * 59)) * reach
 			for index, shaking in state.Parts do
 				shaking.CFrame = state.Home[index] + offset
 			end
-			for _, light in state.Lights do
-				light.Color = roulette
-				light.Transparency = if math.floor(now * 6) % 2 == 0 then 0 else 0.5
+			local lit = landed or math.floor(now * 6) % 2 == 0
+			for index, light in state.Lights do
+				light.Color = if mutation then Color3.fromHex(mutation.Color) else state.Colors[index]
+				light.Transparency = if lit then 0 else 0.5
 			end
 		elseif state then
 			working[model] = nil
