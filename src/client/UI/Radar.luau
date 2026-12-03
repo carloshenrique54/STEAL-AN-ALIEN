@@ -22,7 +22,8 @@ local SIDE = 6
 local HEADER = 16
 local FOOTER = 16
 local MARGIN = 5
-local SLIDE = TweenInfo.new(0.25, Enum.EasingStyle.Back, Enum.EasingDirection.Out)
+local SLIDE_IN = TweenInfo.new(0.35, Enum.EasingStyle.Back, Enum.EasingDirection.Out)
+local SLIDE_OUT = TweenInfo.new(0.4, Enum.EasingStyle.Quad, Enum.EasingDirection.In)
 
 export type Blip = { X: number, Y: number, Glow: number, Nearest: boolean }
 
@@ -134,10 +135,17 @@ function Radar.new(playerGui: Instance): Radar
 	end
 
 	local rest = UDim2.new()
-	-- De onde o celular entra deslizando quando é tirado do bolso.
+	-- Fora da tela, do lado em que o celular fica: embaixo no computador, em cima no toque.
 	local away = UDim2.new()
+	local shown = false
+	local layout: boolean? = nil
+	local tween: Tween? = nil
 
 	local function setTouch(touch: boolean)
+		if layout == touch then
+			return
+		end
+		layout = touch
 		local size = if touch then DetectorConfig.RadarTouchSize else DetectorConfig.RadarSize
 		local captionHeight = if touch then 16 else 32
 		local width = size + (MARGIN + SIDE) * 2
@@ -146,8 +154,13 @@ function Radar.new(playerGui: Instance): Radar
 		phone.AnchorPoint = Vector2.new(1, if touch then 0 else 1)
 		-- No toque, à esquerda do painel da Gosma (190 + margem); no PC, acima do quadro da isca.
 		rest = if touch then UDim2.new(1, -216, 0, 8) else UDim2.new(1, -16, 1, -84)
-		away = rest + UDim2.fromOffset(0, if touch then -40 else 40)
-		phone.Position = rest
+		-- As folgas cobrem a distância até a borda (no alto, também a barra do Roblox).
+		away = rest + UDim2.fromOffset(0, if touch then -(height + 80) else height + 100)
+		if tween then
+			tween:Cancel()
+		end
+		phone.Position = if shown then rest else away
+		gui.Enabled = shown
 		face.Position = UDim2.new(0.5, 0, 0, MARGIN)
 		face.Size = UDim2.fromOffset(size, size)
 		caption.Size = UDim2.new(1, 0, 0, captionHeight)
@@ -156,12 +169,28 @@ function Radar.new(playerGui: Instance): Radar
 	setTouch(false)
 
 	return {
+		-- Sobe ao ser tirado do bolso e desce ao ser guardado (no toque, o caminho inverso).
 		SetVisible = function(visible: boolean)
-			if visible and not gui.Enabled then
-				phone.Position = away
-				TweenService:Create(phone, SLIDE, { Position = rest }):Play()
+			if visible == shown then
+				return
 			end
-			gui.Enabled = visible
+			shown = visible
+			if tween then
+				tween:Cancel()
+			end
+			local move = TweenService:Create(
+				phone,
+				if visible then SLIDE_IN else SLIDE_OUT,
+				{ Position = if visible then rest else away }
+			)
+			move.Completed:Connect(function(state)
+				if state == Enum.PlaybackState.Completed and not shown then
+					gui.Enabled = false
+				end
+			end)
+			tween = move
+			gui.Enabled = true
+			move:Play()
 		end,
 		SetTouch = setTouch,
 		Draw = function(blips: { Blip }, sweepAngle: number, text: string)
