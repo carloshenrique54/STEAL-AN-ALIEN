@@ -11,22 +11,33 @@
 --   /ir                teleporta para um esconderijo aleatório de zona liberada
 --   /sair [Especie]    força o esconderijo escondido mais próximo (de zona liberada) a soltar
 --                      um alien (com Especie, solta essa espécie: ex. /sair Glorbo)
--- As respostas vão para o Output (servidor) e para o chat do jogador.
+--   /novato <fim|inicio> encerra ou recomeça a proteção de novato
+--   /nivel <1-3>       muda o nível da base e a reconstrói (lasers no 3)
+--   /amigo <jogador>   liga ou desliga a amizade com outro jogador do servidor
+--   /roubo <jogador>   diz o que impede você de roubar cada alien dele
+--   /limpardefesa      destranca a porta, zera a recarga, o escudo e o limite por vítima
 --   /resetdados        apaga o progresso e desconecta
+-- As respostas vão para o Output (servidor) e para o chat do jogador.
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local TextChatService = game:GetService("TextChatService")
 
+local BaseLevels = require(ReplicatedStorage.Shared.Config.BaseLevels)
 local DebugConfig = require(ReplicatedStorage.Shared.Config.Debug)
+local Economy = require(ReplicatedStorage.Shared.Config.Economy)
 local Mutations = require(ReplicatedStorage.Shared.Config.Mutations)
 local AlienService = require(script.Parent.AlienService)
+local BaseService = require(script.Parent.BaseService)
 local ChamberService = require(script.Parent.ChamberService)
 local CurrencyService = require(script.Parent.CurrencyService)
 local DataService = require(script.Parent.DataService)
+local FriendService = require(script.Parent.FriendService)
 local HuntService = require(script.Parent.HuntService)
 local MutationService = require(script.Parent.MutationService)
+local SecurityService = require(script.Parent.SecurityService)
+local StealService = require(script.Parent.StealService)
 local ZoneService = require(script.Parent.ZoneService)
 local NetServer = require(script.Parent.Parent.Net.NetServer)
 
@@ -41,7 +52,96 @@ local function getRoot(player: Player): BasePart?
 	return if root and root:IsA("BasePart") then root else nil
 end
 
+-- Outro jogador do servidor pelo começo do nome (ou do nome de exibição).
+local function findOther(player: Player, name: string?): Player?
+	if not name or name == "" then
+		return nil
+	end
+	local wanted = string.lower(name)
+	for _, other in Players:GetPlayers() do
+		if
+			other ~= player
+			and (
+				string.sub(string.lower(other.Name), 1, #wanted) == wanted
+				or string.sub(string.lower(other.DisplayName), 1, #wanted) == wanted
+			)
+		then
+			return other
+		end
+	end
+	return nil
+end
+
 local commands: { Command } = {
+	{
+		Alias = "/novato",
+		Run = function(player, args)
+			if args[1] ~= "fim" and args[1] ~= "inicio" then
+				return "uso: /novato <fim|inicio>"
+			end
+			DataService:SetPlaytime(player, if args[1] == "fim" then Economy.NoviceProtectionSeconds else 0)
+			return if args[1] == "fim"
+				then "proteção de novato encerrada"
+				else "proteção de novato recomeçada"
+		end,
+	},
+	{
+		Alias = "/nivel",
+		Run = function(player, args)
+			local level = tonumber(args[1])
+			local data = DataService:GetData(player)
+			local config = if level then BaseLevels.List[level] else nil
+			if not data or not config or not config.InMVP then
+				return "uso: /nivel <1-3>"
+			end
+			if AlienService:IsCarrying(player) then
+				return "entregue o alien antes"
+			end
+			for slot in data.Chambers do
+				if (tonumber(slot) or 0) > config.Chambers then
+					return "há aliens em câmaras que o nível menor não tem (venda antes)"
+				end
+			end
+			data.BaseLevel = config.Level
+			player:SetAttribute("BaseLevel", data.BaseLevel)
+			BaseService:Rebuild(player)
+			return `base nível {config.Level} ({config.Name})`
+		end,
+	},
+	{
+		Alias = "/amigo",
+		Run = function(player, args)
+			local other = findOther(player, args[1])
+			if not other then
+				return "uso: /amigo <jogador>"
+			end
+			local friends = not FriendService:AreFriends(player, other)
+			FriendService:SetFriends(player, other, friends)
+			return `{other.Name} agora {if friends then "é" else "não é"} seu amigo`
+		end,
+	},
+	{
+		Alias = "/roubo",
+		Run = function(player, args)
+			local other = findOther(player, args[1])
+			if not other then
+				return "uso: /roubo <jogador>"
+			end
+			return StealService:Explain(player, other)
+		end,
+	},
+	{
+		Alias = "/limpardefesa",
+		Run = function(player)
+			local data = DataService:GetData(player)
+			if not data then
+				return "perfil não carregado"
+			end
+			table.clear(data.RobbedBy)
+			SecurityService:Reset(player)
+			return "porta destrancada; recarga, escudo e limite por vítima zerados"
+		end,
+	},
 	{
 		Alias = "/gosma",
 		Run = function(player, args)

@@ -3,24 +3,34 @@
 -- recolhe a Gosma no Painel de Coleta. O servidor decide tudo; o cliente só vê o resultado.
 -- A animação dos aliens (parado → andar → dormir) é só do cliente e entra com a arte.
 
+local CollectionService = game:GetService("CollectionService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Economy = require(ReplicatedStorage.Shared.Config.Economy)
 local Mutations = require(ReplicatedStorage.Shared.Config.Mutations)
+local Security = require(ReplicatedStorage.Shared.Config.Security)
 local Species = require(ReplicatedStorage.Shared.Config.Species)
 local Production = require(ReplicatedStorage.Shared.Logic.Production)
 local Format = require(ReplicatedStorage.Shared.Util.Format)
+local Signal = require(ReplicatedStorage.Shared.Util.Signal)
 local Types = require(ReplicatedStorage.Shared.Types)
 local AlienModel = require(script.Parent.Parent.Aliens.AlienModel)
+local NetServer = require(script.Parent.Parent.Net.NetServer)
 local AlienService = require(script.Parent.AlienService)
 local BaseService = require(script.Parent.BaseService)
 local CurrencyService = require(script.Parent.CurrencyService)
 local DataService = require(script.Parent.DataService)
 
 local PANEL_REFRESH_SECONDS = 1
+local SEAL_REACH = 12
+local LIGHT_NORMAL = Color3.fromRGB(255, 255, 255)
+local LIGHT_SEALED = Color3.fromRGB(255, 196, 40)
 
-local ChamberService = {}
+local ChamberService = {
+	-- Um alien acabou de aparecer numa câmara: (dono, Model da câmara, peça do alien, id).
+	AlienShown = Signal.new() :: Signal.Signal<Player, Model, BasePart, string>,
+}
 
 local function gpsOf(record: Types.AlienRecord): number
 	local species = Species.ById[record.Species]
@@ -39,10 +49,12 @@ function ChamberService:GetPending(player: Player): number
 	for slot, alienId in data.Chambers do
 		local record = data.Aliens[alienId]
 		if record then
+			-- Um alien que estão levando parou de produzir quando saiu da câmara.
+			local clock = AlienService:ProductionClock(player, alienId, now)
 			total += Production.Accrued(
 				gpsOf(record),
-				data.ChamberCollectedAt[slot] or now,
-				now,
+				data.ChamberCollectedAt[slot] or clock,
+				clock,
 				Economy.ChamberAccumulationCapSeconds
 			)
 		end
@@ -59,7 +71,7 @@ function ChamberService:GetRate(player: Player): number
 	local total = 0
 	for _, alienId in data.Chambers do
 		local record = data.Aliens[alienId]
-		if record and not AlienService:IsBusy(player, alienId) then
+		if record and AlienService:IsAvailable(player, alienId) then
 			total += gpsOf(record)
 		end
 	end
@@ -74,9 +86,10 @@ function ChamberService:Collect(player: Player): number
 	end
 	local amount = ChamberService:GetPending(player)
 	local now = os.time()
-	for slot in data.Chambers do
+	for slot, alienId in data.Chambers do
 		-- Um horário no futuro é um alien em experimento: continua valendo.
-		data.ChamberCollectedAt[slot] = math.max(now, data.ChamberCollectedAt[slot] or now)
+		local clock = AlienService:ProductionClock(player, alienId, now)
+		data.ChamberCollectedAt[slot] = math.max(clock, data.ChamberCollectedAt[slot] or clock)
 	end
 	if amount > 0 then
 		CurrencyService:Add(player, amount)
@@ -95,13 +108,87 @@ function ChamberService:Rewind(player: Player, seconds: number)
 	end
 end
 
+-- Luz dourada e letreiro nas Câmaras Seladas.
+local function markSeal(chamber: Model, sealed: boolean)
+	local light = chamber:FindFirstChild("Light")
+	if not light or not light:IsA("BasePart") then
+		return
+	end
+	light.Color = if sealed then LIGHT_SEALED else LIGHT_NORMAL
+	local old = light:FindFirstChild("SealGui")
+	if old then
+		old:Destroy()
+	end
+	if not sealed then
+		return
+	end
+	local gui = Instance.new("BillboardGui")
+	gui.Name = "SealGui"
+	gui.Size = UDim2.fromOffset(120, 26)
+	gui.StudsOffsetWorldSpace = Vector3.new(0, 10, 0)
+	gui.MaxDistance = 60
+	local label = Instance.new("TextLabel")
+	label.Size = UDim2.fromScale(1, 1)
+	label.BackgroundTransparency = 1
+	label.Font = Enum.Font.FredokaOne
+	label.TextScaled = true
+	label.TextColor3 = LIGHT_SEALED
+	label.TextStrokeTransparency = 0
+	label.Text = "SELADO"
+	label.Parent = gui
+	gui.Parent = light
+end
+
+-- Selar/tirar o selo: no próprio alien, só o dono.
+local function addSealPrompt(part: BasePart, player: Player, alienId: string)
+	local seal = Instance.new("ProximityPrompt")
+	seal.Name = "SealPrompt"
+	seal.ActionText = if AlienService:IsSealed(player, alienId) then "Tirar selo" else "Selar"
+	seal.ObjectText = "Câmara Selada"
+	seal.KeyboardKeyCode = Enum.KeyCode.C
+	seal.GamepadKeyCode = Enum.KeyCode.ButtonY
+	seal.HoldDuration = Security.Seal.HoldSeconds
+	seal.MaxActivationDistance = Security.Seal.PromptDistance
+	seal.RequiresLineOfSight = false
+	-- Acima do "Vender", que fica no mesmo alien.
+	seal.UIOffset = Vector2.new(0, -78)
+	seal.Triggered:Connect(function(who: Player)
+		local character = who.Character
+		if
+			who ~= player
+			or not character
+			or (character:GetPivot().Position - part.Position).Magnitude > SEAL_REACH
+		then
+			return
+		end
+		local result = AlienService:ToggleSeal(player, alienId)
+		if result == "Sealed" then
+			NetServer.Send(player, "Toast", "Câmara selada: este alien não pode ser roubado.", "good")
+		elseif result == "Moved" then
+			NetServer.Send(player, "Toast", "O selo mudou para este alien.", "good")
+		elseif result == "Unsealed" then
+			NetServer.Send(player, "Toast", "Selo retirado.", "info")
+		elseif result == "Full" then
+			NetServer.Send(
+				player,
+				"Toast",
+				"Todas as Câmaras Seladas estão em uso. Tire um selo ou melhore no Laboratório.",
+				"bad"
+			)
+		end
+	end)
+	CollectionService:AddTag(seal, "OwnerPrompt")
+	seal.Parent = part
+end
+
 local function showAlien(chamber: Model, record: Types.AlienRecord, player: Player, alienId: string)
 	local old = chamber:FindFirstChild("Alien")
 	if old then
 		old:Destroy()
 	end
-	-- Em experimento, o alien está no tubo da Câmara de Mutação.
-	if AlienService:IsBusy(player, alienId) then
+	markSeal(chamber, AlienService:IsSealed(player, alienId))
+	-- Em experimento, o alien está no tubo da Câmara de Mutação; roubado, está nas costas de alguém.
+	if not AlienService:IsAvailable(player, alienId) then
 		return
 	end
 	local pedestal = chamber:FindFirstChild("Pedestal")
@@ -128,9 +215,12 @@ local function showAlien(chamber: Model, record: Types.AlienRecord, player: Play
 			AlienService:Sell(player, alienId)
 		end
 	end)
+	CollectionService:AddTag(sell, "OwnerPrompt")
 	sell.Parent = part
+	addSealPrompt(part, player, alienId)
 
 	part.Parent = chamber
+	ChamberService.AlienShown:Fire(player, chamber, part, alienId)
 end
 
 local function findChamber(base: Model, slot: number): Model?
@@ -157,6 +247,7 @@ local function refreshChamber(player: Player, slot: number, alienId: string?)
 		if old then
 			old:Destroy()
 		end
+		markSeal(chamber, false)
 	end
 end
 
@@ -188,12 +279,13 @@ local function buildPanelUi(player: Player, base: Model)
 	prompt.MaxActivationDistance = 10
 	prompt.RequiresLineOfSight = false
 	prompt.Triggered:Connect(function(who: Player)
-		-- Só o dono recolhe da própria base (o roubo é outra etapa).
+		-- Só o dono recolhe da própria base: ladrões levam aliens, nunca Gosma.
 		if who ~= player then
 			return
 		end
 		ChamberService:Collect(player)
 	end)
+	CollectionService:AddTag(prompt, "OwnerPrompt")
 	prompt.Parent = panel
 
 	local gui = Instance.new("BillboardGui")

@@ -108,6 +108,11 @@ function Steal.Check(attempt: Attempt, rules: Rules): (Block?, number?)
 	return nil, nil
 end
 
+-- `untilTime` é o atributo StunnedUntil do Player (pode não existir).
+function Steal.IsStunned(untilTime: unknown, now: number): boolean
+	return type(untilTime) == "number" and now < untilTime
+end
+
 function Steal.CarrySpeed(walkSpeed: number, slowFraction: number): number
 	return walkSpeed * (1 - slowFraction)
 end

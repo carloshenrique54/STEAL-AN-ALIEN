@@ -5,6 +5,8 @@
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
+local BaseLayout = require(ReplicatedStorage.Shared.Logic.BaseLayout)
+local BaseLevels = require(ReplicatedStorage.Shared.Config.BaseLevels)
 local Signal = require(ReplicatedStorage.Shared.Util.Signal)
 local BaseBuilder = require(script.Parent.Parent.Base.BaseBuilder)
 local DataService = require(script.Parent.DataService)
@@ -19,6 +21,37 @@ local BaseService = {
 
 function BaseService:GetBase(player: Player): Model?
 	return bases[player]
+end
+
+-- Geometria da sala da base do jogador (coordenadas locais, ver Logic/BaseLayout).
+function BaseService:GetRoom(player: Player): BaseLayout.Room?
+	local base = bases[player]
+	local level = base and base:GetAttribute("Level")
+	if type(level) ~= "number" then
+		return nil
+	end
+	return BaseLayout.Room(BaseLevels.List[level].Chambers)
+end
+
+-- Posição do mundo nas coordenadas da base do jogador.
+function BaseService:ToLocal(player: Player, position: Vector3): Vector3?
+	local base = bases[player]
+	return if base then base.WorldPivot:PointToObjectSpace(position) else nil
+end
+
+function BaseService:ToWorld(player: Player, point: Vector3): Vector3?
+	local base = bases[player]
+	return if base then base.WorldPivot:PointToWorldSpace(point) else nil
+end
+
+-- A posição está dentro da sala da base do jogador (com a folga dada em volta)?
+function BaseService:IsInside(player: Player, position: Vector3, margin: number): boolean
+	local room = BaseService:GetRoom(player)
+	local point = BaseService:ToLocal(player, position)
+	if not room or not point then
+		return false
+	end
+	return point.Y > -2 and point.Y < 30 and BaseLayout.Contains(room, point.X, point.Z, margin)
 end
 
 local function moveToBase(player: Player, character: Model)

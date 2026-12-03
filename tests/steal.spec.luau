@@ -75,6 +75,9 @@ local function checkRules()
 	Check.that(blockOf({ ThiefValue = 2001, VictimValue = 100 }) == "Predator", "acima de 20× não")
 	Check.that(blockOf({ ThiefValue = 0, VictimValue = 100_000 }) == nil, "o fraco rouba o forte")
 
+	Check.that(Steal.IsStunned(12, 10) and not Steal.IsStunned(12, 12), "atordoado até o fim do tempo")
+	Check.that(not Steal.IsStunned(nil, 0), "sem atributo, não está atordoado")
+
 	Check.near(Steal.CarrySpeed(16, Security.Steal.CarrySlowFraction), 10.4, "carregando: 35% mais lento")
 
 	local check = Security.CarryCheck
