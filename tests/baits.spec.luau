@@ -4,6 +4,8 @@ local Check = require("./lib/Check")
 local Baits = require("../src/shared/Config/Baits")
 local Detector = require("../src/shared/Logic/Detector")
 local DetectorConfig = require("../src/shared/Config/Detector")
+local Gadgets = require("../src/shared/Config/Gadgets")
+local Template = require("../src/server/Services/DataService/Template")
 local Hunt = require("../src/shared/Config/Hunt")
 local RarityRoll = require("../src/shared/Logic/RarityRoll")
 local Rarities = require("../src/shared/Config/Rarities")
@@ -131,4 +133,28 @@ return function()
 	near(Detector.Intensity(0, 30), 1, 1e-9, "intensidade máxima")
 	near(Detector.Intensity(15, 30), 0.5, 1e-9, "intensidade média")
 	near(Detector.Intensity(31, 30), 0, 1e-9, "intensidade zero fora do alcance")
+
+	-- Radar de Bolso: item de compra única da loja, e o perfil novo começa sem ele.
+	local radar = Gadgets.ById.Radar
+	Check.that(radar ~= nil and radar.Price > 0, "radar à venda na loja")
+	for _, gadget in Gadgets.List do
+		Check.that(Gadgets.ById[gadget.Id] == gadget, `{gadget.Id}: id único`)
+		Check.that(#gadget.Id <= 16, `{gadget.Id}: cabe no validador da remote`)
+	end
+	Check.that(next(Template.Create().Gadgets) == nil, "perfil novo sem aparelhos")
+
+	-- Radar: a frente de quem olha fica em cima, a direita fica à direita.
+	local ahead = Detector.RadarPoint(0, -15, 0, -1, 30) :: any
+	near(ahead.X, 0, 1e-9, "radar: à frente, no meio")
+	near(ahead.Y, 0.5, 1e-9, "radar: à frente, em cima")
+	local right = Detector.RadarPoint(15, 0, 0, -1, 30) :: any
+	near(right.X, 0.5, 1e-9, "radar: à direita")
+	near(right.Y, 0, 1e-9, "radar: à direita, na linha do jogador")
+	local turned = Detector.RadarPoint(15, 0, 3, 0, 30) :: any
+	near(turned.X, 0, 1e-9, "radar gira com a câmera: leste vira frente")
+	near(turned.Y, 0.5, 1e-9, "radar gira com a câmera: distância mantida")
+	Check.that(Detector.RadarPoint(31, 0, 0, -1, 30) == nil, "radar: fora do alcance não aparece")
+	Check.that(Detector.RadarPoint(10, 0, 0, 0, 30) ~= nil, "radar: câmera olhando para baixo")
+	near(Detector.SweepGlow(right, math.pi / 2), 1, 1e-9, "radar: brilha quando a varredura passa")
+	near(Detector.SweepGlow(right, math.pi * 1.5), 0.5, 1e-9, "radar: meia volta depois apaga pela metade")
 end

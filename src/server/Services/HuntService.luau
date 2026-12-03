@@ -2,6 +2,8 @@
 -- Esconderijos da caçada (GDD seção 9). Mantém até Hunt.MaxSpots esconderijos nas zonas
 -- ativas; de tempos em tempos um deles solta um alien (até Hunt.MaxOutside fora ao mesmo
 -- tempo), com raridade e espécie sorteadas AQUI no servidor, e depois ele volta a se esconder.
+-- Só parte das rochas esconde um alien (atributo Occupied, Hunt.OccupiedFraction); rocha vazia
+-- não solta alien, não aceita isca e não aparece no Detector.
 -- Hierarquia: Workspace.HidingSpots > Spot<N> (Model, atributos SpotId, Zone, State)
 --   Rock (Part)   e, quando State = "Out", o alien (Part "Alien", atributos Species, Rarity,
 --   Behavior, Home, Seed, EmergedAt e ClaimedAt).
@@ -30,6 +32,8 @@ export type Spot = {
 	Position: Vector3,
 	Model: Model,
 	State: "Hidden" | "Out",
+	-- Há um alien nesta rocha? Quem tem alien fora também conta.
+	Occupied: boolean,
 	Alien: Part?,
 	-- Movimento de fuga do alien que está fora (instantes em Workspace:GetServerTimeNow()).
 	Motion: Flee.Motion?,
@@ -121,6 +125,7 @@ local function createSpot(zone: Zones.Zone): Spot?
 	model:SetAttribute("SpotId", id)
 	model:SetAttribute("Zone", zone.Id)
 	model:SetAttribute("State", "Hidden")
+	model:SetAttribute("Occupied", false)
 
 	local rock = Instance.new("Part")
 	rock.Name = "Rock"
@@ -141,6 +146,7 @@ local function createSpot(zone: Zones.Zone): Spot?
 		Position = position,
 		Model = model,
 		State = "Hidden",
+		Occupied = false,
 		Alien = nil,
 		Motion = nil,
 		ClaimedBy = nil,
@@ -167,6 +173,29 @@ local function countInZone(zoneId: string): number
 	return count
 end
 
+-- Mantém a fração de rochas com alien em cada zona, escolhendo ao acaso entre as vazias.
+local function balanceOccupancy()
+	for _, zone in activeZones() do
+		local total, occupied = 0, 0
+		local empty: { Spot } = {}
+		for _, spot in spots do
+			if spot.Zone == zone.Id then
+				total += 1
+				if spot.Occupied then
+					occupied += 1
+				else
+					table.insert(empty, spot)
+				end
+			end
+		end
+		for _ = occupied + 1, SpotPlacement.OccupiedQuota(total, Hunt.OccupiedFraction) do
+			local spot = table.remove(empty, math.random(#empty)) :: Spot
+			spot.Occupied = true
+			spot.Model:SetAttribute("Occupied", true)
+		end
+	end
+end
+
 -- Cada zona mantém a sua cota (Zones.Spots), para as zonas cercadas não esvaziarem o deserto.
 local function fillSpots()
 	local zones = activeZones()
@@ -185,6 +214,7 @@ local function fillSpots()
 			end
 		end
 	end
+	balanceOccupancy()
 end
 
 -- Remove a isca do esconderijo (visual e dados) e devolve quem a jogou.
@@ -204,7 +234,7 @@ end
 -- multiplicadores da isca (se houver). Se veio de isca, fica reservado a quem a jogou.
 -- forcedSpeciesId é só para debug (/sair <Especie>).
 function HuntService:Emerge(spot: Spot, forcedSpeciesId: string?)
-	if spot.State ~= "Hidden" then
+	if spot.State ~= "Hidden" or not spot.Occupied then
 		return
 	end
 	local multipliers = spot.BaitMultipliers
@@ -279,8 +309,8 @@ function HuntService:CanBait(): boolean
 	return outsideCount + pending < Hunt.MaxOutside
 end
 
--- Joga uma isca no esconderijo: o alien sai em alguns segundos. Falha se o esconderijo já
--- tem isca, está ocupado ou o mapa já tem aliens demais soltos.
+-- Joga uma isca no esconderijo: o alien sai em alguns segundos. Falha se a rocha está vazia, já
+-- tem isca, o alien está fora ou o mapa já tem aliens demais soltos.
 function HuntService:Bait(
 	spot: Spot,
 	player: Player,
@@ -290,6 +320,7 @@ function HuntService:Bait(
 ): boolean
 	if
 		spot.State ~= "Hidden"
+		or not spot.Occupied
 		or spot.BaitedBy ~= nil
 		or spots[spot.Id] ~= spot
 		or not HuntService:CanBait()
@@ -374,6 +405,16 @@ function HuntService:GetSpots(): { [number]: Spot }
 	return spots
 end
 
+function HuntService:GetOccupiedCount(): number
+	local count = 0
+	for _, spot in spots do
+		if spot.Occupied then
+			count += 1
+		end
+	end
+	return count
+end
+
 function HuntService:GetOutsideCount(): number
 	return outsideCount
 end
@@ -423,7 +464,7 @@ local function emergeRandom()
 	local hidden: { Spot } = {}
 	for _, spot in spots do
 		-- Esconderijo com isca já tem hora para soltar o alien: não gasta a vaga dele.
-		if spot.State == "Hidden" and spot.BaitedBy == nil then
+		if spot.State == "Hidden" and spot.Occupied and spot.BaitedBy == nil then
 			table.insert(hidden, spot)
 		end
 	end

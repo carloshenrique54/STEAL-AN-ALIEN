@@ -5,6 +5,8 @@ return table.freeze({
 	-- Esconderijos ativos no mapa e aliens soltos ao mesmo tempo.
 	MaxSpots = 40,
 	MaxOutside = 15,
+	-- Fração das rochas de cada zona que esconde um alien; as outras estão vazias.
+	OccupiedFraction = 0.6,
 	-- Distância mínima entre dois esconderijos.
 	MinSpotSpacing = 30,
 	PlacementAttempts = 20,
