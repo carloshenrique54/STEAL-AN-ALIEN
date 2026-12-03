@@ -54,6 +54,12 @@ local definitions: { [string]: Definition } = {
 		Validators = {},
 		MaxPerSecond = 2,
 	},
+	-- Comprar a credencial de uma zona (id da zona).
+	CredentialBuy = {
+		Direction = "ToServer",
+		Validators = { Validators.String(16) },
+		MaxPerSecond = 2,
+	},
 	-- O disparo acertou (true) ou errou (false e entra em recarga).
 	HarpoonResult = { Direction = "ToClient" },
 	-- Puxão começou: (peça do alien, marcas de tranco de 0 a 1, segundos para encher).

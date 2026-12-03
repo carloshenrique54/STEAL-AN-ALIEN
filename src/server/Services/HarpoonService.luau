@@ -19,6 +19,7 @@ local Pull = require(ReplicatedStorage.Shared.Logic.Pull)
 local AlienService = require(script.Parent.AlienService)
 local DataService = require(script.Parent.DataService)
 local HuntService = require(script.Parent.HuntService)
+local ZoneService = require(script.Parent.ZoneService)
 local NetServer = require(script.Parent.Parent.Net.NetServer)
 
 local PROGRESS_INTERVAL = 0.1
@@ -49,7 +50,8 @@ local function getRoot(player: Player): BasePart?
 	return root
 end
 
--- Personagens e os próprios esconderijos não bloqueiam o disparo; paredes e bases bloqueiam.
+-- Personagens, os próprios esconderijos e as cercas de zona (quem não tem a credencial já é
+-- recusado pelo CanHunt) não bloqueiam o disparo; paredes e bases bloqueiam.
 local function buildRayParams(): RaycastParams
 	local ignore: { Instance } = {}
 	for _, other in Players:GetPlayers() do
@@ -60,6 +62,10 @@ local function buildRayParams(): RaycastParams
 	local spotsFolder = Workspace:FindFirstChild("HidingSpots")
 	if spotsFolder then
 		table.insert(ignore, spotsFolder)
+	end
+	local fences = Workspace:FindFirstChild("ZoneFences")
+	if fences then
+		table.insert(ignore, fences)
 	end
 	local params = RaycastParams.new()
 	params.FilterType = Enum.RaycastFilterType.Exclude
@@ -130,6 +136,8 @@ local function onFire(player: Player, ...: any)
 			and spot.ClaimedBy == nil
 			and alien
 			and not HuntService:IsReservedForOther(spot, player, now)
+			-- Alien de zona cercada só pode ser arpoado por quem tem a credencial.
+			and ZoneService:CanHunt(player, spot.Zone)
 		then
 			local position = alien.Position
 			local offset = position - origin

@@ -10,6 +10,7 @@ local Workspace = game:GetService("Workspace")
 
 local DetectorConfig = require(ReplicatedStorage.Shared.Config.Detector)
 local Detector = require(ReplicatedStorage.Shared.Logic.Detector)
+local Credentials = require(script.Parent.Parent.State.Credentials)
 
 local SHAKE_STUDS = 0.35
 local BEEP_ID = "rbxasset://sounds/electronicpingshort.wav"
@@ -62,7 +63,7 @@ function DetectorController:Start()
 		local nearest: BasePart? = nil
 		local nearestDistance = math.huge
 		for _, spot in spotsFolder:GetChildren() do
-			if spot:GetAttribute("State") == "Hidden" then
+			if spot:GetAttribute("State") == "Hidden" and Credentials.CanEnter(spot:GetAttribute("Zone")) then
 				local rock = spot:FindFirstChild("Rock")
 				if rock and rock:IsA("BasePart") then
 					local base = if rock == shaking then shakeOrigin else rock.Position

@@ -12,6 +12,7 @@ local Workspace = game:GetService("Workspace")
 local Harpoon = require(ReplicatedStorage.Shared.Config.Harpoon)
 local Cable = require(script.Parent.Parent.Effects.Cable)
 local NetClient = require(script.Parent.Parent.Net.NetClient)
+local Credentials = require(script.Parent.Parent.State.Credentials)
 
 local CYAN = Color3.fromRGB(0, 229, 255)
 local PANEL = Color3.fromRGB(20, 24, 36)
@@ -66,7 +67,12 @@ function HarpoonController:Start()
 		local list: { BasePart } = {}
 		for _, spot in spotsFolder:GetChildren() do
 			local alien = spot:FindFirstChild("Alien")
-			if spot:GetAttribute("State") == "Out" and alien and alien:IsA("BasePart") then
+			if
+				spot:GetAttribute("State") == "Out"
+				and Credentials.CanEnter(spot:GetAttribute("Zone"))
+				and alien
+				and alien:IsA("BasePart")
+			then
 				table.insert(list, alien)
 			end
 		end
