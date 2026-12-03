@@ -1,0 +1,144 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>STEAL AN ALIEN! — Atualizações do desenvolvimento</title>
+<style>
+  @page { size: A4; margin: 18mm 16mm; }
+  body { font-family: Arial, Helvetica, sans-serif; font-size: 10.5pt; line-height: 1.45; color: #111; margin: 0; }
+  h1 { font-size: 20pt; margin: 0 0 4pt; }
+  h2 { font-size: 13.5pt; margin: 18pt 0 6pt; border-bottom: 1.5pt solid #00a8c0; padding-bottom: 2pt; break-after: avoid; }
+  h3 { font-size: 11pt; margin: 10pt 0 4pt; break-after: avoid; }
+  p { margin: 0 0 6pt; }
+  ul { margin: 0 0 6pt; padding-left: 16pt; }
+  li { margin-bottom: 2pt; }
+  table { border-collapse: collapse; width: 100%; margin: 4pt 0 8pt; font-size: 9.5pt; }
+  th, td { border: 0.6pt solid #999; padding: 3.5pt 5pt; text-align: left; vertical-align: top; }
+  th { background: #e6f7fa; }
+  tr { break-inside: avoid; }
+  .note { background: #fff6d6; border-left: 3pt solid #e0a800; padding: 6pt 8pt; }
+</style>
+</head>
+<body>
+
+<h1>Atualizações do desenvolvimento</h1>
+<p>Anexo ao Game Design Document de 30/11/2026. Registro até 03/12/2026.</p>
+<p class="note"><b>Como ler:</b> este anexo descreve o que mudou ou foi decidido enquanto o jogo era
+feito. Onde ele divergir das páginas anteriores, vale o anexo.</p>
+
+<h2>1. Situação do MVP (seção 16)</h2>
+<table>
+  <tr><th>Etapa</th><th>Situação</th></tr>
+  <tr><td>1 a 3. Dados salvos, terrenos e base, câmaras e produção</td><td>Prontas</td></tr>
+  <tr><td>4. Caçada (esconderijos, Detector, iscas, Arpão, Mochila, fugas)</td><td>Pronta</td></tr>
+  <tr><td>4. Minigames de captura (seção 2 deste anexo)</td><td>Revisão testada no Studio (PC e simulador de celular); falta ajustar a dificuldade jogando</td></tr>
+  <tr><td>5. Economia, upgrades, níveis 2 e 3 da base, credenciais de zona, HUD</td><td>Pronta</td></tr>
+  <tr><td>6 a 10. Mutação, roubo e defesa, eventos, primeira experiência, teste fechado</td><td>Ainda não começadas</td></tr>
+</table>
+
+<h2>2. Captura: um minigame por tipo de alien (substitui o passo 4 da seção 9)</h2>
+<p>O puxão igual para todos (segurar e soltar nos trancos) deu lugar a seis minigames, um para cada
+comportamento de fuga. A raridade deixa o mesmo minigame mais longo ou mais rápido, e a força do
+Arpão faz a barra de captura andar mais. Nenhum aviso diz a hora de soltar: o sinal vem do próprio
+alien e do cabo.</p>
+<table>
+  <tr><th>Minigame</th><th>Aliens</th><th>Como se joga</th><th>Como se perde</th></tr>
+  <tr><td><b>Não acorde</b><br>(Dorminhoco)</td><td>Zorp, Glub</td>
+      <td>Segurar enche a captura e o barulho; soltar acalma. É preciso puxar em toques curtos.</td>
+      <td>Barulho cheio, ou 3 s sem puxar.</td></tr>
+  <tr><td><b>Cabo de guerra</b><br>(Corredor)</td><td>Ozzo, Mimi Tentáculo</td>
+      <td>O alien corre para um lado e o caçador puxa para o oposto.</td>
+      <td>3 s sem puxar para o lado certo.</td></tr>
+  <tr><td><b>Tempo certo</b><br>(Saltador)</td><td>Blib, Pipoco, Fritz Antena</td>
+      <td>Tocar no instante em que o alien bate no chão.</td>
+      <td>4 toques fora de hora, ou 5 pulos sem acertar.</td></tr>
+  <tr><td><b>Queda de braço</b><br>(Brutamontes)</td><td>Glorbo, Bonk, Gorbul</td>
+      <td>Tocar rápido para puxar e parar quando o cabo fica vermelho.</td>
+      <td>Tocar no tranco (o caçador é derrubado por 1 s), ou parar demais.</td></tr>
+  <tr><td><b>Cadê ele?</b><br>(Teleportador)</td><td>Xyron, Null</td>
+      <td>O alien pisca entre três pontos; escolher onde ele parou. Várias rodadas.</td>
+      <td>Duas vidas, gastas por erro ou falta de resposta.</td></tr>
+  <tr><td><b>Equilíbrio</b><br>(Flutuante)</td><td>Sputnik, Rei Quasar, Cerebrox, Abduktor</td>
+      <td>Segurar sobe o marcador e soltar desce; mantê-lo na faixa que sobe e desce.</td>
+      <td>5 s seguidos fora da faixa.</td></tr>
+</table>
+<p>Segurança: o aparelho envia só os comandos (puxar, soltar, lado, ponto escolhido). O servidor
+simula o minigame e decide o resultado, compensando parte do atraso da internet (até 0,25 s) nos
+minigames de tempo certo. Limite conhecido: um trapaceiro com script ainda conseguiria jogar sozinho
+os minigames cujo ritmo o aparelho precisa conhecer para desenhar.</p>
+
+<h3>Revisão de 03/12/2026 (depois da pesquisa em outros jogos)</h3>
+<ul>
+  <li>Quadro de captura com nome e raridade do alien, 1,2 s de preparo, barra que vai do vermelho ao verde, palavras de acerto e erro e cartaz do resultado.</li>
+  <li>Captura perfeita (sem nenhum erro) paga na hora 25% do valor de venda.</li>
+  <li>Do Rare para cima a captura ficou bem mais longa e exigente: de 5,5 s no Rare a 13 s no Secret (Uncommon: 2,5 s).</li>
+</ul>
+
+<h2>3. Disparo e iscas (seção 9)</h2>
+<ul>
+  <li>No computador dá para clicar no alien ou apertar F; no celular, o botão ARPÃO usa a mira assistida.</li>
+  <li>As iscas são compradas numa loja e ficam guardadas (até 99 de cada). A Comum continua grátis uma vez a cada 30 s.</li>
+  <li>Cada isca tem uma cor (Comum amarela, Radioativa verde, Cósmica roxa), usada no esconderijo, no seletor e na loja.</li>
+  <li>Secret só aparece com a Isca Cósmica (ou, no futuro, eventos).</li>
+  <li>Um alien arpoado para de fugir (o Flutuante sobe) e nenhum alien sai do anel da sua zona.</li>
+</ul>
+
+<h2>4. Zonas e credenciais (seção 9)</h2>
+<ul>
+  <li>As cercas de energia são paredes sólidas e contínuas, que se abrem para quem tem a credencial.</li>
+  <li>A Credencial Vermelha exige antes a Azul. As duas são compradas na tela do Laboratório.</li>
+  <li>Dos 40 esconderijos, 22 ficam no Deserto, 12 no Cânion e 6 na Cratera.</li>
+</ul>
+
+<h2>5. Economia e equipamentos (seções 8, 9 e 12)</h2>
+<ul>
+  <li>Vender paga 50% do valor base. O valor base é a Gosma por segundo vezes um tempo que dobra a cada raridade (de 15 s no Common a 960 s no Secret).</li>
+  <li>A venda é feita na própria câmara, segurando o botão por 1,5 s.</li>
+  <li>A base já sobe até o nível 3 (25 mil e 1,5 milhão de Gosma); os níveis 4 e 5 ficam para depois.</li>
+</ul>
+<table>
+  <tr><th>Equipamento</th><th>Níveis</th><th>Custo das melhorias (Gosma)</th></tr>
+  <tr><td>Arpão de Contenção</td><td>Força do puxão ×1 / ×1,25 / ×1,5</td><td>8 mil, depois 400 mil</td></tr>
+  <tr><td>Detector</td><td>Alcance 30 / 60 / 100 studs</td><td>5 mil, depois 150 mil</td></tr>
+  <tr><td>Mochila de Contenção</td><td>2 / 4 / 6 aliens</td><td>15 mil, depois 500 mil</td></tr>
+</table>
+
+<h3>Mochila com a base cheia</h3>
+<p>Se não há câmara livre ao descarregar, abre a janela "Base cheia!": cada alien da mochila pode ser
+vendido ou trocado pelo alien de câmara que menos produz (que é vendido). Vale só junto ao próprio
+Painel de Descarga. Subir o nível da base continua sendo o jeito de ganhar câmaras.</p>
+
+<h2>6. Interface (seção 13)</h2>
+<h3>Celular e tablet</h3>
+<ul>
+  <li>O meio da tela fica livre. Arpão, Isca e os botões dos minigames se agrupam em volta do botão de pulo.</li>
+  <li>Mochila, Laboratório e Loja ficam na coluna da esquerda; a Gosma, no canto superior direito.</li>
+  <li>Durante a captura, a barra vai para o topo da tela.</li>
+</ul>
+<h3>Computador</h3>
+<p>Não há botões na tela. O canto inferior esquerdo abre a lista de controles (tecla H) e o canto
+inferior direito mostra a isca escolhida.</p>
+<table>
+  <tr><th>Tecla</th><th>Ação</th></tr>
+  <tr><td>F ou clique no alien</td><td>Disparar o Arpão</td></tr>
+  <tr><td>E ou botão do mouse</td><td>Puxar (segurar ou tocar, conforme o minigame)</td></tr>
+  <tr><td>Q e E</td><td>Cabo de guerra: os dois lados</td></tr>
+  <tr><td>1, 2 e 3</td><td>Cadê ele?: escolher o ponto</td></tr>
+  <tr><td>G / T</td><td>Jogar isca / trocar de isca</td></tr>
+  <tr><td>B / L</td><td>Loja de iscas / Laboratório</td></tr>
+  <tr><td>E perto do painel</td><td>Coletar e descarregar</td></tr>
+  <tr><td>X (segurar)</td><td>Vender o alien da câmara</td></tr>
+  <tr><td>H</td><td>Abrir e fechar a lista de controles</td></tr>
+</table>
+<p>Ainda não existem: Catálogo, "Voltar para a base", Bastão Atordoante e os avisos de evento e de roubo.</p>
+
+<h2>7. Ideias anotadas, ainda não decididas</h2>
+<ul>
+  <li>Deixar a base com mais cara de base militar secreta subterrânea.</li>
+  <li>Antecipar a recompensa diária.</li>
+  <li>Mostrar as chances na Câmara de Mutação e nas iscas (cuidado com as regras do Roblox sobre itens aleatórios).</li>
+  <li>Trazer o Reinício Científico mais cedo.</li>
+</ul>
+
+</body>
+</html>

@@ -76,17 +76,25 @@ executados por `shared/Util/Loader`.
   no servidor via `Logic/RarityRoll` (teto de raridade por zona).
 - `server/Aliens/AlienModel` é o visual provisório do alien (câmara e caçada).
 - Debug: `/esconderijos`, `/ir`, `/sair [Especie]`. Respostas dos comandos vão ao chat do jogador.
-- Arpão (`HarpoonService`): cliente manda só `HarpoonFire(direção)` e `PullHold(bool)`.
+- Arpão (`HarpoonService`): cliente manda só `HarpoonFire(direção)` e `PullInput(0..3)`.
   Servidor: mira assistida (`Logic/Aim`), alcance, linha de visão, recarga, reserva do alien
-  (`HuntService:Claim`, atômico) e puxão (`Logic/Pull`, puro e testado). Trancos são
-  disparados pelo progresso e o cabo só arrebenta depois de `GraceSeconds` (latência).
-  Parâmetros em `Config/Harpoon`. Com a mochila cheia o disparo é recusado.
+  (`HuntService:Claim`, atômico) e o puxão. Com a mochila cheia o disparo é recusado.
+- Puxão = um minigame por comportamento de fuga (`Logic/Minigames`, puro e testado; valores em
+  `Config/Minigames`, dificuldade em `Config/Harpoon`; ver `docs/MINIGAMES.md`). Cliente:
+  `MinigameController` (barra, cabo, comandos) e `client/Minigames/Views` (desenho). Os
+  sinais vêm do mundo (alien, cabo vermelho): nada de aviso "solte agora".
 - Mochila: `data.Backpack` (ids de `data.Aliens`, fora das câmaras), capacidade por nível em
   `Config/Backpack`. `AlienService` (AddToBackpack, UnloadBackpack) guarda as regras;
   `BackpackService` cuida do tanque nas costas e do Painel de Descarga (`UnloadPanel`, laranja,
   só o dono). `Logic/Backpack` é puro e testado. Contagem replicada nos atributos
   `BackpackCount`/`BackpackCapacity` do Player. Debug: `/mochila`.
-- UI da caçada em Fusion 0.3 (`client/Controllers/HarpoonController`); cabo em `client/Effects/Cable`.
+- Base cheia: o que não cabe ao descarregar vira a janela `BackpackFullController`
+  (`BackpackLeftovers`); `BackpackSell` e `BackpackSwap` (troca pelo alien de câmara que menos
+  produz, que é vendido) só valem junto ao próprio `UnloadPanel` (`Backpack.ManageDistance`).
+  As bolinhas do tanque seguem a grade de `Backpack.Tank` (`Logic/Backpack.BallOffset`).
+- Captura sem erro é "perfeita" e paga `Harpoon.PerfectBonusFraction`; o minigame só vale depois
+  de `Minigames.PrepSeconds`. Referências de design em `docs/PESQUISA-MINIGAMES.md`.
+- Disparo e recarga em Fusion 0.3 (`client/Controllers/HarpoonController`); cabo em `client/Effects/Cable`.
 
 - Iscas (`BaitService`, `Config/Baits`): cliente manda só `BaitThrow(idDaIsca, direção)`. Servidor
   escolhe o esconderijo (mira assistida, `Hunt.BaitRange`), cobra (Comum grátis a cada 30 s via
@@ -109,7 +117,7 @@ executados por `shared/Util/Loader`.
   Quem precisar da posição de um alien solto no servidor usa isso, nunca `alien.Position`.
   O cliente anima com os mesmos atributos (`AlienMotionController`).
 - Arpoado, o alien para (o Flutuante sobe). O alien nunca sai do anel da zona dele.
-- Dorminhoco volta a se enterrar em 6 s; Brutamontes derruba quem não solta no tranco
+- Dorminhoco volta a se enterrar em 6 s; Brutamontes derruba quem continua puxando no tranco
   (`KnockedDown`).
 
 ## Zonas e credenciais (5c)
@@ -147,9 +155,9 @@ executados por `shared/Util/Loader`.
 - O servidor replica nos atributos do Player: `Gosma` (CurrencyService), `GosmaPerSecond` e
   `GosmaPending` (ChamberService, 1x/s). O HUD só lê atributos; nunca calcula economia.
 - Botões de ação e de menus só aparecem fora do teclado e mouse (`client/State/InputMode`,
-  por `UserInputService.PreferredInput`). No teclado há o quadro da isca, o aviso do puxão e a
+  por `UserInputService.PreferredInput`). No teclado há o quadro da isca, a dica do minigame e a
   lista de controles (`ControlsController`, tecla H). Atalho novo entra também nessa lista.
-- No toque o meio da tela fica livre: Arpão/Puxar e Isca se agrupam em volta do pulo do Roblox
+- No toque o meio da tela fica livre: Arpão, Isca e os botões do minigame se agrupam em volta do pulo do Roblox
   (`Logic/TouchLayout`, testado no Lune; `client/State/TouchSlots`), LABORATÓRIO e LOJA ficam
   na coluna da esquerda e a barra do puxão vai para o topo.
 

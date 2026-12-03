@@ -100,20 +100,50 @@ function AlienService:UnloadBackpack(player: Player): (number, number)
 	return placed, #data.Backpack
 end
 
+-- Base cheia: vende o alien da câmara e põe no lugar dele o da mochila. Devolve o valor pago,
+-- ou nil se os dois ids não são, respectivamente, da mochila e de uma câmara deste jogador.
+function AlienService:SwapWithChamber(
+	player: Player,
+	backpackAlienId: string,
+	chamberAlienId: string
+): number?
+	local data = DataService:GetData(player)
+	if not data or not table.find(data.Backpack, backpackAlienId) then
+		return nil
+	end
+	local slot = AlienService:GetChamberAlienIdOf(player, chamberAlienId)
+	if not slot then
+		return nil
+	end
+	local value = AlienService:Sell(player, chamberAlienId)
+	if value and AlienService:PlaceInChamber(player, backpackAlienId, slot) then
+		table.remove(data.Backpack, table.find(data.Backpack, backpackAlienId))
+		syncBackpack(player, data)
+		AlienService.BackpackChanged:Fire(player)
+	end
+	return value
+end
+
 -- Atualiza os atributos da mochila (ex.: depois de melhorar a capacidade).
 function AlienService:SyncBackpack(player: Player)
 	local data = DataService:GetData(player)
 	if data then
 		syncBackpack(player, data)
+		AlienService.BackpackChanged:Fire(player)
 	end
+end
+
+-- Gosma por segundo do alien numa câmara, com a mutação.
+function AlienService:GetGosmaPerSecond(record: Types.AlienRecord): number
+	local species = Species.ById[record.Species]
+	local mutation = if record.Mutation then Mutations.ById[record.Mutation] else nil
+	return Production.GosmaPerSecond(species.GosmaPerSecond, if mutation then mutation.Multiplier else nil)
 end
 
 -- Quanto o alien rende se vendido agora (Gosma).
 function AlienService:GetSellValue(record: Types.AlienRecord): number
 	local species = Species.ById[record.Species]
-	local mutation = if record.Mutation then Mutations.ById[record.Mutation] else nil
-	local gps =
-		Production.GosmaPerSecond(species.GosmaPerSecond, if mutation then mutation.Multiplier else nil)
+	local gps = AlienService:GetGosmaPerSecond(record)
 	local base = UpgradeLogic.BaseValue(gps, Rarities.ById[species.Rarity].ValueSeconds)
 	return UpgradeLogic.SellValue(base, Economy.SellFraction)
 end

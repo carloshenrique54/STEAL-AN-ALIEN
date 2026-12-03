@@ -1,22 +1,25 @@
 --!strict
 -- Mochila de Contenção: tanque nas costas do jogador (visual provisório) e Painel de Descarga
--- na base. Descarregar coloca cada alien da mochila numa câmara livre; o que não couber fica
--- na mochila ("Venda um alien ou compre uma câmara"). A mochila é salva no perfil, então um
+-- na base. Descarregar coloca cada alien da mochila numa câmara livre. Com as câmaras cheias, o
+-- que sobra aparece numa janela: vender o alien da mochila, ou trocá-lo pelo que menos produz
+-- (vendido no lugar). Só vale junto ao próprio painel. A mochila é salva no perfil, então um
 -- jogador que sai com aliens nela os encontra na próxima entrada.
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
+local BackpackConfig = require(ReplicatedStorage.Shared.Config.Backpack)
 local Rarities = require(ReplicatedStorage.Shared.Config.Rarities)
 local Species = require(ReplicatedStorage.Shared.Config.Species)
+local BackpackLogic = require(ReplicatedStorage.Shared.Logic.Backpack)
+local Format = require(ReplicatedStorage.Shared.Util.Format)
 local AlienService = require(script.Parent.AlienService)
 local BaseService = require(script.Parent.BaseService)
 local DataService = require(script.Parent.DataService)
 local NetServer = require(script.Parent.Parent.Net.NetServer)
 
 local VISUAL_NAME = "BackpackVisual"
-local TANK_SIZE = Vector3.new(1.8, 2.4, 1)
-local BALL_SIZE = 0.9
+local TANK = BackpackConfig.Tank
 
 local BackpackService = {}
 
@@ -66,31 +69,72 @@ local function refreshVisual(player: Player)
 	local model = Instance.new("Model")
 	model.Name = VISUAL_NAME
 
+	local back = torso.Size.Z / 2 + TANK.Depth / 2
 	local tank = Instance.new("Part")
 	tank.Name = "Tank"
-	tank.Size = TANK_SIZE
+	tank.Size = Vector3.new(TANK.Width, TANK.Height, TANK.Depth)
 	tank.Color = Color3.fromRGB(190, 240, 255)
 	tank.Material = Enum.Material.Glass
 	tank.Transparency = 0.5
 	tank.Parent = model
-	weldPart(tank, torso, CFrame.new(0, 0, torso.Size.Z / 2 + TANK_SIZE.Z / 2))
+	weldPart(tank, torso, CFrame.new(0, 0, back))
 
+	local capacity = AlienService:GetBackpackCapacity(player)
 	for index, alienId in data.Backpack do
 		local record = data.Aliens[alienId]
 		if record then
 			local ball = Instance.new("Part")
 			ball.Name = "Alien"
 			ball.Shape = Enum.PartType.Ball
-			ball.Size = Vector3.one * BALL_SIZE
+			ball.Size = Vector3.one * TANK.BallSize
 			ball.Material = Enum.Material.SmoothPlastic
 			ball.Color = Color3.fromHex(Rarities.ById[Species.ById[record.Species].Rarity].Color)
 			ball.Parent = model
-			local y = TANK_SIZE.Y / 2 - BALL_SIZE * (index - 0.5) - 0.1
-			weldPart(ball, torso, CFrame.new(0, y, torso.Size.Z / 2 + TANK_SIZE.Z / 2))
+			local x, y = BackpackLogic.BallOffset(index, capacity, TANK.Columns, TANK.BallStep)
+			weldPart(ball, torso, CFrame.new(x, y, back))
 		end
 	end
 
 	model.Parent = character
+end
+
+-- O que a janela de base cheia mostra sobre um alien.
+local function describe(player: Player, alienId: string): { [string]: any }?
+	local record = AlienService:GetAlien(player, alienId)
+	if not record then
+		return nil
+	end
+	return {
+		Id = alienId,
+		Species = record.Species,
+		Mutation = record.Mutation,
+		GosmaPerSecond = AlienService:GetGosmaPerSecond(record),
+		Value = AlienService:GetSellValue(record),
+	}
+end
+
+local function sendLeftovers(player: Player)
+	local data = DataService:GetData(player)
+	if not data then
+		return
+	end
+	local carried = {}
+	for _, alienId in data.Backpack do
+		table.insert(carried, describe(player, alienId))
+	end
+	local producers: { BackpackLogic.Producer } = {}
+	for slot = 1, AlienService:GetChamberCount(player) do
+		local alienId = data.Chambers[tostring(slot)]
+		local record = if alienId then data.Aliens[alienId] else nil
+		if alienId and record then
+			table.insert(
+				producers,
+				{ AlienId = alienId, GosmaPerSecond = AlienService:GetGosmaPerSecond(record) }
+			)
+		end
+	end
+	local weakest = BackpackLogic.Weakest(producers)
+	NetServer.Send(player, "BackpackLeftovers", carried, weakest and describe(player, weakest.AlienId))
 end
 
 local function unload(player: Player)
@@ -104,11 +148,58 @@ local function unload(player: Player)
 		NetServer.Send(
 			player,
 			"Notice",
-			`Descarregou {placed}. Câmaras cheias: venda um alien ou compre uma câmara ({remaining} na mochila).`
+			`Descarregou {placed}. Câmaras cheias: venda ou troque os {remaining} da mochila.`
 		)
+		sendLeftovers(player)
 	else
 		NetServer.Send(player, "Notice", `Descarregou {placed} alien(s) nas câmaras.`)
+		NetServer.Send(player, "BackpackLeftovers", {})
 	end
+end
+
+local function isAtOwnPanel(player: Player): boolean
+	local base = BaseService:GetBase(player)
+	local panel = base and base:FindFirstChild("UnloadPanel")
+	local character = player.Character
+	local root = character and character:FindFirstChild("HumanoidRootPart")
+	if not panel or not panel:IsA("BasePart") or not root or not root:IsA("BasePart") then
+		return false
+	end
+	return (root.Position - panel.Position).Magnitude <= BackpackConfig.ManageDistance
+end
+
+-- Confere o lugar do jogador antes de mexer na mochila; longe do painel, a janela fecha.
+local function canManage(player: Player): boolean
+	if isAtOwnPanel(player) then
+		return true
+	end
+	NetServer.Send(player, "Notice", "Volte ao Painel de Descarga (laranja) da sua base.")
+	NetServer.Send(player, "BackpackLeftovers", {})
+	return false
+end
+
+local function onSell(player: Player, ...: any)
+	local alienId = (...) :: string
+	if not canManage(player) or not table.find(AlienService:GetBackpack(player), alienId) then
+		return
+	end
+	local value = AlienService:Sell(player, alienId)
+	if value then
+		NetServer.Send(player, "Notice", `Vendido por {Format.Number(value)} Gosma.`)
+	end
+	sendLeftovers(player)
+end
+
+local function onSwap(player: Player, ...: any)
+	local backpackId, chamberId = ...
+	if not canManage(player) then
+		return
+	end
+	local value = AlienService:SwapWithChamber(player, backpackId :: string, chamberId :: string)
+	if value then
+		NetServer.Send(player, "Notice", `Trocado! O antigo rendeu {Format.Number(value)} Gosma.`)
+	end
+	sendLeftovers(player)
 end
 
 local function buildUnloadUi(player: Player, base: Model)
@@ -157,6 +248,9 @@ function BackpackService:Init()
 end
 
 function BackpackService:Start()
+	NetServer.On("BackpackSell", onSell)
+	NetServer.On("BackpackSwap", onSwap)
+
 	local function onPlayerAdded(player: Player)
 		player.CharacterAdded:Connect(function()
 			refreshVisual(player)

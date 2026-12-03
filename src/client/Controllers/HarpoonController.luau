@@ -1,7 +1,7 @@
 --!strict
--- Arpão e puxão no cliente: botões na tela (só no toque), barra de captura e cabo.
--- Só envia intenções (disparar, segurar/soltar); quem decide tudo é o servidor.
--- Teclado e mouse: F ou clique no alien dispara; E ou botão do mouse (segurar) puxa.
+-- Disparo do Arpão no cliente: botão na tela (só no toque), mira assistida e recarga. Só envia
+-- a intenção de disparar; quem decide é o servidor. O puxão fica no MinigameController.
+-- Teclado e mouse: F ou clique no alien dispara.
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -10,14 +10,13 @@ local UserInputService = game:GetService("UserInputService")
 local Workspace = game:GetService("Workspace")
 
 local Harpoon = require(ReplicatedStorage.Shared.Config.Harpoon)
-local Cable = require(script.Parent.Parent.Effects.Cable)
 local NetClient = require(script.Parent.Parent.Net.NetClient)
 local Credentials = require(script.Parent.Parent.State.Credentials)
 local InputMode = require(script.Parent.Parent.State.InputMode)
+local PullState = require(script.Parent.Parent.State.PullState)
 local TouchSlots = require(script.Parent.Parent.State.TouchSlots)
 
 local CYAN = Color3.fromRGB(0, 229, 255)
-local PANEL = Color3.fromRGB(20, 24, 36)
 
 local HarpoonController = {}
 
@@ -33,10 +32,11 @@ function HarpoonController:Start()
 	local Children, OnEvent, peek = Fusion.Children, Fusion.OnEvent, Fusion.peek
 
 	-- Estado reativo da interface.
-	local progress = scope:Value(0)
 	local pulling = scope:Value(false)
-	local jerking = scope:Value(false)
 	local onCooldown = scope:Value(false)
+	PullState.Observe(function(value)
+		pulling:set(value)
+	end)
 	local touchButtons = scope:Value(false)
 	InputMode.Observe(function(value)
 		touchButtons:set(value)
@@ -60,22 +60,6 @@ function HarpoonController:Start()
 
 	-- Estado local (não reativo).
 	local cooldownUntil = 0
-	local pullSeconds = 1
-	local baseProgress = 0
-	local baseTime = 0
-	local holding = false
-	local holdingInput: InputObject? = nil
-	local cable: Cable.Cable? = nil
-
-	local function setHolding(value: boolean)
-		if holding == value then
-			return
-		end
-		holding = value
-		baseProgress = peek(progress)
-		baseTime = os.clock()
-		NetClient.Send("PullHold", value)
-	end
 
 	local function startCooldown()
 		cooldownUntil = os.clock() + Harpoon.MissCooldownSeconds
@@ -168,61 +152,12 @@ function HarpoonController:Start()
 		end
 	end
 
-	local function beginHold(input: InputObject?)
-		if not peek(pulling) then
-			return
-		end
-		holdingInput = input
-		setHolding(true)
-	end
-
-	local function endHold()
-		holdingInput = nil
-		setHolding(false)
-	end
-
-	local function round(radius: number)
-		return scope:New("UICorner")({ CornerRadius = UDim.new(0, radius) })
-	end
-
-	-- Barra de captura com as marcas dos trancos. No toque vai para o topo, longe dos
-	-- polegares, e encolhe para caber entre a coluna da esquerda e o quadro da Gosma.
-	local bar = scope:New("Frame")({
-		Name = "PullBar",
-		AnchorPoint = scope:Computed(function(use)
-			return Vector2.new(0.5, if use(touchButtons) then 0 else 1)
-		end),
-		Position = scope:Computed(function(use)
-			return if use(touchButtons) then UDim2.new(0.5, 0, 0, 14) else UDim2.fromScale(0.5, 0.74)
-		end),
-		Size = scope:Computed(function(use)
-			return if use(touchButtons) then UDim2.new(1, -430, 0, 26) else UDim2.fromOffset(320, 26)
-		end),
-		BackgroundColor3 = PANEL,
-		BorderSizePixel = 0,
-		Visible = pulling,
-		[Children] = {
-			scope:New("UISizeConstraint")({ MinSize = Vector2.new(180, 26), MaxSize = Vector2.new(320, 26) }),
-			round(13),
-			scope:New("Frame")({
-				Name = "Fill",
-				Size = scope:Computed(function(use)
-					return UDim2.fromScale(use(progress), 1)
-				end),
-				BackgroundColor3 = CYAN,
-				BorderSizePixel = 0,
-				[Children] = { round(13) },
-			}),
-		},
-	})
-
 	scope:New("ScreenGui")({
 		Name = "HuntHud",
 		ResetOnSpawn = false,
 		ZIndexBehavior = Enum.ZIndexBehavior.Sibling,
 		Parent = Players.LocalPlayer:WaitForChild("PlayerGui"),
 		[Children] = {
-			bar,
 			scope:New("TextButton")({
 				Name = "HarpoonButton",
 				AnchorPoint = Vector2.new(1, 1),
@@ -244,29 +179,7 @@ function HarpoonController:Start()
 				[OnEvent("Activated")] = fire,
 				[Children] = { scope:New("UICorner")({ CornerRadius = UDim.new(0.5, 0) }) } :: any,
 			}),
-			scope:New("TextButton")({
-				Name = "PullButton",
-				AnchorPoint = Vector2.new(1, 1),
-				Position = slotPosition("Pull"),
-				Size = slotSize("Pull"),
-				BackgroundColor3 = CYAN,
-				Font = Enum.Font.FredokaOne,
-				TextSize = 24,
-				TextColor3 = Color3.new(1, 1, 1),
-				TextStrokeTransparency = 0.4,
-				Text = "PUXAR",
-				Visible = scope:Computed(function(use)
-					return use(touchButtons) and use(pulling)
-				end),
-				AutoButtonColor = false,
-				[OnEvent("InputBegan")] = function(input: InputObject)
-					if isPress(input) then
-						beginHold(input)
-					end
-				end,
-				[Children] = { scope:New("UICorner")({ CornerRadius = UDim.new(0.5, 0) }) } :: any,
-			}),
-			-- No teclado e mouse não há botões: um aviso curto diz o que fazer.
+			-- No teclado e mouse não há botões: um aviso curto explica a espera.
 			scope:New("TextLabel")({
 				Name = "KeyboardHint",
 				AnchorPoint = Vector2.new(0.5, 0),
@@ -277,33 +190,20 @@ function HarpoonController:Start()
 				TextSize = 18,
 				TextColor3 = Color3.new(1, 1, 1),
 				TextStrokeTransparency = 0.3,
-				Text = scope:Computed(function(use)
-					return if use(pulling) then "Segure E ou o botão do mouse" else "Arpão recarregando..."
-				end),
+				Text = "Arpão recarregando...",
 				Visible = scope:Computed(function(use)
-					return not use(touchButtons) and (use(pulling) or use(onCooldown))
+					return not use(touchButtons) and not use(pulling) and use(onCooldown)
 				end),
 			}),
 		},
 	})
 
-	-- Soltar o dedo/mouse em qualquer lugar da tela encerra o "Puxar".
-	UserInputService.InputEnded:Connect(function(input)
-		if (holdingInput ~= nil and rawequal(input, holdingInput)) or input.KeyCode == Enum.KeyCode.E then
-			endHold()
-		end
-	end)
 	UserInputService.InputBegan:Connect(function(input, processed)
 		if processed then
 			return
 		end
 		if input.KeyCode == Enum.KeyCode.F then
 			fire()
-		elseif input.KeyCode == Enum.KeyCode.E then
-			beginHold(nil)
-		elseif input.UserInputType == Enum.UserInputType.MouseButton1 and peek(pulling) then
-			-- No toque isto fica de fora: arrastar o dedo é para girar a câmera.
-			beginHold(input)
 		elseif isPress(input) then
 			fireAtPointer(Vector2.new(input.Position.X, input.Position.Y))
 		end
@@ -312,34 +212,6 @@ function HarpoonController:Start()
 	NetClient.On("HarpoonResult", function(hit: any)
 		if hit == false then
 			startCooldown()
-		end
-	end)
-
-	NetClient.On("PullStarted", function(alien: any, markers: any, seconds: any)
-		if typeof(alien) ~= "Instance" or not alien:IsA("BasePart") or type(markers) ~= "table" then
-			return
-		end
-		pullSeconds = math.max(0.1, tonumber(seconds) or 1)
-		baseProgress, baseTime, holding = 0, os.clock(), false
-		progress:set(0)
-		jerking:set(false)
-		pulling:set(true)
-
-		local character = Players.LocalPlayer.Character
-		local root = character and character:FindFirstChild("HumanoidRootPart")
-		if root and root:IsA("BasePart") then
-			cable = Cable.new(root, alien)
-		end
-	end)
-
-	NetClient.On("PullProgress", function(serverProgress: any, serverJerking: any)
-		if type(serverProgress) ~= "number" then
-			return
-		end
-		baseProgress, baseTime = serverProgress, os.clock()
-		jerking:set(serverJerking == true)
-		if cable then
-			cable:SetJerking(serverJerking == true)
 		end
 	end)
 
@@ -360,32 +232,13 @@ function HarpoonController:Start()
 	end)
 
 	NetClient.On("PullEnded", function(result: any)
-		pulling:set(false)
-		jerking:set(false)
-		holdingInput = nil
-		holding = false
-		if cable then
-			cable:Destroy()
-			cable = nil
-		end
 		if result ~= "Captured" then
 			startCooldown()
 		end
 	end)
 
 	RunService.RenderStepped:Connect(function()
-		local now = os.clock()
-		if peek(pulling) then
-			local predicted = baseProgress
-			if holding and not peek(jerking) then
-				predicted += (now - baseTime) / pullSeconds
-			end
-			progress:set(math.clamp(predicted, 0, 1))
-			if cable then
-				cable:Step(now)
-			end
-		end
-		if cooldownUntil > 0 and now >= cooldownUntil then
+		if cooldownUntil > 0 and os.clock() >= cooldownUntil then
 			cooldownUntil = 0
 			onCooldown:set(false)
 		end
