@@ -20,6 +20,11 @@ local function show(text: any)
 	end
 end
 
+-- Aviso que nasce no próprio aparelho (sem passar pelo servidor).
+function ChatFeedbackController.Show(text: string)
+	show(text)
+end
+
 function ChatFeedbackController:Start()
 	NetClient.On("DebugMessage", show)
 	NetClient.On("Notice", show)

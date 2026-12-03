@@ -12,7 +12,6 @@ local TweenService = game:GetService("TweenService")
 local UserInputService = game:GetService("UserInputService")
 local Workspace = game:GetService("Workspace")
 
-local DetectorConfig = require(ReplicatedStorage.Shared.Config.Detector)
 local Rarities = require(ReplicatedStorage.Shared.Config.Rarities)
 local Security = require(ReplicatedStorage.Shared.Config.Security)
 local Species = require(ReplicatedStorage.Shared.Config.Species)
@@ -459,7 +458,9 @@ function TheftController:Start()
 				.. `{friendRobber.DisplayName}!`
 			headline.TextColor3 = ORANGE
 		end
-		banner.Visible = (carrying or robber ~= nil or friendRobber ~= nil) and not PullState.IsActive()
+		local alert = carrying or robber ~= nil or friendRobber ~= nil
+		TheftState.SetAlert(alert)
+		banner.Visible = alert and not PullState.IsActive()
 
 		local camera = Workspace.CurrentCamera
 		local home = homePosition()
@@ -475,11 +476,8 @@ function TheftController:Start()
 			way.Text = `Sua base: {math.floor(distance)}`
 		end
 
-		-- Abaixo do radar quando ele está na tela; no toque, entre a coluna da esquerda e a Gosma.
-		local radar = (hud.Parent :: Instance):FindFirstChild("RadarHud")
-		local radarSize = if touch then DetectorConfig.RadarTouchSize else DetectorConfig.RadarSize
-		local top = if radar and radar:IsA("ScreenGui") and radar.Enabled then radarSize + 30 else 8
-		banner.Position = UDim2.new(0.5, 0, 0, top)
+		-- No toque a faixa fica entre a coluna da esquerda e a Gosma.
+		banner.Position = UDim2.new(0.5, 0, 0, 8)
 		banner.Size = UDim2.new(1, if touch then -430 else 0, 0, if pointing then 66 else 44)
 	end)
 end

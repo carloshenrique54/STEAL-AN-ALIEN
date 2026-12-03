@@ -9,6 +9,7 @@ local UserInputService = game:GetService("UserInputService")
 local Workspace = game:GetService("Workspace")
 
 local Baits = require(ReplicatedStorage.Shared.Config.Baits)
+local Gadgets = require(ReplicatedStorage.Shared.Config.Gadgets)
 local Format = require(ReplicatedStorage.Shared.Util.Format)
 local NetClient = require(script.Parent.Parent.Net.NetClient)
 local InputMode = require(script.Parent.Parent.State.InputMode)
@@ -94,6 +95,56 @@ function BaitController:Start()
 		shopOpen:set(not Fusion.peek(shopOpen))
 	end
 
+	-- Linha de um aparelho (compra única), abaixo das iscas.
+	local function gadgetRow(gadget: Gadgets.Gadget, order: number)
+		local owned = scope:Value(false)
+		local function sync()
+			owned:set(player:GetAttribute(`Gadget_{gadget.Id}`) == true)
+		end
+		player:GetAttributeChangedSignal(`Gadget_{gadget.Id}`):Connect(sync)
+		sync()
+		return scope:New("Frame")({
+			Name = gadget.Id,
+			Size = UDim2.new(1, 0, 0, 46),
+			BackgroundTransparency = 1,
+			LayoutOrder = order,
+			[Children] = {
+				scope:New("TextLabel")({
+					Size = UDim2.fromScale(0.6, 1),
+					BackgroundTransparency = 1,
+					Font = Enum.Font.FredokaOne,
+					TextSize = 15,
+					TextXAlignment = Enum.TextXAlignment.Left,
+					TextColor3 = Color3.new(1, 1, 1),
+					Text = `{gadget.DisplayName} ({Format.Number(gadget.Price)})\n{gadget.Description}`,
+				}),
+				scope:New("TextButton")({
+					Name = "Buy",
+					AnchorPoint = Vector2.new(1, 0.5),
+					Position = UDim2.fromScale(1, 0.5),
+					Size = UDim2.fromOffset(110, 32),
+					BackgroundColor3 = scope:Computed(function(use)
+						return if use(owned)
+							then Color3.fromRGB(120, 126, 140)
+							else Color3.fromRGB(190, 255, 120)
+					end),
+					Font = Enum.Font.FredokaOne,
+					TextSize = 15,
+					TextColor3 = Color3.fromRGB(20, 24, 36),
+					Text = scope:Computed(function(use)
+						return if use(owned) then "COMPRADO" else "COMPRAR"
+					end),
+					[OnEvent("Activated")] = function()
+						if not Fusion.peek(owned) then
+							NetClient.Send("GadgetBuy", gadget.Id)
+						end
+					end,
+					[Children] = { scope:New("UICorner")({ CornerRadius = UDim.new(0, 8) }) } :: any,
+				}),
+			} :: any,
+		})
+	end
+
 	local function label(use: any): string
 		local bait = Baits.List[use(selected)]
 		local count = use(stock)[bait.Id] or 0
@@ -170,6 +221,10 @@ function BaitController:Start()
 	for _, bait in Baits.List do
 		table.insert(rows, shopRow(bait))
 	end
+	for index, gadget in Gadgets.List do
+		table.insert(rows, gadgetRow(gadget, #Baits.List + index))
+	end
+	local shopHeight = 44 + (#Baits.List + #Gadgets.List) * 50
 
 	scope:New("ScreenGui")({
 		Name = "BaitHud",
@@ -252,11 +307,22 @@ function BaitController:Start()
 				[OnEvent("Activated")] = toggleShop,
 				[Children] = { scope:New("UICorner")({ CornerRadius = UDim.new(0, 10) }) } :: any,
 			}),
+		},
+	})
+
+	scope:New("ScreenGui")({
+		Name = "ShopHud",
+		ResetOnSpawn = false,
+		ZIndexBehavior = Enum.ZIndexBehavior.Sibling,
+		-- Mesma camada das outras janelas, por cima do HUD.
+		DisplayOrder = 5,
+		Parent = player:WaitForChild("PlayerGui"),
+		[Children] = {
 			scope:New("Frame")({
 				Name = "ShopPanel",
 				AnchorPoint = Vector2.new(0.5, 0.5),
-				Position = UDim2.fromScale(0.5, 0.36),
-				Size = UDim2.fromOffset(340, 210),
+				Position = UDim2.fromScale(0.5, 0.45),
+				Size = UDim2.fromOffset(340, shopHeight),
 				Active = true,
 				BackgroundColor3 = Color3.fromRGB(20, 24, 36),
 				BackgroundTransparency = 0.1,
@@ -271,7 +337,7 @@ function BaitController:Start()
 						TextSize = 20,
 						TextXAlignment = Enum.TextXAlignment.Left,
 						TextColor3 = Color3.fromRGB(0, 229, 255),
-						Text = "Loja de iscas",
+						Text = "Loja",
 					}),
 					scope:New("TextButton")({
 						Name = "Close",

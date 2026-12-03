@@ -1,46 +1,67 @@
 --!strict
--- Desenho do radar do Detector: círculo no alto da tela, varredura girando e um ponto por sinal.
--- Só desenha; quem acha os sinais é o DetectorController.
+-- Desenho do Radar de Bolso: um celular no canto da tela, com varredura girando e um ponto por
+-- sinal. No computador fica embaixo à direita, acima do quadro da isca; no toque, no alto, ao
+-- lado da Gosma. Só desenha; quem acha os sinais é o DetectorController.
+
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local TweenService = game:GetService("TweenService")
+
+local DetectorConfig = require(ReplicatedStorage.Shared.Config.Detector)
 
 local CYAN = Color3.fromRGB(0, 229, 255)
-local PANEL = Color3.fromRGB(10, 28, 34)
+local BODY = Color3.fromRGB(46, 54, 78)
+local SCREEN = Color3.fromRGB(8, 22, 28)
+local PANEL = Color3.fromRGB(10, 40, 48)
 local SIGNAL = Color3.fromRGB(150, 255, 90)
 -- Raio útil, em fração do lado: os sinais não encostam na borda.
 local REACH = 0.45
 -- Rastro da varredura: atraso (radianos) e transparência de cada linha.
 local TRAIL = { { 0, 0 }, { 0.18, 0.55 }, { 0.36, 0.8 } }
+-- Moldura do celular, em pixels.
+local SIDE = 6
+local HEADER = 16
+local FOOTER = 16
+local MARGIN = 5
+local SLIDE = TweenInfo.new(0.25, Enum.EasingStyle.Back, Enum.EasingDirection.Out)
 
 export type Blip = { X: number, Y: number, Glow: number, Nearest: boolean }
 
 export type Radar = {
 	SetVisible: (visible: boolean) -> (),
-	SetSize: (pixels: number) -> (),
+	SetTouch: (touch: boolean) -> (),
 	Draw: (blips: { Blip }, sweepAngle: number, caption: string) -> (),
 }
 
-local function circle(parent: Instance, scale: number): Frame
-	local frame = Instance.new("Frame")
-	frame.AnchorPoint = Vector2.new(0.5, 0.5)
-	frame.Position = UDim2.fromScale(0.5, 0.5)
-	frame.Size = UDim2.fromScale(scale, scale)
-	frame.BackgroundColor3 = PANEL
-	frame.BackgroundTransparency = 1
-	frame.BorderSizePixel = 0
+local function round(parent: Instance, radius: UDim)
 	local corner = Instance.new("UICorner")
-	corner.CornerRadius = UDim.new(1, 0)
-	corner.Parent = frame
+	corner.CornerRadius = radius
+	corner.Parent = parent
+end
+
+local function box(parent: Instance, color: Color3, radius: UDim): Frame
+	local frame = Instance.new("Frame")
+	frame.BackgroundColor3 = color
+	frame.BorderSizePixel = 0
+	round(frame, radius)
 	frame.Parent = parent
 	return frame
 end
 
-local function ring(parent: Instance, scale: number, thickness: number, transparency: number): Frame
-	local frame = circle(parent, scale)
+local function circle(parent: Instance, scale: number): Frame
+	local frame = box(parent, PANEL, UDim.new(1, 0))
+	frame.AnchorPoint = Vector2.new(0.5, 0.5)
+	frame.Position = UDim2.fromScale(0.5, 0.5)
+	frame.Size = UDim2.fromScale(scale, scale)
+	frame.BackgroundTransparency = 1
+	return frame
+end
+
+local function outline(parent: Instance, thickness: number, transparency: number)
 	local stroke = Instance.new("UIStroke")
 	stroke.Color = CYAN
 	stroke.Thickness = thickness
 	stroke.Transparency = transparency
-	stroke.Parent = frame
-	return frame
+	stroke.Parent = parent
 end
 
 local Radar = {}
@@ -54,27 +75,38 @@ function Radar.new(playerGui: Instance): Radar
 	gui.Enabled = false
 	gui.Parent = playerGui
 
-	local root = Instance.new("Frame")
-	root.Name = "Radar"
-	root.AnchorPoint = Vector2.new(0.5, 0)
-	root.Position = UDim2.new(0.5, 0, 0, 8)
-	root.BackgroundTransparency = 1
-	root.Parent = gui
+	local phone = box(gui, BODY, UDim.new(0, 18))
+	phone.Name = "Phone"
+	outline(phone, 3, 0)
 
-	local face = ring(root, 1, 2, 0)
-	face.BackgroundTransparency = 0.25
-	ring(face, 0.62, 1, 0.7)
-	ring(face, 0.28, 1, 0.7)
+	local speaker = box(phone, SCREEN, UDim.new(1, 0))
+	speaker.AnchorPoint = Vector2.new(0.5, 0.5)
+	speaker.Position = UDim2.new(0.5, 0, 0, HEADER / 2)
+	speaker.Size = UDim2.fromOffset(34, 5)
+
+	local home = box(phone, CYAN, UDim.new(1, 0))
+	home.AnchorPoint = Vector2.new(0.5, 0.5)
+	home.Position = UDim2.new(0.5, 0, 1, -FOOTER / 2)
+	home.Size = UDim2.fromOffset(9, 9)
+
+	local screen = box(phone, SCREEN, UDim.new(0, 10))
+	screen.Name = "Screen"
+	screen.Position = UDim2.fromOffset(SIDE, HEADER)
+	screen.Size = UDim2.new(1, -SIDE * 2, 1, -HEADER - FOOTER)
+
+	local face = circle(screen, 1)
+	face.AnchorPoint = Vector2.new(0.5, 0)
+	face.BackgroundTransparency = 0
+	outline(face, 2, 0)
+	outline(circle(face, 0.62), 1, 0.7)
+	outline(circle(face, 0.28), 1, 0.7)
 
 	local sweep: { Frame } = {}
 	for _, step in TRAIL do
-		local line = Instance.new("Frame")
+		local line = box(face, CYAN, UDim.new(0, 0))
 		line.AnchorPoint = Vector2.new(0.5, 0.5)
 		line.Size = UDim2.new(0, 2, REACH, 0)
-		line.BackgroundColor3 = CYAN
 		line.BackgroundTransparency = step[2]
-		line.BorderSizePixel = 0
-		line.Parent = face
 		table.insert(sweep, line)
 	end
 
@@ -84,15 +116,12 @@ function Radar.new(playerGui: Instance): Radar
 
 	local caption = Instance.new("TextLabel")
 	caption.Name = "Caption"
-	caption.AnchorPoint = Vector2.new(0.5, 0)
-	caption.Position = UDim2.new(0.5, 0, 1, 2)
-	caption.Size = UDim2.new(2, 0, 0, 16)
+	caption.AnchorPoint = Vector2.new(0.5, 1)
+	caption.Position = UDim2.new(0.5, 0, 1, -2)
 	caption.BackgroundTransparency = 1
 	caption.Font = Enum.Font.FredokaOne
-	caption.TextSize = 13
 	caption.TextColor3 = Color3.new(1, 1, 1)
-	caption.TextStrokeTransparency = 0.3
-	caption.Parent = root
+	caption.Parent = screen
 
 	local dots: { Frame } = {}
 
@@ -104,13 +133,37 @@ function Radar.new(playerGui: Instance): Radar
 		return dot
 	end
 
+	local rest = UDim2.new()
+	-- De onde o celular entra deslizando quando é tirado do bolso.
+	local away = UDim2.new()
+
+	local function setTouch(touch: boolean)
+		local size = if touch then DetectorConfig.RadarTouchSize else DetectorConfig.RadarSize
+		local captionHeight = if touch then 16 else 32
+		local width = size + (MARGIN + SIDE) * 2
+		local height = HEADER + MARGIN + size + captionHeight + 4 + FOOTER
+		phone.Size = UDim2.fromOffset(width, height)
+		phone.AnchorPoint = Vector2.new(1, if touch then 0 else 1)
+		-- No toque, à esquerda do painel da Gosma (190 + margem); no PC, acima do quadro da isca.
+		rest = if touch then UDim2.new(1, -216, 0, 8) else UDim2.new(1, -16, 1, -84)
+		away = rest + UDim2.fromOffset(0, if touch then -40 else 40)
+		phone.Position = rest
+		face.Position = UDim2.new(0.5, 0, 0, MARGIN)
+		face.Size = UDim2.fromOffset(size, size)
+		caption.Size = UDim2.new(1, 0, 0, captionHeight)
+		caption.TextSize = if touch then 11 else 12
+	end
+	setTouch(false)
+
 	return {
 		SetVisible = function(visible: boolean)
+			if visible and not gui.Enabled then
+				phone.Position = away
+				TweenService:Create(phone, SLIDE, { Position = rest }):Play()
+			end
 			gui.Enabled = visible
 		end,
-		SetSize = function(pixels: number)
-			root.Size = UDim2.fromOffset(pixels, pixels)
-		end,
+		SetTouch = setTouch,
 		Draw = function(blips: { Blip }, sweepAngle: number, text: string)
 			caption.Text = text
 			for index, line in sweep do

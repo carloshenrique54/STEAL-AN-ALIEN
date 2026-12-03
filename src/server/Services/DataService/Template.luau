@@ -13,6 +13,7 @@ function Template.Create()
 		ChamberCollectedAt = {},
 		Backpack = {},
 		BaitStock = {},
+		Gadgets = {},
 		Sealed = {},
 		BaseLevel = 1,
 		Upgrades = {

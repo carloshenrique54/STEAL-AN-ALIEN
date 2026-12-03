@@ -43,6 +43,12 @@ local definitions: { [string]: Definition } = {
 		Validators = { Validators.String(24), Validators.Integer(1, 99) },
 		MaxPerSecond = 5,
 	},
+	-- Comprar um aparelho na loja (id do aparelho, ex.: "Radar"). Compra única.
+	GadgetBuy = {
+		Direction = "ToServer",
+		Validators = { Validators.String(16) },
+		MaxPerSecond = 2,
+	},
 	-- Melhorar um equipamento no Laboratório ("Harpoon", "Detector" ou "Backpack").
 	UpgradeBuy = {
 		Direction = "ToServer",

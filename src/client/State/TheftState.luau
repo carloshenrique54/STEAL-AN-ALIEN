@@ -13,8 +13,19 @@ local Signal = require(ReplicatedStorage.Shared.Util.Signal)
 local player = Players.LocalPlayer
 local changed = Signal.new() :: Signal.Signal<>
 local batonMode = false
+local alert = false
 
 local TheftState = {}
+
+-- Há uma faixa de roubo no alto da tela (carregando, sendo roubado ou um amigo sendo roubado).
+-- No toque, o radar sai da frente enquanto isso.
+function TheftState.IsAlert(): boolean
+	return alert
+end
+
+function TheftState.SetAlert(value: boolean)
+	alert = value
+end
 
 function TheftState.IsCarrying(): boolean
 	return player:GetAttribute("CarryingFrom") ~= nil
