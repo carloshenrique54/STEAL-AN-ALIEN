@@ -275,6 +275,15 @@ return function()
 				and center + current.Setup.HalfWidth <= 1 + 1e-9
 		end
 		Check.that(inside, `Flutuante {rarity.Id}: faixa dentro do medidor`)
+
+		local fastest = 0
+		for step = 1, 2000 do
+			local from = Minigames.BandCenter(current.Setup, 100 + (step - 1) * 0.01)
+			local to = Minigames.BandCenter(current.Setup, 100 + step * 0.01)
+			fastest = math.max(fastest, math.abs(to - from) / 0.01)
+		end
+		local slowest = math.min(Config.Flutuante.RiseSpeed, Config.Flutuante.FallSpeed)
+		Check.that(fastest < slowest, `Flutuante {rarity.Id}: o marcador alcança a faixa`)
 	end
 
 	-- Estado final não muda.

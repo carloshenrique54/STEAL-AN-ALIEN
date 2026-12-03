@@ -329,18 +329,20 @@ local function flutuante(context: Context): View
 	AlienPose.Set(context.Alien, function(base)
 		return base + Vector3.new(0, (marker - 0.5) * setup.AlienLift, 0), 0
 	end)
+	-- Correção pendente em relação ao servidor, aplicada aos poucos para o marcador não pular.
+	local correction = 0
 	return {
 		OnState = function(state)
 			-- O cliente prevê o marcador; só corrige quando se afasta do servidor.
 			local off = state.Marker - marker
-			if math.abs(off) > 0.08 then
-				marker += off * 0.4
-			end
+			correction = if math.abs(off) > 0.08 then off * 0.4 else 0
 		end,
 		Step = function(now, dt)
+			local part = correction * math.min(1, dt * 8)
+			correction -= part
 			if now >= setup.StartedAt then
 				local speed = if context.Held(1) then setup.RiseSpeed else -setup.FallSpeed
-				marker = math.clamp(marker + speed * dt, 0, 1)
+				marker = math.clamp(marker + speed * dt + part, 0, 1)
 			end
 			local center = Minigames.BandCenter(setup, now)
 			band.Position = UDim2.fromScale(center, 0)

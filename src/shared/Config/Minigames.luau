@@ -86,19 +86,20 @@ return table.freeze({
 
 	-- Equilíbrio: manter o marcador dentro de uma faixa que sobe e desce.
 	Flutuante = table.freeze({
-		RiseSpeed = 0.75,
-		FallSpeed = 0.65,
-		BandHalfWidth = 0.17,
-		BandNarrowerPerJerk = 0.012,
-		MinBandHalfWidth = 0.1,
-		BandAmplitude = 0.28,
-		BandPeriodSeconds = 4.5,
-		BandFasterPerJerk = 0.2,
-		MinBandPeriodSeconds = 2.8,
-		-- Balanço extra, mais curto, que torna a faixa imprevisível nos raros.
-		WobblePerJerk = 0.014,
-		MaxWobble = 0.09,
-		WobblePeriodSeconds = 2.1,
+		-- Movimento suave (pedido do playtest): a faixa anda sempre mais devagar que o marcador.
+		RiseSpeed = 0.6,
+		FallSpeed = 0.55,
+		BandHalfWidth = 0.19,
+		BandNarrowerPerJerk = 0.009,
+		MinBandHalfWidth = 0.125,
+		BandAmplitude = 0.25,
+		BandPeriodSeconds = 5.5,
+		BandFasterPerJerk = 0.15,
+		MinBandPeriodSeconds = 4.3,
+		-- Balanço extra, mais curto, que torna a faixa menos previsível nos raros.
+		WobblePerJerk = 0.007,
+		MaxWobble = 0.045,
+		WobblePeriodSeconds = 2.8,
 		-- Captura perfeita: menos que isto fora da faixa, somando tudo.
 		PerfectOutsideSeconds = 0.6,
 		-- Folga somada à faixa no servidor (latência).
