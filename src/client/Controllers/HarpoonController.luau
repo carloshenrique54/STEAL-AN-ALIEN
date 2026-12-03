@@ -1,7 +1,7 @@
 --!strict
--- Arpão e puxão no cliente: botões na tela (toque e mouse), barra de captura e cabo.
+-- Arpão e puxão no cliente: botões na tela (só no toque), barra de captura e cabo.
 -- Só envia intenções (disparar, segurar/soltar); quem decide tudo é o servidor.
--- Teclado: F dispara, E (segurar) puxa.
+-- Teclado e mouse: F ou clique no alien dispara; E ou botão do mouse (segurar) puxa.
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -13,6 +13,7 @@ local Harpoon = require(ReplicatedStorage.Shared.Config.Harpoon)
 local Cable = require(script.Parent.Parent.Effects.Cable)
 local NetClient = require(script.Parent.Parent.Net.NetClient)
 local Credentials = require(script.Parent.Parent.State.Credentials)
+local InputMode = require(script.Parent.Parent.State.InputMode)
 
 local CYAN = Color3.fromRGB(0, 229, 255)
 local PANEL = Color3.fromRGB(20, 24, 36)
@@ -35,6 +36,10 @@ function HarpoonController:Start()
 	local pulling = scope:Value(false)
 	local jerking = scope:Value(false)
 	local onCooldown = scope:Value(false)
+	local touchButtons = scope:Value(false)
+	InputMode.Observe(function(value)
+		touchButtons:set(value)
+	end)
 
 	-- Estado local (não reativo).
 	local cooldownUntil = 0
@@ -209,7 +214,7 @@ function HarpoonController:Start()
 					return if use(onCooldown) then "..." else "ARPÃO"
 				end),
 				Visible = scope:Computed(function(use)
-					return not use(pulling)
+					return use(touchButtons) and not use(pulling)
 				end),
 				[OnEvent("Activated")] = fire,
 				[Children] = { round(48) } :: any,
@@ -225,7 +230,9 @@ function HarpoonController:Start()
 				TextColor3 = Color3.new(1, 1, 1),
 				TextStrokeTransparency = 0.4,
 				Text = "PUXAR",
-				Visible = pulling,
+				Visible = scope:Computed(function(use)
+					return use(touchButtons) and use(pulling)
+				end),
 				AutoButtonColor = false,
 				[OnEvent("InputBegan")] = function(input: InputObject)
 					if isPress(input) then
@@ -233,6 +240,24 @@ function HarpoonController:Start()
 					end
 				end,
 				[Children] = { round(60) } :: any,
+			}),
+			-- No teclado e mouse não há botões: um aviso curto diz o que fazer.
+			scope:New("TextLabel")({
+				Name = "KeyboardHint",
+				AnchorPoint = Vector2.new(0.5, 0),
+				Position = UDim2.new(0.5, 0, 0.74, 8),
+				Size = UDim2.fromOffset(360, 28),
+				BackgroundTransparency = 1,
+				Font = Enum.Font.FredokaOne,
+				TextSize = 18,
+				TextColor3 = Color3.new(1, 1, 1),
+				TextStrokeTransparency = 0.3,
+				Text = scope:Computed(function(use)
+					return if use(pulling) then "Segure E ou o botão do mouse" else "Arpão recarregando..."
+				end),
+				Visible = scope:Computed(function(use)
+					return not use(touchButtons) and (use(pulling) or use(onCooldown))
+				end),
 			}),
 		},
 	})
@@ -251,6 +276,9 @@ function HarpoonController:Start()
 			fire()
 		elseif input.KeyCode == Enum.KeyCode.E then
 			beginHold(nil)
+		elseif input.UserInputType == Enum.UserInputType.MouseButton1 and peek(pulling) then
+			-- No toque isto fica de fora: arrastar o dedo é para girar a câmera.
+			beginHold(input)
 		elseif isPress(input) then
 			fireAtPointer(Vector2.new(input.Position.X, input.Position.Y))
 		end

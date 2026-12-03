@@ -145,6 +145,9 @@ executados por `shared/Util/Loader`.
   Gosma/s e "Pronta"), Mochila à esquerda, botões de caça nos cantos inferiores direitos.
 - O servidor replica nos atributos do Player: `Gosma` (CurrencyService), `GosmaPerSecond` e
   `GosmaPending` (ChamberService, 1x/s). O HUD só lê atributos; nunca calcula economia.
+- Botões de ação e de menus só aparecem fora do teclado e mouse (`client/State/InputMode`,
+  por `UserInputService.PreferredInput`). No teclado há o quadro da isca, o aviso do puxão e a
+  lista de controles (`ControlsController`, tecla H). Atalho novo entra também nessa lista.
 
 ## Dados salvos
 - ProfileStore oficial copiado em `src/server/Vendor/` (não editar; fora do lint).

@@ -17,6 +17,7 @@ local BaseProgress = require(ReplicatedStorage.Shared.Logic.BaseProgress)
 local UpgradeLogic = require(ReplicatedStorage.Shared.Logic.Upgrades)
 local Format = require(ReplicatedStorage.Shared.Util.Format)
 local NetClient = require(script.Parent.Parent.Net.NetClient)
+local InputMode = require(script.Parent.Parent.State.InputMode)
 
 local CYAN = Color3.fromRGB(0, 229, 255)
 local YELLOW = Color3.fromRGB(255, 205, 40)
@@ -46,6 +47,10 @@ function LabController:Start()
 
 	local player = Players.LocalPlayer
 	local open = scope:Value(false)
+	local touchButtons = scope:Value(false)
+	InputMode.Observe(function(value)
+		touchButtons:set(value)
+	end)
 	local gosma = scope:Value(0)
 	local levels: { [string]: any } = {}
 
@@ -271,7 +276,8 @@ function LabController:Start()
 				Font = Enum.Font.FredokaOne,
 				TextSize = 16,
 				TextColor3 = PANEL,
-				Text = "LABORATÓRIO (L)",
+				Text = "LABORATÓRIO",
+				Visible = touchButtons,
 				[OnEvent("Activated")] = toggle,
 				[Children] = { scope:New("UICorner")({ CornerRadius = UDim.new(0, 10) }) } :: any,
 			}),

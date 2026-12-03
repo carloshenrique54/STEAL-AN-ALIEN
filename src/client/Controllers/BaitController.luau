@@ -1,6 +1,7 @@
 --!strict
 -- Iscas: botão ISCA (tecla G) joga a isca escolhida na direção da câmera; o seletor (tecla T)
--- alterna Comum/Radioativa/Cósmica. O servidor escolhe o esconderijo, cobra e sorteia.
+-- alterna Comum/Radioativa/Cósmica. No teclado, os botões dão lugar a um quadro com a isca
+-- escolhida. O servidor escolhe o esconderijo, cobra e sorteia.
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -10,6 +11,7 @@ local Workspace = game:GetService("Workspace")
 local Baits = require(ReplicatedStorage.Shared.Config.Baits)
 local Format = require(ReplicatedStorage.Shared.Util.Format)
 local NetClient = require(script.Parent.Parent.Net.NetClient)
+local InputMode = require(script.Parent.Parent.State.InputMode)
 
 local BaitController = {}
 
@@ -23,6 +25,10 @@ function BaitController:Start()
 	local selected = scope:Value(1)
 	-- Segundos até a isca grátis voltar (0 = pronta); atualizado ~4x/s.
 	local freeIn = scope:Value(0)
+	local touchButtons = scope:Value(false)
+	InputMode.Observe(function(value)
+		touchButtons:set(value)
+	end)
 
 	local function current()
 		return Baits.List[Fusion.peek(selected)]
@@ -153,6 +159,7 @@ function BaitController:Start()
 				TextSize = 20,
 				TextColor3 = Color3.fromRGB(20, 24, 36),
 				Text = "ISCA",
+				Visible = touchButtons,
 				[OnEvent("Activated")] = throw,
 				[Children] = { scope:New("UICorner")({ CornerRadius = UDim.new(0, 42) }) } :: any,
 			}),
@@ -170,7 +177,35 @@ function BaitController:Start()
 				end),
 				TextStrokeTransparency = 0.5,
 				Text = scope:Computed(label),
+				Visible = touchButtons,
 				[OnEvent("Activated")] = cycle,
+				[Children] = { scope:New("UICorner")({ CornerRadius = UDim.new(0, 10) }) } :: any,
+			}),
+			scope:New("TextLabel")({
+				Name = "BaitStatus",
+				AnchorPoint = Vector2.new(1, 1),
+				Position = UDim2.new(1, -16, 1, -16),
+				Size = UDim2.fromOffset(240, 56),
+				BackgroundColor3 = Color3.fromRGB(20, 24, 36),
+				BackgroundTransparency = 0.2,
+				Font = Enum.Font.FredokaOne,
+				TextSize = 15,
+				TextColor3 = scope:Computed(function(use)
+					return Color3.fromHex(Baits.List[use(selected)].Color)
+				end),
+				TextStrokeTransparency = 0.5,
+				Text = scope:Computed(function(use: any)
+					local bait = Baits.List[use(selected)]
+					local count = use(stock)[bait.Id] or 0
+					local free = if not bait.FreeEverySeconds
+						then ""
+						elseif use(freeIn) <= 0 then " · grátis"
+						else ` · grátis em {math.ceil(use(freeIn))}s`
+					return `Isca {bait.DisplayName} x{count}{free}\nG joga · T troca`
+				end),
+				Visible = scope:Computed(function(use)
+					return not use(touchButtons)
+				end),
 				[Children] = { scope:New("UICorner")({ CornerRadius = UDim.new(0, 10) }) } :: any,
 			}),
 			scope:New("TextButton")({
@@ -182,7 +217,8 @@ function BaitController:Start()
 				Font = Enum.Font.FredokaOne,
 				TextSize = 16,
 				TextColor3 = Color3.fromRGB(20, 24, 36),
-				Text = "LOJA (B)",
+				Text = "LOJA",
+				Visible = touchButtons,
 				[OnEvent("Activated")] = toggleShop,
 				[Children] = { scope:New("UICorner")({ CornerRadius = UDim.new(0, 10) }) } :: any,
 			}),
