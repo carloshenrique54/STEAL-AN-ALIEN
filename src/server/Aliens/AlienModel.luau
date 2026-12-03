@@ -1,9 +1,10 @@
 --!strict
--- Modelo visual provisório (greybox) de um alien: esfera na cor da raridade com letreiro.
--- Usado nas câmaras e na caçada. A arte final troca só este módulo.
+-- Modelo visual provisório (greybox) de um alien: esfera na cor da raridade com letreiro, mais
+-- o visual da mutação (MutationLooks). Usado nas câmaras, na caçada e na Câmara de Mutação.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
+local MutationLooks = require(script.Parent.MutationLooks)
 local Mutations = require(ReplicatedStorage.Shared.Config.Mutations)
 local Rarities = require(ReplicatedStorage.Shared.Config.Rarities)
 local Species = require(ReplicatedStorage.Shared.Config.Species)
@@ -13,7 +14,12 @@ local AlienModel = {
 	Size = 3,
 }
 
-local function buildLabel(speciesId: string, mutationId: string?, gps: number): BillboardGui
+-- Diâmetro do corpo (o Gigante é maior).
+function AlienModel.DiameterOf(mutationId: string?): number
+	return AlienModel.Size * MutationLooks.Scale(mutationId)
+end
+
+local function buildLabel(speciesId: string, mutationId: string?, gps: number, diameter: number): BillboardGui
 	local species = Species.ById[speciesId]
 	local rarity = Rarities.ById[species.Rarity]
 	local mutationName = if mutationId then Mutations.ById[mutationId].DisplayName else nil
@@ -21,7 +27,7 @@ local function buildLabel(speciesId: string, mutationId: string?, gps: number): 
 	local gui = Instance.new("BillboardGui")
 	gui.Name = "Label"
 	gui.Size = UDim2.fromOffset(220, 80)
-	gui.StudsOffset = Vector3.new(0, 3, 0)
+	gui.StudsOffset = Vector3.new(0, diameter / 2 + 1.5, 0)
 	-- Aparece através do vidro da câmara e das outras câmaras da frente.
 	gui.AlwaysOnTop = true
 	gui.MaxDistance = 80
@@ -39,13 +45,15 @@ local function buildLabel(speciesId: string, mutationId: string?, gps: number): 
 	return gui
 end
 
--- Devolve a peça sem posição e sem pai; quem chama posiciona e parenteia.
-function AlienModel.Build(speciesId: string, mutationId: string?, gps: number): Part
+-- Devolve a peça sem pai. Com mutação, passe o centro: os enfeites são montados em volta dele.
+function AlienModel.Build(speciesId: string, mutationId: string?, gps: number, center: CFrame?): Part
 	local species = Species.ById[speciesId]
 	local part = Instance.new("Part")
 	part.Name = "Alien"
 	part.Shape = Enum.PartType.Ball
-	part.Size = Vector3.one * AlienModel.Size
+	local diameter = AlienModel.DiameterOf(mutationId)
+	part.Size = Vector3.one * diameter
+	part.CFrame = center or CFrame.identity
 	part.Anchored = true
 	part.CanCollide = false
 	part.Material = Enum.Material.SmoothPlastic
@@ -54,8 +62,9 @@ function AlienModel.Build(speciesId: string, mutationId: string?, gps: number): 
 	part:SetAttribute("Rarity", species.Rarity)
 	if mutationId then
 		part:SetAttribute("Mutation", mutationId)
+		MutationLooks.Apply(part, mutationId)
 	end
-	buildLabel(speciesId, mutationId, gps).Parent = part
+	buildLabel(speciesId, mutationId, gps, diameter).Parent = part
 	return part
 end
 

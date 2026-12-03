@@ -59,7 +59,7 @@ function ChamberService:GetRate(player: Player): number
 	local total = 0
 	for _, alienId in data.Chambers do
 		local record = data.Aliens[alienId]
-		if record then
+		if record and not AlienService:IsBusy(player, alienId) then
 			total += gpsOf(record)
 		end
 	end
@@ -75,7 +75,8 @@ function ChamberService:Collect(player: Player): number
 	local amount = ChamberService:GetPending(player)
 	local now = os.time()
 	for slot in data.Chambers do
-		data.ChamberCollectedAt[slot] = now
+		-- Um horário no futuro é um alien em experimento: continua valendo.
+		data.ChamberCollectedAt[slot] = math.max(now, data.ChamberCollectedAt[slot] or now)
 	end
 	if amount > 0 then
 		CurrencyService:Add(player, amount)
@@ -99,14 +100,19 @@ local function showAlien(chamber: Model, record: Types.AlienRecord, player: Play
 	if old then
 		old:Destroy()
 	end
+	-- Em experimento, o alien está no tubo da Câmara de Mutação.
+	if AlienService:IsBusy(player, alienId) then
+		return
+	end
 	local pedestal = chamber:FindFirstChild("Pedestal")
 	local spot = pedestal and pedestal:FindFirstChild("AlienSpot")
 	if not spot or not spot:IsA("Attachment") then
 		return
 	end
 
-	local part = AlienModel.Build(record.Species, record.Mutation, gpsOf(record))
-	part.CFrame = CFrame.new(spot.WorldPosition + Vector3.new(0, AlienModel.Size / 2, 0))
+	local height = AlienModel.DiameterOf(record.Mutation) / 2
+	local center = CFrame.new(spot.WorldPosition + Vector3.new(0, height, 0)) * spot.WorldCFrame.Rotation
+	local part = AlienModel.Build(record.Species, record.Mutation, gpsOf(record), center)
 
 	-- Vender: segurar para confirmar, só o dono. O servidor recalcula o valor ao vender.
 	local sell = Instance.new("ProximityPrompt")

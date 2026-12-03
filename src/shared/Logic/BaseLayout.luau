@@ -14,6 +14,7 @@ export type Room = {
 	Spawn: Point,
 	CollectPanel: Point,
 	UnloadPanel: Point,
+	MutationMachine: Point,
 }
 
 local CHAMBER_SPACING = 12
@@ -24,6 +25,8 @@ local BaseLayout = {}
 
 BaseLayout.CHAMBER_SIZE = 8
 BaseLayout.CHAMBER_SPACING = CHAMBER_SPACING
+-- Lado da base da Câmara de Mutação; o console fica ao lado, virado para o meio da sala.
+BaseLayout.MACHINE_SIZE = 9
 
 -- Centro do terreno de índice 1..count num anel de raio radius.
 function BaseLayout.PlotPosition(index: number, count: number, radius: number): Point
@@ -62,6 +65,7 @@ function BaseLayout.Room(chamberCount: number): Room
 		Spawn = { X = 0, Z = -depth / 2 + 10 },
 		CollectPanel = { X = width / 2 - 4, Z = -depth / 2 + 6 },
 		UnloadPanel = { X = -(width / 2 - 4), Z = -depth / 2 + 6 },
+		MutationMachine = { X = width / 2 - 6, Z = -depth / 2 + 18 },
 	}
 end
 

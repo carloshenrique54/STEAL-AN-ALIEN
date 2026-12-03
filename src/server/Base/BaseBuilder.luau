@@ -8,6 +8,8 @@
 --                              e o Attachment AlienSpot no Pedestal
 --     CollectPanel (Part)      Painel de Coleta (Etapa 3)
 --     UnloadPanel (Part)       Painel de Descarga da Mochila (Etapa 4c)
+--     MutationMachine (Model)  Pad (com o Attachment AlienSpot), PadLight, Tube, Cap e
+--                              Console (com Screen)
 --     Spawn (Part)             onde o dono aparece
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -29,6 +31,7 @@ local Colors = {
 	Wood = Color3.fromRGB(124, 84, 52),
 	ChamberLight = Color3.fromRGB(255, 255, 255),
 	Orange = Color3.fromRGB(255, 140, 0),
+	Mutation = Color3.fromRGB(150, 255, 90),
 }
 
 type PartSpec = {
@@ -207,8 +210,8 @@ local function buildChamber(slot: number, point: BaseLayout.Point, pivot: CFrame
 			Size = side.Size,
 			CFrame = base * CFrame.new(side.Offset),
 			Color = Colors.Glass,
-			Material = Enum.Material.Glass,
-			Transparency = 0.6,
+			-- Não usar o material Glass: ele esconde o que for translúcido lá dentro.
+			Transparency = 0.85,
 		}, glass)
 	end
 	glass.Parent = chamber
@@ -246,6 +249,69 @@ local function buildPanel(
 	}, panel)
 end
 
+local function buildMachine(point: BaseLayout.Point, pivot: CFrame, parent: Instance)
+	local size = BaseLayout.MACHINE_SIZE
+	local base = pivot * CFrame.new(point.X, FLOOR_HEIGHT, point.Z)
+	local upright = CFrame.Angles(0, 0, math.pi / 2)
+
+	local machine = Instance.new("Model")
+	machine.Name = "MutationMachine"
+
+	local pad = makePart({
+		Name = "Pad",
+		Size = Vector3.new(size, 1, size),
+		CFrame = base * CFrame.new(0, 0.5, 0),
+		Color = Colors.Metal,
+		Material = Enum.Material.Metal,
+	}, machine)
+	makePart({
+		Name = "PadLight",
+		Size = Vector3.new(size - 1, 0.1, size - 1),
+		CFrame = base * CFrame.new(0, 1.05, 0),
+		Color = Colors.Mutation,
+		Material = Enum.Material.Neon,
+		CanCollide = false,
+	}, machine)
+	local tube = makePart({
+		Name = "Tube",
+		Size = Vector3.new(CHAMBER_GLASS_HEIGHT, size - 1, size - 1),
+		CFrame = base * CFrame.new(0, 1 + CHAMBER_GLASS_HEIGHT / 2, 0) * upright,
+		Color = Colors.Glass,
+		Transparency = 0.82,
+	}, machine)
+	tube.Shape = Enum.PartType.Cylinder
+	local cap = makePart({
+		Name = "Cap",
+		Size = Vector3.new(1, size - 0.5, size - 0.5),
+		CFrame = base * CFrame.new(0, 1.5 + CHAMBER_GLASS_HEIGHT, 0) * upright,
+		Color = Colors.Metal,
+		Material = Enum.Material.Metal,
+	}, machine)
+	cap.Shape = Enum.PartType.Cylinder
+	local console = makePart({
+		Name = "Console",
+		Size = Vector3.new(3, 3.5, 1),
+		CFrame = base * CFrame.new(-size / 2 - 1, 1.75, 0) * CFrame.Angles(0, math.pi / 2, 0),
+		Color = Colors.Metal,
+		Material = Enum.Material.Metal,
+	}, machine)
+	makePart({
+		Name = "Screen",
+		Size = Vector3.new(2.4, 1.6, 0.1),
+		CFrame = console.CFrame * CFrame.new(0, 0.6, -0.55),
+		Color = Colors.Mutation,
+		Material = Enum.Material.Neon,
+		CanCollide = false,
+	}, console)
+
+	local spot = Instance.new("Attachment")
+	spot.Name = "AlienSpot"
+	spot.Position = Vector3.new(0, 0.5, 0)
+	spot.Parent = pad
+
+	machine.Parent = parent
+end
+
 local BaseBuilder = {}
 
 function BaseBuilder.Build(level: number, pivot: CFrame, ownerName: string): Model
@@ -275,6 +341,8 @@ function BaseBuilder.Build(level: number, pivot: CFrame, ownerName: string): Mod
 	-- Painel de Coleta (direita, ciano) e Painel de Descarga da Mochila (esquerda, laranja).
 	buildPanel("CollectPanel", room.CollectPanel, math.pi / 2, Colors.Neon, pivot, base)
 	buildPanel("UnloadPanel", room.UnloadPanel, -math.pi / 2, Colors.Orange, pivot, base)
+
+	buildMachine(room.MutationMachine, pivot, base)
 
 	-- Spawn olhando para as câmaras (fundo da sala).
 	makePart({

@@ -24,6 +24,7 @@ local CONTROLS = {
 	{ "L", "Laboratório" },
 	{ "E (perto do painel)", "Coletar e descarregar" },
 	{ "X (segurar)", "Vender alien da câmara" },
+	{ "E (perto da máquina)", "Mutar um alien" },
 	{ "H", "Abrir e fechar esta lista" },
 }
 
