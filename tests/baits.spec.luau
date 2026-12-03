@@ -96,6 +96,13 @@ return function()
 	Check.that(Baits.ById.Radioactive.FreeEverySeconds == nil, "só a Comum é grátis")
 	for index, bait in Baits.List do
 		Check.that(bait.Order == index, `{bait.Id}: ordem`)
+		Check.that(string.match(bait.Color, "^#%x%x%x%x%x%x$") ~= nil, `{bait.Id}: cor em hex`)
+		for other = 1, index - 1 do
+			Check.that(
+				Baits.List[other].Color ~= bait.Color,
+				`{bait.Id}: cor diferente de {Baits.List[other].Id}`
+			)
+		end
 		if index > 1 then
 			Check.that(bait.Price > Baits.List[index - 1].Price, `{bait.Id}: mais cara que a anterior`)
 		end

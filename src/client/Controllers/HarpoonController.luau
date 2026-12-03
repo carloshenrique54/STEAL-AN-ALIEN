@@ -14,7 +14,6 @@ local Cable = require(script.Parent.Parent.Effects.Cable)
 local NetClient = require(script.Parent.Parent.Net.NetClient)
 
 local CYAN = Color3.fromRGB(0, 229, 255)
-local RED = Color3.fromRGB(255, 60, 60)
 local PANEL = Color3.fromRGB(20, 24, 36)
 
 local HarpoonController = {}
@@ -60,13 +59,84 @@ function HarpoonController:Start()
 		onCooldown:set(true)
 	end
 
+	local spotsFolder = Workspace:WaitForChild("HidingSpots")
+
+	-- Aliens soltos (fora do esconderijo) que o cliente consegue ver.
+	local function outAliens(): { BasePart }
+		local list: { BasePart } = {}
+		for _, spot in spotsFolder:GetChildren() do
+			local alien = spot:FindFirstChild("Alien")
+			if spot:GetAttribute("State") == "Out" and alien and alien:IsA("BasePart") then
+				table.insert(list, alien)
+			end
+		end
+		return list
+	end
+
+	local function eyePosition(): Vector3?
+		local character = Players.LocalPlayer.Character
+		local root = character and character:FindFirstChild("HumanoidRootPart")
+		if root and root:IsA("BasePart") then
+			return root.Position + Vector3.new(0, Harpoon.EyeHeight, 0)
+		end
+		return nil
+	end
+
+	local function fireAt(alien: BasePart)
+		local origin = eyePosition()
+		if origin and (alien.Position - origin).Magnitude > 0 then
+			NetClient.Send("HarpoonFire", (alien.Position - origin).Unit)
+		end
+	end
+
+	-- Mira assistida do cliente: o alien ao alcance mais perto do centro da tela. Sem alvo,
+	-- atira para onde a câmera olha (o servidor ainda confere cone, alcance e linha de visão).
 	local function fire()
 		if peek(pulling) or peek(onCooldown) then
 			return
 		end
 		local camera = Workspace.CurrentCamera
-		if camera then
+		local origin = eyePosition()
+		if not camera then
+			return
+		end
+		local best: BasePart? = nil
+		local bestDot = 0.5
+		if origin then
+			for _, alien in outAliens() do
+				local offset = alien.Position - origin
+				if offset.Magnitude <= Harpoon.Range then
+					local dot = camera.CFrame.LookVector:Dot(offset.Unit)
+					if dot > bestDot then
+						best, bestDot = alien, dot
+					end
+				end
+			end
+		end
+		if best then
+			fireAt(best)
+		else
 			NetClient.Send("HarpoonFire", camera.CFrame.LookVector)
+		end
+	end
+
+	-- Clicar/tocar em cima do alien atira nele.
+	local function fireAtPointer(position: Vector2)
+		if peek(pulling) or peek(onCooldown) then
+			return
+		end
+		local camera = Workspace.CurrentCamera
+		local aliens = outAliens()
+		if not camera or #aliens == 0 then
+			return
+		end
+		local ray = camera:ViewportPointToRay(position.X, position.Y)
+		local params = RaycastParams.new()
+		params.FilterType = Enum.RaycastFilterType.Include
+		params.FilterDescendantsInstances = aliens :: { any }
+		local hit = Workspace:Spherecast(ray.Origin, 2.5, ray.Direction * 300, params)
+		if hit and hit.Instance:IsA("BasePart") then
+			fireAt(hit.Instance)
 		end
 	end
 
@@ -103,33 +173,12 @@ function HarpoonController:Start()
 				Size = scope:Computed(function(use)
 					return UDim2.fromScale(use(progress), 1)
 				end),
-				BackgroundColor3 = scope:Computed(function(use)
-					return if use(jerking) then RED else CYAN
-				end),
+				BackgroundColor3 = CYAN,
 				BorderSizePixel = 0,
 				[Children] = { round(13) },
 			}),
 		},
 	})
-
-	local function setMarkers(markers: { number })
-		for _, child in bar:GetChildren() do
-			if child.Name == "Marker" then
-				child:Destroy()
-			end
-		end
-		for _, marker in markers do
-			local tick = Instance.new("Frame")
-			tick.Name = "Marker"
-			tick.AnchorPoint = Vector2.new(0.5, 0.5)
-			tick.Position = UDim2.fromScale(marker, 0.5)
-			tick.Size = UDim2.new(0, 3, 1, 8)
-			tick.BackgroundColor3 = RED
-			tick.BorderSizePixel = 0
-			tick.ZIndex = 3
-			tick.Parent = bar
-		end
-	end
 
 	scope:New("ScreenGui")({
 		Name = "HuntHud",
@@ -138,19 +187,6 @@ function HarpoonController:Start()
 		Parent = Players.LocalPlayer:WaitForChild("PlayerGui"),
 		[Children] = {
 			bar,
-			scope:New("TextLabel")({
-				Name = "JerkWarning",
-				AnchorPoint = Vector2.new(0.5, 1),
-				Position = UDim2.fromScale(0.5, 0.68),
-				Size = UDim2.fromOffset(240, 50),
-				BackgroundTransparency = 1,
-				Font = Enum.Font.FredokaOne,
-				TextScaled = true,
-				Text = "SOLTE!",
-				TextColor3 = RED,
-				TextStrokeTransparency = 0,
-				Visible = jerking,
-			}),
 			scope:New("TextButton")({
 				Name = "HarpoonButton",
 				AnchorPoint = Vector2.new(1, 1),
@@ -177,16 +213,12 @@ function HarpoonController:Start()
 				AnchorPoint = Vector2.new(1, 1),
 				Position = UDim2.new(1, -120, 1, -40),
 				Size = UDim2.fromOffset(120, 120),
-				BackgroundColor3 = scope:Computed(function(use)
-					return if use(jerking) then RED else CYAN
-				end),
+				BackgroundColor3 = CYAN,
 				Font = Enum.Font.FredokaOne,
 				TextSize = 24,
 				TextColor3 = Color3.new(1, 1, 1),
 				TextStrokeTransparency = 0.4,
-				Text = scope:Computed(function(use)
-					return if use(jerking) then "SOLTE!" else "PUXAR"
-				end),
+				Text = "PUXAR",
 				Visible = pulling,
 				AutoButtonColor = false,
 				[OnEvent("InputBegan")] = function(input: InputObject)
@@ -213,6 +245,8 @@ function HarpoonController:Start()
 			fire()
 		elseif input.KeyCode == Enum.KeyCode.E then
 			beginHold(nil)
+		elseif isPress(input) then
+			fireAtPointer(Vector2.new(input.Position.X, input.Position.Y))
 		end
 	end)
 
@@ -231,7 +265,6 @@ function HarpoonController:Start()
 		progress:set(0)
 		jerking:set(false)
 		pulling:set(true)
-		setMarkers(markers)
 
 		local character = Players.LocalPlayer.Character
 		local root = character and character:FindFirstChild("HumanoidRootPart")

@@ -110,6 +110,10 @@ executados por `shared/Util/Loader`.
   Arpão/Detector/Mochila foi inferida do texto do PDF), `UpgradeService` (`UpgradeBuy(id)`),
   níveis replicados em `Upgrade_<Id>`; o efeito de cada nível fica em `Harpoon.PowerByLevel`,
   `Detector.RangeByLevel` e `Backpack.CapacityByLevel` (teste confere que os níveis batem).
+- Nível da base (5b): `BaseUpgrade` (sem argumentos) → `Logic/BaseProgress.Next` (só níveis
+  `InMVP`, hoje até o 3), cobra `BaseLevels.Cost`, sobe `data.BaseLevel` e chama
+  `BaseService:Rebuild` (refaz a base no mesmo terreno; `Built` repovoa câmaras e painéis e o
+  dono volta ao Spawn). O nível vai ao cliente no atributo `BaseLevel`.
 - Tela do Laboratório: `LabController` (botão LABORATÓRIO / tecla L).
 
 ## HUD

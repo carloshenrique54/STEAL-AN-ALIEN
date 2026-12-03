@@ -11,8 +11,6 @@ local Baits = require(ReplicatedStorage.Shared.Config.Baits)
 local Format = require(ReplicatedStorage.Shared.Util.Format)
 local NetClient = require(script.Parent.Parent.Net.NetClient)
 
-local ORANGE = Color3.fromRGB(255, 140, 0)
-
 local BaitController = {}
 
 function BaitController:Start()
@@ -109,7 +107,7 @@ function BaitController:Start()
 					Font = Enum.Font.FredokaOne,
 					TextSize = 15,
 					TextXAlignment = Enum.TextXAlignment.Left,
-					TextColor3 = ORANGE,
+					TextColor3 = Color3.fromHex(bait.Color),
 					Text = scope:Computed(function(use)
 						return `{bait.DisplayName} ({Format.Number(bait.Price)})\nTem: {use(stock)[bait.Id] or 0}`
 					end),
@@ -148,11 +146,12 @@ function BaitController:Start()
 				AnchorPoint = Vector2.new(1, 1),
 				Position = UDim2.new(1, -250, 1, -40),
 				Size = UDim2.fromOffset(84, 84),
-				BackgroundColor3 = ORANGE,
+				BackgroundColor3 = scope:Computed(function(use)
+					return Color3.fromHex(Baits.List[use(selected)].Color)
+				end),
 				Font = Enum.Font.FredokaOne,
 				TextSize = 20,
-				TextColor3 = Color3.new(1, 1, 1),
-				TextStrokeTransparency = 0.4,
+				TextColor3 = Color3.fromRGB(20, 24, 36),
 				Text = "ISCA",
 				[OnEvent("Activated")] = throw,
 				[Children] = { scope:New("UICorner")({ CornerRadius = UDim.new(0, 42) }) } :: any,
@@ -166,7 +165,9 @@ function BaitController:Start()
 				BackgroundTransparency = 0.2,
 				Font = Enum.Font.FredokaOne,
 				TextSize = 14,
-				TextColor3 = ORANGE,
+				TextColor3 = scope:Computed(function(use)
+					return Color3.fromHex(Baits.List[use(selected)].Color)
+				end),
 				TextStrokeTransparency = 0.5,
 				Text = scope:Computed(label),
 				[OnEvent("Activated")] = cycle,

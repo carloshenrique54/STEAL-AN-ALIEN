@@ -52,6 +52,19 @@ local function build(player: Player, plot: Model)
 	end
 end
 
+-- Refaz a base no mesmo terreno (ex.: depois de subir de nível). Aliens e painéis são
+-- recriados pelos serviços que escutam Built; o dono volta ao Spawn da base nova.
+function BaseService:Rebuild(player: Player)
+	local plot = PlotService:GetPlot(player)
+	local old = bases[player]
+	if not plot or not old then
+		return
+	end
+	old:Destroy()
+	bases[player] = nil
+	build(player, plot)
+end
+
 local function destroy(player: Player)
 	local base = bases[player]
 	bases[player] = nil

@@ -48,6 +48,12 @@ local definitions: { [string]: Definition } = {
 		Validators = { Validators.String(16) },
 		MaxPerSecond = 4,
 	},
+	-- Subir a base para o próximo nível (sem argumentos; o servidor decide o nível e o custo).
+	BaseUpgrade = {
+		Direction = "ToServer",
+		Validators = {},
+		MaxPerSecond = 2,
+	},
 	-- O disparo acertou (true) ou errou (false e entra em recarga).
 	HarpoonResult = { Direction = "ToClient" },
 	-- Puxão começou: (peça do alien, marcas de tranco de 0 a 1, segundos para encher).
