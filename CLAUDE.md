@@ -157,6 +157,9 @@ executados por `shared/Util/Loader`.
   impede venda e troca, e ele não produz. O roubo (Etapa 7) precisa respeitar isso.
 - Visual por mutação em `server/Aliens/MutationLooks`; o cliente anima a máquina (atributo
   `BusyUntil`) e Glitch/Cósmico (marca `MutationFx`) em `MutationFxController`.
+- Roleta no tubo: o servidor troca o visual do `TubeAlien` e o letreiro seguindo o roteiro de
+  `Logic/Mutation.Reel` (puro, testado; tempos em `MutationChamber.Reel`), que desacelera e para
+  no resultado `HoldSeconds` antes do fim.
 - Janelas de lista usam `client/UI/Widgets`. Detalhes em `docs/MUTACAO.md`. Debug: `/mutacoes [n]`.
 
 ## HUD

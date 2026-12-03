@@ -128,7 +128,7 @@ function MutationController:Start()
 		end
 		local frame = holder("Reveal", REVEAL_SECONDS)
 		local color = Color3.fromHex(mutation.Color)
-		local name = bigText(frame, `{string.upper(mutation.DisplayName)}!`, color, 0.3, 56)
+		local name = bigText(frame, `{Format.Upper(mutation.DisplayName)}!`, color, 0.3, 56)
 		bigText(
 			frame,
 			`{species.DisplayName} agora produz {times(mutation.Multiplier)}`,

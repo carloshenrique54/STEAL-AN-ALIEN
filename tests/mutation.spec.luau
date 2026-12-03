@@ -29,6 +29,40 @@ return function()
 	Check.that(Mutation.Roll(Mutations.List, 0) == "Radioativo", "começo da faixa")
 	Check.that(Mutation.Roll(Mutations.List, 0.999999) == "Cosmico", "fim da faixa")
 
+	-- Roleta do tubo.
+	local ids = {}
+	for _, mutation in Mutations.List do
+		table.insert(ids, mutation.Id)
+	end
+	local seed = 7
+	local function nextNumber(): number
+		seed = (seed * 48271) % 2147483647
+		return seed / 2147483647
+	end
+	local function goodReel(result: string): boolean
+		local frames = Mutation.Reel(ids, result, Chamber.DurationSeconds, Chamber.Reel, nextNumber)
+		local last = frames[#frames]
+		local ok = #frames >= 10
+			and #frames <= 25
+			and last.Id == result
+			and math.abs(last.At - (Chamber.DurationSeconds - Chamber.Reel.HoldSeconds)) < 1e-6
+			and math.abs(frames[1].At - Chamber.Reel.StartSeconds) < 1e-6
+		local gap = 0
+		for index = 2, #frames do
+			local now = frames[index].At - frames[index - 1].At
+			ok = ok and now > 0 and now >= gap - 1e-6 and frames[index].Id ~= frames[index - 1].Id
+			gap = now
+		end
+		return ok
+	end
+	for _, result in ids do
+		local all = true
+		for _ = 1, 50 do
+			all = all and goodReel(result)
+		end
+		Check.that(all, `roleta até {result}: desacelera, não repete e para no resultado`)
+	end
+
 	local rules = {
 		NoticeMutationOrder = Mutations.ById[Chamber.NoticeMinMutation].Order,
 		NoticeRarityOrder = Rarities.ById[Chamber.NoticeMinRarity].Order,
