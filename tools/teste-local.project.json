@@ -1,0 +1,51 @@
+{
+  "name": "STEAL AN ALIEN - teste local",
+  "tree": {
+    "$className": "DataModel",
+    "ReplicatedStorage": {
+      "Shared": {
+        "$path": "../src/shared"
+      },
+      "Packages": {
+        "$path": "../Packages"
+      }
+    },
+    "ServerScriptService": {
+      "Server": {
+        "$path": "../src/server"
+      }
+    },
+    "StarterPlayer": {
+      "StarterPlayerScripts": {
+        "Client": {
+          "$path": "../src/client"
+        }
+      }
+    },
+    "Workspace": {
+      "$properties": {
+        "StreamingEnabled": true
+      },
+      "Chao": {
+        "$className": "Part",
+        "$properties": {
+          "Anchored": true,
+          "Size": [1200, 1, 1200],
+          "CFrame": [0, -1, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1],
+          "Color": [0.85, 0.6, 0.36],
+          "Material": "Sand"
+        }
+      },
+      "Nascimento": {
+        "$className": "SpawnLocation",
+        "$properties": {
+          "Anchored": true,
+          "Size": [8, 1, 8],
+          "CFrame": [0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1],
+          "Transparency": 1,
+          "CanCollide": false
+        }
+      }
+    }
+  }
+}

@@ -70,8 +70,15 @@ Todo ProximityPrompt novo precisa da marca `OwnerPrompt` (só o dono vê) ou `Vi
 
 ## Roteiro do teste do GDD (servidor local, 3 jogadores)
 
-No Studio: aba Test → Server & Clients, 3 jogadores. Player1 é a vítima, Player2 o ladrão e
-Player3 o amigo. Os comandos valem para quem os digita.
+Dá para testar num lugar separado, sem Rojo e sem tocar no lugar publicado nem no save (o
+arquivo local não tem DataStore, então nada é gravado):
+
+```powershell
+rojo build tools/teste-local.project.json -o build/teste-local.rbxl
+```
+
+Abra `build/teste-local.rbxl` no Studio, aba Test → Server & Clients, 3 jogadores. Player1 é a
+vítima, Player2 o ladrão e Player3 o amigo. Os comandos valem para quem os digita.
 
 Preparo: Player1 digita `/alien Zorp Dourado`, `/alien Abduktor` e `/gosma 10000`.
 
@@ -81,7 +88,7 @@ Preparo: Player1 digita `/alien Zorp Dourado`, `/alien Abduktor` e `/gosma 10000
 | 2 | Novato da vítima | Player2: `/novato fim`; tenta de novo | Aviso de que Player1 está protegido; Player1: `/novato fim` libera |
 | 3 | Câmara livre | Player2 enche as 6 câmaras com `/alien Zorp` | O botão "Roubar" some; vender um (X) faz voltar |
 | 4 | Trava | Player1 aperta o botão vermelho com Player2 dentro | Player2 é posto para fora e não entra; Player1 passa; letreiro conta o tempo, depois a recarga |
-| 5 | Câmara Selada | Player1 segura C num alien | Luz dourada e "SELADO"; Player2 não vê "Roubar" nele |
+| 5 | Câmara Selada | Player1 segura C no Zorp Dourado | Luz dourada e "SELADO"; Player2 não vê "Roubar" nele |
 | 6 | Experimento | Player1 muta um alien; Player2: `/roubo Player1` | "Alien em experimento não pode ser roubado" |
 | 7 | Carregar e Alarme | Player2 rouba o Abduktor | Alien nas costas, passo lento, sem ARPÃO nem ISCA; Player1 vê borda, faixa e seta; sirene; holofote vermelho |
 | 8 | Bastão | Player1 bate (R) perto de Player2 | 2 s atordoado com estrelas; o alien volta voando |
@@ -89,12 +96,15 @@ Preparo: Player1 digita `/alien Zorp Dourado`, `/alien Abduktor` e `/gosma 10000
 | 10 | Lasers | Player1: `/nivel 3`; Player2 rouba e atravessa um feixe aceso | O alien volta; passando com ele apagado, não |
 | 11 | Entrega | Player2 rouba e usa "Colocar alien" numa câmara dele | Alien (com mutação) passa para Player2; porta de Player1 trancada por 2 min |
 | 12 | Mesma vítima | Passados os 2 min, Player2 tenta Player1 de novo | "Você já roubou Player1 há pouco" |
-| 13 | Anti-predador | Player1: `/limpardefesa`. Player2: `/alien Null Cosmico` e tenta | "Player1 é pequeno demais para você" |
+| 13 | Anti-predador | Player1: `/limpardefesa`. Player2: `/alien Null Cosmico`, vende um Zorp (X) e tenta | "Player1 é pequeno demais para você" |
 | 14 | Dono sai | Com outro par liberado, a vítima sai enquanto é roubada | O ladrão fica sem o alien; a vítima o encontra ao voltar |
 | 15 | Ladrão sai | O ladrão sai enquanto carrega | O alien volta para a câmara da vítima |
 
-O item 14 só confere o "ao voltar" com o salvamento de verdade ligado; com `.Mock` o progresso
-some quando o jogador sai.
+O item 14 só confere o "ao voltar" com o salvamento de verdade ligado (lugar publicado); no
+lugar local o progresso some quando o jogador sai.
+
+Falta ainda conferir no simulador de celular: botão BASTÃO no lugar do ARPÃO, faixa de alarme sem
+cobrir a coluna da esquerda nem a Gosma, e os botões "Roubar", "Selar" e "Colocar alien" no toque.
 
 ## Fica para depois
 
