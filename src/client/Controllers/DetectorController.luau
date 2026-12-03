@@ -1,8 +1,8 @@
 --!strict
--- Detector: perto de uma rocha com alien, ela treme e solta faíscas. O sinal tem dois jeitos,
--- escolhidos pelo jogador: o bipe, cada vez mais rápido e agudo, ou o radar na tela, que mostra
--- a direção dos sinais (tecla V). O som liga e desliga à parte (tecla M). Só feedback local; o
--- alcance vem do atributo DetectorRange e rocha vazia (atributo Occupied) não dá sinal.
+-- Detector: perto de uma rocha com alien, ela treme e solta faíscas e o bipe fica mais rápido e
+-- agudo. Quem comprou o Radar de Bolso (atributo Gadget_Radar) pode tirar o celular (tecla V),
+-- que mostra a direção dos sinais no lugar do bipe. O som desliga à parte (tecla M). Só
+-- feedback local; o alcance vem do atributo DetectorRange e rocha vazia não dá sinal.
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -13,6 +13,7 @@ local Workspace = game:GetService("Workspace")
 
 local DetectorConfig = require(ReplicatedStorage.Shared.Config.Detector)
 local Detector = require(ReplicatedStorage.Shared.Logic.Detector)
+local ChatFeedbackController = require(script.Parent.ChatFeedbackController)
 local Credentials = require(script.Parent.Parent.State.Credentials)
 local InputMode = require(script.Parent.Parent.State.InputMode)
 local PullState = require(script.Parent.Parent.State.PullState)
@@ -33,7 +34,9 @@ function DetectorController:Start()
 	local playerGui = player:WaitForChild("PlayerGui")
 	local spotsFolder = Workspace:WaitForChild("HidingSpots")
 
-	local useRadar = false
+	local hasRadar = false
+	-- O celular está na tela? Só vale para quem tem o radar.
+	local radarOut = false
 	local soundOn = true
 	local touch = false
 
@@ -89,16 +92,32 @@ function DetectorController:Start()
 	local soundButton = button("SoundButton", 94)
 
 	local function refresh()
-		radarButton.Text = if useRadar then "RADAR" else "BIPE"
+		radarButton.Visible = hasRadar
+		radarButton.Text = if radarOut then "RADAR" else "BIPE"
 		radarButton.BackgroundColor3 = CYAN
+		soundButton.Position = UDim2.fromOffset(if hasRadar then 94 else 16, 150)
 		soundButton.Text = if soundOn then "SOM" else "MUDO"
 		soundButton.BackgroundColor3 = if soundOn then CYAN else GRAY
 		buttons.Enabled = touch
-		radar.SetSize(if touch then DetectorConfig.RadarTouchSize else DetectorConfig.RadarSize)
+		radar.SetTouch(touch)
 	end
 
 	local function toggleRadar()
-		useRadar = not useRadar
+		if not hasRadar then
+			ChatFeedbackController.Show("Você ainda não tem o Radar de Bolso. Compre na LOJA (tecla B).")
+			return
+		end
+		radarOut = not radarOut
+		refresh()
+	end
+
+	-- Ao ganhar o radar (compra ou perfil carregado), o celular já aparece.
+	local function syncRadar()
+		local owned = player:GetAttribute("Gadget_Radar") == true
+		if owned ~= hasRadar then
+			hasRadar = owned
+			radarOut = owned
+		end
 		refresh()
 	end
 
@@ -123,6 +142,8 @@ function DetectorController:Start()
 		touch = value
 		refresh()
 	end)
+	player:GetAttributeChangedSignal("Gadget_Radar"):Connect(syncRadar)
+	syncRadar()
 
 	local shaking: BasePart? = nil
 	local shakeOrigin = Vector3.zero
@@ -189,11 +210,9 @@ function DetectorController:Start()
 			end
 		end
 
-		local caption = if nearest
-			then `SINAL A {math.floor(nearest.Distance)} m`
-			else `SEM SINAL ({range} m)`
+		local caption = if nearest then `SINAL A {math.floor(nearest.Distance)} m` else "SEM SINAL"
 		if not touch then
-			caption ..= `\nV bipe · M {if soundOn then "tirar o som" else "som"}`
+			caption ..= `\nV guardar · M {if soundOn then "tirar o som" else "som"}`
 		end
 		radar.Draw(blips, sweep, caption)
 
@@ -219,7 +238,7 @@ function DetectorController:Start()
 		end
 
 		local signals, nearest = findSignals(root, range)
-		local showRadar = useRadar and not PullState.IsActive()
+		local showRadar = radarOut and not PullState.IsActive()
 		radar.SetVisible(showRadar)
 		if showRadar then
 			drawRadar(root, range, signals, nearest)
@@ -250,7 +269,7 @@ function DetectorController:Start()
 
 		local intensity = Detector.Intensity(nearest.Distance, range)
 		local now = os.clock()
-		if soundOn and not useRadar and now >= nextBeep then
+		if soundOn and not radarOut and now >= nextBeep then
 			beep.PlaybackSpeed = 0.8 + intensity * 1.2
 			beep:Play()
 			nextBeep = now + interval

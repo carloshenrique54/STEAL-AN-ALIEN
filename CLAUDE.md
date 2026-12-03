@@ -112,9 +112,13 @@ executados por `shared/Util/Loader`.
   Estoque replicado nos atributos `BaitStock_<Id>` do Player.
 - Detector (`DetectorService`, `Config/Detector`, `Logic/Detector`): atributo `DetectorRange` por
   nível; `client/Controllers/DetectorController` treme a rocha ocupada mais próxima (State Hidden)
-  e dá o sinal por bipe ou por radar (`client/UI/Radar`, geometria em `Logic/Detector.RadarPoint`),
-  com som que liga e desliga. As duas escolhas valem só na sessão. Controles: G joga a isca, T
-  troca de isca, V bipe/radar, M som; no toque, botões abaixo da LOJA.
+  e bipa. Quem tem o Radar de Bolso vê o celular no canto da tela (`client/UI/Radar`, geometria
+  em `Logic/Detector.RadarPoint`) com ping no lugar do bipe. Controles: G joga a isca, T troca de
+  isca, V tira/guarda o radar, M som (as duas escolhas valem só na sessão); no toque, botões
+  abaixo da LOJA.
+- Aparelhos da loja (`Config/Gadgets`, `GadgetService`): compra única em Gosma
+  (`GadgetBuy(id)`), gravada em `data.Gadgets[id]` e replicada no atributo `Gadget_<Id>`. Hoje só o
+  Radar. A janela da loja (`ShopHud`, no `BaitController`) lista iscas e aparelhos.
 
 ## Fuga dos aliens
 - `Logic/Flee` (puro, testado) dá a posição do alien em função de comportamento, semente e
@@ -183,7 +187,8 @@ executados por `shared/Util/Loader`.
 ## Dados salvos
 - ProfileStore oficial copiado em `src/server/Vendor/` (não editar; fora do lint).
 - Formato em `shared/Types.luau`; perfil inicial em `DataService/Template.luau`;
-  mudanças de formato exigem passo em `DataService/Migrations.luau`.
+  mudanças de formato exigem passo em `DataService/Migrations.luau` (campo novo com valor
+  padrão não precisa: o `Reconcile` preenche).
 - Gosma só muda via `CurrencyService` (Add/TrySpend).
 - Comandos de debug no chat (Studio): `/gosma <n>`, `/dados`, `/resetdados`.
 
