@@ -102,6 +102,16 @@ executados por `shared/Util/Loader`.
   nível; `client/Controllers/DetectorController` bipa/treme a rocha mais próxima em State Hidden.
   Controles: G joga a isca, T troca de isca.
 
+## Economia (Etapa 5)
+- Venda: `AlienService:Sell` paga `Logic/Upgrades.SellValue` (valor base = Gosma/s × `ValueSeconds`
+  da raridade; `Economy.SellFraction`). Na base, ProximityPrompt "Vender" (segurar 1,5 s, tecla X,
+  só o dono) no alien da câmara (`ChamberService`).
+- Upgrades de equipamento: `Config/Upgrades` (custos por nível, tabela do GDD seção 9; a ordem
+  Arpão/Detector/Mochila foi inferida do texto do PDF), `UpgradeService` (`UpgradeBuy(id)`),
+  níveis replicados em `Upgrade_<Id>`; o efeito de cada nível fica em `Harpoon.PowerByLevel`,
+  `Detector.RangeByLevel` e `Backpack.CapacityByLevel` (teste confere que os níveis batem).
+- Tela do Laboratório: `LabController` (botão LABORATÓRIO / tecla L).
+
 ## HUD
 - Layout do GDD (seção 13): Gosma no topo à direita (`GosmaHudController`: total animado,
   Gosma/s e "Pronta"), Mochila à esquerda, botões de caça nos cantos inferiores direitos.

@@ -2,6 +2,7 @@
 -- Ciclo de vida dos perfis salvos (ProfileStore com trava de sessão).
 -- Outros serviços nunca guardam a tabela de dados: sempre chamam GetData.
 
+local DataStoreService = game:GetService("DataStoreService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
@@ -120,7 +121,22 @@ local function onPlayerRemoving(player: Player)
 	end
 end
 
+-- Sem acesso ao DataStore (Studio sem "Enable Studio Access to API Services" ou lugar não
+-- publicado) o ProfileStore cai num armazenamento de mentira que só vive enquanto o servidor
+-- roda: o progresso some ao parar o teste. Avisa para não parecer bug de salvamento.
+local function warnIfNoDataStore()
+	local ok, err = pcall(function()
+		DataStoreService:GetDataStore("Probe"):GetAsync("probe")
+	end)
+	if ok then
+		print("[Data] DataStore disponível: o progresso é salvo de verdade.")
+	else
+		warn(`[Data] DataStore INDISPONÍVEL ({err}): o progresso NÃO persiste entre testes.`)
+	end
+end
+
 function DataService:Start()
+	task.spawn(warnIfNoDataStore)
 	Players.PlayerAdded:Connect(onPlayerAdded)
 	Players.PlayerRemoving:Connect(onPlayerRemoving)
 	for _, player in Players:GetPlayers() do
