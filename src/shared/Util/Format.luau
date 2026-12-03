@@ -52,4 +52,28 @@ function Format.Duration(seconds: number): string
 	return string.format("%d:%02d", total // 60, total % 60)
 end
 
+-- Maiúsculas com os acentos do português (string.upper só converte letras sem acento).
+local ACCENTS: { { string } } = {
+	{ "á", "Á" },
+	{ "à", "À" },
+	{ "â", "Â" },
+	{ "ã", "Ã" },
+	{ "é", "É" },
+	{ "ê", "Ê" },
+	{ "í", "Í" },
+	{ "ó", "Ó" },
+	{ "ô", "Ô" },
+	{ "õ", "Õ" },
+	{ "ú", "Ú" },
+	{ "ç", "Ç" },
+}
+
+function Format.Upper(text: string): string
+	local result = string.upper(text)
+	for _, pair in ACCENTS do
+		result = string.gsub(result, pair[1], pair[2])
+	end
+	return result
+end
+
 return Format

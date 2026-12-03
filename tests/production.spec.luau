@@ -29,4 +29,6 @@ return function()
 	Check.that(Format.Number(5e9) == "5B", "5B")
 	Check.that(Format.Number(-1500) == "-1,5K", "negativo")
 	Check.that(Format.Duration(125) == "2:05", "duração")
+	Check.that(Format.Upper("Cósmico") == "CÓSMICO", "maiúsculas com acento")
+	Check.that(Format.Upper("ação") == "AÇÃO", "cedilha e til")
 end
