@@ -108,11 +108,13 @@ executados por `shared/Util/Loader`.
 - Zona com `CredentialCost` é cercada: `ZoneService` vende (`CredentialBuy(zoneId)`, regras em
   `Logic/ZoneAccess`, `Requires` = compra em ordem), grava em `data.Credentials` e replica nos
   atributos `Credential_<ZoneId>`.
-- A cerca (`Workspace.ZoneFences/<ZoneId>`) é só visual e não bloqueia raios; quem entra sem
-  credencial é devolvido pelo servidor pela posição. Arpão e iscas também recusam esconderijos
-  de zona bloqueada (`ZoneService:CanHunt`).
-- Cliente: `client/State/Credentials` (visual) filtra Detector e mira; `ZoneFenceController`
-  apaga as cercas liberadas; a compra fica na tela do Laboratório.
+- A parede (`Workspace.ZoneFences/<ZoneId>`, Model Persistent) é sólida para todos; o
+  `ZoneFenceController` tira a colisão no cliente de quem tem a credencial. O servidor só
+  teleporta de volta quem passar dela (trapaça). O raio do Arpão ignora a pasta; raios novos no
+  servidor precisam fazer o mesmo. Arpão e iscas recusam esconderijos de zona bloqueada
+  (`ZoneService:CanHunt`).
+- Cliente: `client/State/Credentials` (visual) filtra Detector e mira; a compra fica na tela
+  do Laboratório.
 
 ## Economia (Etapa 5)
 - Venda: `AlienService:Sell` paga `Logic/Upgrades.SellValue` (valor base = Gosma/s × `ValueSeconds`

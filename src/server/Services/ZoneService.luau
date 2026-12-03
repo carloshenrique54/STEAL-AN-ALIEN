@@ -1,6 +1,7 @@
 --!strict
--- Zonas cercadas: vende as credenciais, monta as cercas de energia e devolve para fora quem
--- entrar sem a credencial. A cerca é só visual; quem barra é o servidor, pela posição.
+-- Zonas cercadas: vende as credenciais e monta as paredes de energia. A parede é sólida para
+-- todos; o cliente a abre para quem tem a credencial (ZoneFenceController). Como a física do
+-- personagem roda no cliente, o servidor ainda devolve quem aparecer do lado de dentro sem ela.
 -- Credenciais replicadas ao dono nos atributos Credential_<ZoneId> do Player.
 
 local Players = game:GetService("Players")
@@ -19,7 +20,14 @@ local NetServer = require(script.Parent.Parent.Net.NetServer)
 local CHECK_SECONDS = 0.2
 local PUSH_MARGIN = 4
 local NOTICE_COOLDOWN = 3
-local FENCE_HEIGHT = 14
+-- Quem anda não passa da parede; só é devolvido quem estiver isto além dela (trapaça).
+local BREACH_TOLERANCE = 3
+-- Distância do lado de fora em que o jogador barrado recebe o aviso.
+local NOTICE_DISTANCE = 4
+-- Alta o bastante para não ser pulada, nem de cima de uma rocha.
+local FENCE_HEIGHT = 16
+local FENCE_THICKNESS = 2
+local FENCE_TRANSPARENCY = 0.35
 local SEGMENT_LENGTH = 12
 local SIGNS_PER_FENCE = 8
 
@@ -61,8 +69,10 @@ end
 
 local function buildFence(zone: Zones.Zone, folder: Folder)
 	local color = Color3.fromHex(zone.FenceColor or "#FFFFFF")
-	local model = Instance.new("Folder")
+	local model = Instance.new("Model")
 	model.Name = zone.Id
+	-- Com StreamingEnabled, a parede precisa existir no cliente antes de o jogador chegar.
+	model.ModelStreamingMode = Enum.ModelStreamingMode.Persistent
 	local count = math.ceil(2 * math.pi * zone.OuterRadius / SEGMENT_LENGTH)
 	local length = 2 * zone.OuterRadius * math.tan(math.pi / count)
 	local signEvery = math.max(1, count // SIGNS_PER_FENCE)
@@ -76,13 +86,16 @@ local function buildFence(zone: Zones.Zone, folder: Folder)
 		local part = Instance.new("Part")
 		part.Name = "Segment"
 		part.Anchored = true
-		part.CanCollide = false
-		-- Não pode bloquear a mira nem o raio do Arpão.
+		part.CanCollide = true
+		-- Só vale quando o cliente abre a parede; sólida, o HarpoonService a ignora no raio.
 		part.CanQuery = false
 		part.CanTouch = false
-		part.Material = Enum.Material.ForceField
+		part.Material = Enum.Material.SmoothPlastic
 		part.Color = color
-		part.Size = Vector3.new(length, FENCE_HEIGHT, 0.6)
+		-- Abaixo de 0,25 a câmera padrão tentaria se esconder da parede.
+		part.Transparency = FENCE_TRANSPARENCY
+		part.CastShadow = false
+		part.Size = Vector3.new(length, FENCE_HEIGHT, FENCE_THICKNESS)
 		part.CFrame = CFrame.lookAt(position, Vector3.new(0, position.Y, 0))
 		part.Parent = model
 		if index % signEvery == 0 then
@@ -101,13 +114,17 @@ local function enforce(player: Player)
 	end
 	local position = root.Position
 	local radius = math.sqrt(position.X * position.X + position.Z * position.Z)
-	local fence = ZoneAccess.BlockingRadius(Zones.List, data.Credentials, radius)
+	local breached = ZoneAccess.BlockingRadius(Zones.List, data.Credentials, radius + BREACH_TOLERANCE)
+	if breached then
+		local x, z = ZoneAccess.PushOut(position.X, position.Z, breached, PUSH_MARGIN)
+		root.AssemblyLinearVelocity = Vector3.zero
+		character:PivotTo(root.CFrame.Rotation + Vector3.new(x, position.Y, z))
+	end
+	local fence = breached
+		or ZoneAccess.BlockingRadius(Zones.List, data.Credentials, radius - NOTICE_DISTANCE)
 	if not fence then
 		return
 	end
-	local x, z = ZoneAccess.PushOut(position.X, position.Z, fence, PUSH_MARGIN)
-	root.AssemblyLinearVelocity = Vector3.zero
-	character:PivotTo(root.CFrame.Rotation + Vector3.new(x, position.Y, z))
 
 	local now = os.clock()
 	if now - (lastNotice[player] or 0) >= NOTICE_COOLDOWN then

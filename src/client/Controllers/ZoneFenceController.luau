@@ -1,7 +1,8 @@
 --!strict
--- Cercas de zona, só no visual: as liberadas para o jogador local ficam quase transparentes
--- e sem placa. Quem barra a passagem é o servidor (ZoneService).
+-- Paredes de zona do lado do cliente: para o jogador local, as liberadas deixam de colidir,
+-- ficam quase invisíveis e perdem a placa. O servidor (ZoneService) cuida de quem trapacear.
 
+local Players = game:GetService("Players")
 local Workspace = game:GetService("Workspace")
 
 local Credentials = require(script.Parent.Parent.State.Credentials)
@@ -16,6 +17,7 @@ local function refresh(folder: Instance)
 		local open = Credentials.CanEnter(fence.Name)
 		for _, part in fence:GetChildren() do
 			if part:IsA("BasePart") then
+				part.CanCollide = not open
 				part.LocalTransparencyModifier = if open then OPEN_TRANSPARENCY else 0
 				local sign = part:FindFirstChild("Sign")
 				if sign and sign:IsA("BillboardGui") then
@@ -28,7 +30,12 @@ end
 
 function ZoneFenceController:Start()
 	local folder = Workspace:WaitForChild("ZoneFences")
-	-- Repetido porque, com StreamingEnabled, os pedaços da cerca chegam aos poucos.
+	-- A compra abre a parede na hora; a repetição cobre pedaços que cheguem depois.
+	Players.LocalPlayer.AttributeChanged:Connect(function(name)
+		if string.sub(name, 1, 11) == "Credential_" then
+			refresh(folder)
+		end
+	end)
 	while true do
 		refresh(folder)
 		task.wait(REFRESH_SECONDS)
