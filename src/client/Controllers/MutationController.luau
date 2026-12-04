@@ -10,6 +10,7 @@ local Config = require(ReplicatedStorage.Shared.Config.MutationChamber)
 local Mutations = require(ReplicatedStorage.Shared.Config.Mutations)
 local Rarities = require(ReplicatedStorage.Shared.Config.Rarities)
 local Species = require(ReplicatedStorage.Shared.Config.Species)
+local Tutorial = require(ReplicatedStorage.Shared.Config.Tutorial)
 local Format = require(ReplicatedStorage.Shared.Util.Format)
 local NetClient = require(script.Parent.Parent.Net.NetClient)
 local Widgets = require(script.Parent.Parent.UI.Widgets)
@@ -44,7 +45,9 @@ local function row(parent: Instance, order: number, alien: any, gosma: number)
 	local mutate = Widgets.Button(
 		card,
 		"Mutate",
-		`{if affordable then "MUTAR" else "FALTA GOSMA"}\n{Format.Number(alien.Cost)}`,
+		`{if affordable then "MUTAR" else "FALTA GOSMA"}\n{if alien.Free
+			then "GRÁTIS"
+			else Format.Number(alien.Cost)}`,
 		if affordable then Colors.Green else Colors.Disabled
 	)
 	mutate.AnchorPoint = Vector2.new(1, 0)
@@ -56,7 +59,10 @@ local function row(parent: Instance, order: number, alien: any, gosma: number)
 		end)
 	end
 
-	local detail = if mutation
+	local detail = if alien.Free
+		then `Mutação grátis de novato: sai {Mutations.ById[Tutorial.FreeMutation].DisplayName}.`
+		elseif
+			mutation
 		then `Já é {mutation.DisplayName} ({times(mutation.Multiplier)}). A nova substitui esta.`
 		else "Sem mutação: qualquer resultado aumenta a produção."
 	local note = Widgets.FitLabel(card, detail, 12, if mutation then Colors.Orange else Colors.Muted)

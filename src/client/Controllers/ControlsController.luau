@@ -24,6 +24,7 @@ local CONTROLS = {
 	{ "V", "Radar: tirar ou guardar" },
 	{ "M", "Detector: som ligado ou não" },
 	{ "L", "Laboratório" },
+	{ "K", "Catálogo de espécies" },
 	{ "E (perto do painel)", "Coletar e descarregar" },
 	{ "X (segurar)", "Vender alien da câmara" },
 	{ "C (segurar)", "Selar ou tirar o selo" },
