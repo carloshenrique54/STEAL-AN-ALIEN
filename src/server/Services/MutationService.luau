@@ -95,10 +95,12 @@ end
 
 local function lockedNotice(player: Player, seconds: number)
 	local left = math.ceil(seconds)
+	-- Na tela, não no chat: no celular o chat fica fechado e o novato acharia que quebrou.
 	NetServer.Send(
 		player,
-		"Notice",
-		`A Câmara de Mutação libera em {left // 60}:{string.format("%02d", left % 60)}, com uma mutação grátis.`
+		"Toast",
+		`A Câmara de Mutação libera em {left // 60}:{string.format("%02d", left % 60)}, com uma mutação grátis.`,
+		"info"
 	)
 end
 
