@@ -18,6 +18,9 @@
 --   /limpardefesa      destranca a porta, zera a recarga, o escudo e o limite por vítima
 --   /evento [ovnis|tempestade] [ja]  força um evento (com o aviso de 15 s; "ja" pula o aviso)
 --   /evento fim        cancela o aviso ou encerra o evento; sem nada, mostra a agenda
+--   /tutorial [reiniciar|pular|mutacao]  mostra, recomeça ou encerra o tutorial; "mutacao"
+--                      libera agora a mutação grátis do novato
+--   /fora <minutos>    finge que você saiu há tantos minutos (ganhos offline)
 --   /resetdados        apaga o progresso e desconecta
 -- As respostas vão para o Output (servidor) e para o chat do jogador.
 
@@ -31,6 +34,7 @@ local DebugConfig = require(ReplicatedStorage.Shared.Config.Debug)
 local Economy = require(ReplicatedStorage.Shared.Config.Economy)
 local Events = require(ReplicatedStorage.Shared.Config.Events)
 local Mutations = require(ReplicatedStorage.Shared.Config.Mutations)
+local Tutorial = require(ReplicatedStorage.Shared.Config.Tutorial)
 local AlienService = require(script.Parent.AlienService)
 local BaseService = require(script.Parent.BaseService)
 local ChamberService = require(script.Parent.ChamberService)
@@ -40,8 +44,10 @@ local EventService = require(script.Parent.EventService)
 local FriendService = require(script.Parent.FriendService)
 local HuntService = require(script.Parent.HuntService)
 local MutationService = require(script.Parent.MutationService)
+local OfflineService = require(script.Parent.OfflineService)
 local SecurityService = require(script.Parent.SecurityService)
 local StealService = require(script.Parent.StealService)
+local TutorialService = require(script.Parent.TutorialService)
 local ZoneService = require(script.Parent.ZoneService)
 local NetServer = require(script.Parent.Parent.Net.NetServer)
 
@@ -263,7 +269,7 @@ local commands: { Command } = {
 			end
 			local list = {}
 			for _, spot in HuntService:GetSpots() do
-				if spot.Occupied and ZoneService:CanHunt(player, spot.Zone) then
+				if spot.Occupied and spot.Owner == nil and ZoneService:CanHunt(player, spot.Zone) then
 					table.insert(list, spot)
 				end
 			end
@@ -283,7 +289,9 @@ local commands: { Command } = {
 				return "personagem não carregado"
 			end
 			local spot = HuntService:GetNearestSpot(root.Position, "Hidden", function(candidate)
-				return candidate.Occupied and ZoneService:CanHunt(player, candidate.Zone)
+				return candidate.Occupied
+					and candidate.Owner == nil
+					and ZoneService:CanHunt(player, candidate.Zone)
 			end)
 			if not spot then
 				return "nenhum esconderijo escondido"
@@ -312,6 +320,43 @@ local commands: { Command } = {
 				end
 			end
 			return "uso: /evento [ovnis|tempestade] [ja] | /evento fim"
+		end,
+	},
+	{
+		Alias = "/tutorial",
+		Run = function(player, args)
+			local data = DataService:GetData(player)
+			if not data then
+				return "perfil não carregado"
+			end
+			if args[1] == "reiniciar" then
+				TutorialService:SetStep(player, "Hunt")
+				data.Tutorial.MutationUsed = false
+				DataService:SetPlaytime(player, 0)
+			elseif args[1] == "pular" then
+				TutorialService:SetStep(player, "Done")
+			elseif args[1] == "mutacao" then
+				data.Tutorial.MutationUsed = false
+				DataService:SetPlaytime(
+					player,
+					math.max(DataService:GetPlaytime(player), Tutorial.MutationUnlockSeconds)
+				)
+			elseif args[1] then
+				return "uso: /tutorial [reiniciar|pular|mutacao]"
+			end
+			local state, left = MutationService:GetState(player)
+			return `passo {data.Tutorial.Step} | mutação {state} ({math.ceil(left)} s)`
+		end,
+	},
+	{
+		Alias = "/fora",
+		Run = function(player, args)
+			local minutes = tonumber(args[1])
+			if not minutes or minutes ~= minutes or minutes <= 0 or minutes == math.huge then
+				return "uso: /fora <minutos>"
+			end
+			OfflineService:Simulate(player, math.floor(minutes * 60))
+			return `voltou depois de {minutes} min, saldo {CurrencyService:Get(player)}`
 		end,
 	},
 	{

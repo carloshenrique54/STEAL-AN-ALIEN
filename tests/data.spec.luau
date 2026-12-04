@@ -32,6 +32,20 @@ return function()
 	)
 	Check.that(type(v4.RobbedBy) == "table" and v4.ShieldUntil == 0, "v5 sem roubos nem escudo")
 
+	-- v6: veterano pula o tutorial; quem entrou e não fez nada ainda passa por ele.
+	local veteran = Template.Create() :: any
+	veteran.Version = 5
+	veteran.Tutorial = nil
+	veteran.Stats.Captures = 3
+	Check.that(Migrations.Run(veteran) == true, "perfil v5 é aceito")
+	Check.that(veteran.Tutorial.Step == "Done" and veteran.Tutorial.MutationUsed, "veterano sem tutorial")
+	local idle = Template.Create() :: any
+	idle.Version = 5
+	idle.Tutorial = nil
+	idle.PlaytimeSeconds = 20
+	Migrations.Run(idle)
+	Check.that(idle.Tutorial.Step == "Hunt" and not idle.Tutorial.MutationUsed, "novato faz o tutorial")
+
 	local future = Template.Create()
 	future.Version = Migrations.CURRENT_VERSION + 1
 	Check.that(Migrations.Run(future) == false, "perfil de versão futura é recusado")

@@ -7,7 +7,7 @@
 
 local Migrations = {}
 
-Migrations.CURRENT_VERSION = 5
+Migrations.CURRENT_VERSION = 6
 
 local steps: { [number]: (data: any) -> () } = {
 	-- v2 (Etapa 3): horário de recolhimento por câmara. Aliens já nas câmaras começam a
@@ -36,6 +36,14 @@ local steps: { [number]: (data: any) -> () } = {
 		end
 		data.RobbedBy = data.RobbedBy or {}
 		data.ShieldUntil = data.ShieldUntil or 0
+	end,
+	-- v6 (Etapa 9): primeira experiência. Quem já jogou não refaz o tutorial nem ganha a
+	-- mutação grátis de novato.
+	[6] = function(data)
+		local played = (data.Stats ~= nil and (data.Stats.Captures or 0) > 0)
+			or (data.Aliens ~= nil and next(data.Aliens) ~= nil)
+			or (data.PlaytimeSeconds or 0) >= 300
+		data.Tutorial = { Step = if played then "Done" else "Hunt", MutationUsed = played }
 	end,
 }
 

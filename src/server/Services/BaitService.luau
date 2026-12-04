@@ -10,6 +10,7 @@ local Workspace = game:GetService("Workspace")
 local Baits = require(ReplicatedStorage.Shared.Config.Baits)
 local Harpoon = require(ReplicatedStorage.Shared.Config.Harpoon)
 local Hunt = require(ReplicatedStorage.Shared.Config.Hunt)
+local Tutorial = require(ReplicatedStorage.Shared.Config.Tutorial)
 local Aim = require(ReplicatedStorage.Shared.Logic.Aim)
 local BaitShop = require(ReplicatedStorage.Shared.Logic.BaitShop)
 local Steal = require(ReplicatedStorage.Shared.Logic.Steal)
@@ -62,16 +63,6 @@ local function onThrow(player: Player, ...: any)
 	end
 	cooldownUntil[player] = now + Hunt.BaitThrowCooldownSeconds
 
-	local useFree = false
-	if bait.FreeEverySeconds then
-		local readyAt = player:GetAttribute("FreeBaitReadyAt")
-		useFree = type(readyAt) ~= "number" or Workspace:GetServerTimeNow() >= readyAt
-	end
-	if not useFree and (data.BaitStock[bait.Id] or 0) <= 0 then
-		notice(player, `Você não tem iscas {bait.DisplayName}. Compre na loja de iscas.`)
-		return
-	end
-
 	local origin = root.Position + Vector3.new(0, Harpoon.EyeHeight, 0)
 	local dir = direction :: Vector3
 	local candidates: { Aim.Candidate } = {}
@@ -81,6 +72,7 @@ local function onThrow(player: Player, ...: any)
 			spot.State == "Hidden"
 			and spot.BaitedBy == nil
 			and spot.ClaimedBy == nil
+			and HuntService:CanUse(spot, player)
 			and ZoneService:CanHunt(player, spot.Zone)
 		then
 			table.insert(
@@ -110,14 +102,29 @@ local function onThrow(player: Player, ...: any)
 		)
 		return
 	end
-	if not HuntService:CanBait() then
+	-- No montinho do tutorial a isca não gasta estoque nem a grátis.
+	local tutorial = spot.Owner == player
+	local useFree = false
+	if bait.FreeEverySeconds then
+		local readyAt = player:GetAttribute("FreeBaitReadyAt")
+		useFree = type(readyAt) ~= "number" or Workspace:GetServerTimeNow() >= readyAt
+	end
+	if not tutorial and not useFree and (data.BaitStock[bait.Id] or 0) <= 0 then
+		notice(player, `Você não tem iscas {bait.DisplayName}. Compre na loja de iscas.`)
+		return
+	end
+	if not tutorial and not HuntService:CanBait() then
 		notice(player, "Já há aliens demais soltos no mapa. Tente de novo em instantes.")
 		return
 	end
 
-	local delay = Hunt.BaitDelayMinSeconds
-		+ math.random() * (Hunt.BaitDelayMaxSeconds - Hunt.BaitDelayMinSeconds)
+	local delay = if tutorial
+		then Tutorial.BaitDelaySeconds
+		else Hunt.BaitDelayMinSeconds + math.random() * (Hunt.BaitDelayMaxSeconds - Hunt.BaitDelayMinSeconds)
 	if not HuntService:Bait(spot, player, bait.Multipliers, delay, bait.Color) then
+		return
+	end
+	if tutorial then
 		return
 	end
 	if useFree then

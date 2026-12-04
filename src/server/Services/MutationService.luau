@@ -13,7 +13,9 @@ local Config = require(ReplicatedStorage.Shared.Config.MutationChamber)
 local Mutations = require(ReplicatedStorage.Shared.Config.Mutations)
 local Rarities = require(ReplicatedStorage.Shared.Config.Rarities)
 local Species = require(ReplicatedStorage.Shared.Config.Species)
+local Tutorial = require(ReplicatedStorage.Shared.Config.Tutorial)
 local MutationLogic = require(ReplicatedStorage.Shared.Logic.Mutation)
+local TutorialLogic = require(ReplicatedStorage.Shared.Logic.Tutorial)
 local Format = require(ReplicatedStorage.Shared.Util.Format)
 local AlienModel = require(script.Parent.Parent.Aliens.AlienModel)
 local AlienService = require(script.Parent.AlienService)
@@ -78,6 +80,28 @@ local function isNear(player: Player): boolean
 	return (root.Position - console.Position).Magnitude <= Config.UseDistance
 end
 
+-- A máquina do novato fica fechada nos primeiros minutos e depois dá uma mutação grátis.
+function MutationService:GetState(player: Player): (TutorialLogic.MutationState, number)
+	local data = DataService:GetData(player)
+	if not data then
+		return "Locked", 0
+	end
+	return TutorialLogic.Mutation(
+		data.Tutorial.MutationUsed,
+		DataService:GetPlaytime(player),
+		Tutorial.MutationUnlockSeconds
+	)
+end
+
+local function lockedNotice(player: Player, seconds: number)
+	local left = math.ceil(seconds)
+	NetServer.Send(
+		player,
+		"Notice",
+		`A Câmara de Mutação libera em {left // 60}:{string.format("%02d", left % 60)}, com uma mutação grátis.`
+	)
+end
+
 -- Aliens das câmaras que podem entrar na máquina, com o preço de cada um.
 local function offers(player: Player): { { [string]: any } }
 	local data = DataService:GetData(player)
@@ -85,16 +109,20 @@ local function offers(player: Player): { { [string]: any } }
 	if not data then
 		return list
 	end
+	local state = MutationService:GetState(player)
 	for slot = 1, AlienService:GetChamberCount(player) do
 		local alienId = data.Chambers[tostring(slot)]
 		local record = if alienId then data.Aliens[alienId] else nil
 		if alienId and record and AlienService:IsAvailable(player, alienId) then
+			-- A grátis só vale em quem não tem mutação: nunca piora um alien.
+			local free = state == "Free" and record.Mutation == nil
 			table.insert(list, {
 				Id = alienId,
 				Species = record.Species,
 				Mutation = record.Mutation,
 				GosmaPerSecond = AlienService:GetGosmaPerSecond(record),
-				Cost = AlienService:GetMutationCost(record),
+				Cost = if free then 0 else AlienService:GetMutationCost(record),
+				Free = free,
 			})
 		end
 	end
@@ -254,18 +282,26 @@ local function onStart(player: Player, ...: any)
 		NetServer.Send(player, "Notice", "A máquina já está trabalhando.")
 		return
 	end
+	local state, left = MutationService:GetState(player)
+	if state == "Locked" then
+		lockedNotice(player, left)
+		NetServer.Send(player, "MutationOffers", {})
+		return
+	end
 	local record = AlienService:GetAlien(player, alienId)
-	if not record or not AlienService:GetChamberAlienIdOf(player, alienId) then
+	local data = DataService:GetData(player)
+	if not data or not record or not AlienService:GetChamberAlienIdOf(player, alienId) then
 		NetServer.Send(player, "MutationOffers", offers(player))
 		return
 	end
-	local cost = AlienService:GetMutationCost(record)
-	if not CurrencyService:TrySpend(player, cost) then
+	local free = state == "Free" and record.Mutation == nil
+	local cost = if free then 0 else AlienService:GetMutationCost(record)
+	if cost > 0 and not CurrencyService:TrySpend(player, cost) then
 		NetServer.Send(player, "Notice", `Gosma insuficiente: a mutação custa {Format.Number(cost)}.`)
 		return
 	end
 
-	local result = MutationService:Roll()
+	local result = if free then Tutorial.FreeMutation else MutationService:Roll()
 	local entry: Entry = {
 		AlienId = alienId,
 		Species = record.Species,
@@ -278,8 +314,13 @@ local function onStart(player: Player, ...: any)
 		Frame = 0,
 	}
 	if not AlienService:StartMutation(player, alienId, entry.Mutation, Config.DurationSeconds) then
-		CurrencyService:Add(player, cost)
+		if cost > 0 then
+			CurrencyService:Add(player, cost)
+		end
 		return
+	end
+	if free then
+		data.Tutorial.MutationUsed = true
 	end
 	running[player] = entry
 	showBusy(player, entry)
@@ -310,6 +351,11 @@ local function setupMachine(player: Player, base: Model)
 		end
 		if running[player] then
 			NetServer.Send(player, "Notice", "A máquina já está trabalhando.")
+			return
+		end
+		local state, left = MutationService:GetState(player)
+		if state == "Locked" then
+			lockedNotice(player, left)
 			return
 		end
 		local list = offers(player)

@@ -7,6 +7,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local BackpackConfig = require(ReplicatedStorage.Shared.Config.Backpack)
 local BackpackLogic = require(ReplicatedStorage.Shared.Logic.Backpack)
+local CatalogLogic = require(ReplicatedStorage.Shared.Logic.Catalog)
 local MutationLogic = require(ReplicatedStorage.Shared.Logic.Mutation)
 local Economy = require(ReplicatedStorage.Shared.Config.Economy)
 local Mutations = require(ReplicatedStorage.Shared.Config.Mutations)
@@ -21,6 +22,7 @@ local Signal = require(ReplicatedStorage.Shared.Util.Signal)
 local Types = require(ReplicatedStorage.Shared.Types)
 local CurrencyService = require(script.Parent.CurrencyService)
 local DataService = require(script.Parent.DataService)
+local NetServer = require(script.Parent.Parent.Net.NetServer)
 
 -- Roubo em andamento. O alien continua nos dados do dono (a posse só passa quando o ladrão o
 -- coloca numa câmara própria); aqui fica quem o está levando. Só em memória: quem sai, sai com
@@ -55,8 +57,44 @@ local function syncBackpack(player: Player, data: Types.PlayerData)
 	)
 end
 
+-- Colunas do Catálogo: o estado normal e as mutações, na ordem.
+local catalogStates: { string } = { Mutations.NormalKey }
+for _, mutation in Mutations.List do
+	table.insert(catalogStates, mutation.Id)
+end
+
+-- Replica ao dono um número por espécie, com um bit por estado descoberto.
+local function syncCatalog(player: Player, data: Types.PlayerData, speciesId: string)
+	player:SetAttribute(`Catalog_{speciesId}`, CatalogLogic.Mask(data.Catalog[speciesId], catalogStates))
+end
+
+-- Anota no Catálogo e, se for novidade, avisa o dono.
+local function discover(player: Player, data: Types.PlayerData, speciesId: string, mutationId: string?)
+	if not CatalogLogic.Register(data.Catalog, speciesId, mutationId or Mutations.NormalKey) then
+		return
+	end
+	syncCatalog(player, data, speciesId)
+	local name = Species.ById[speciesId].DisplayName
+	local mutation = if mutationId then Mutations.ById[mutationId] else nil
+	if mutation then
+		name ..= ` {mutation.DisplayName}`
+	end
+	NetServer.Send(player, "Toast", `Novo no Catálogo: {name}!`, "good")
+end
+
+-- Perfis antigos (ou quem saiu no meio de um experimento): tudo o que o jogador tem entra.
+local function loadCatalog(player: Player, data: Types.PlayerData)
+	for _, record in data.Aliens do
+		CatalogLogic.Register(data.Catalog, record.Species, record.Mutation or Mutations.NormalKey)
+	end
+	for _, species in Species.List do
+		syncCatalog(player, data, species.Id)
+	end
+end
+
 function AlienService:Init()
 	DataService.ProfileLoaded:Connect(syncBackpack)
+	DataService.ProfileLoaded:Connect(loadCatalog)
 	Players.PlayerRemoving:Connect(function(player)
 		busy[player] = nil
 	end)
@@ -327,6 +365,7 @@ function AlienService:CompleteTheft(thief: Player, slot: number): Types.AlienRec
 	thiefData.ChamberCollectedAt[key] = os.time()
 	thiefData.Stats.Steals += 1
 	thefts[thief] = nil
+	discover(thief, thiefData, moved.Species, moved.Mutation)
 
 	if pending > 0 then
 		CurrencyService:Add(owner, pending)
@@ -392,12 +431,6 @@ local function settle(player: Player, data: Types.PlayerData, record: Types.Alie
 	end
 end
 
-local function register(data: Types.PlayerData, speciesId: string, mutationId: string)
-	local entry = data.Catalog[speciesId] or {}
-	entry[mutationId] = true
-	data.Catalog[speciesId] = entry
-end
-
 -- Mutação de graça (Tempestade Radioativa) num alien de câmara: vale na hora, sem tubo.
 function AlienService:GrantMutation(player: Player, alienId: string, mutationId: string): boolean
 	local data = DataService:GetData(player)
@@ -414,7 +447,7 @@ function AlienService:GrantMutation(player: Player, alienId: string, mutationId:
 	record.Mutation = mutationId
 	data.ChamberCollectedAt[key] = os.time()
 	data.Stats.Mutations += 1
-	register(data, record.Species, mutationId)
+	discover(player, data, record.Species, mutationId)
 	AlienService.ChamberChanged:Fire(player, slot, alienId)
 	return true
 end
@@ -442,7 +475,6 @@ function AlienService:StartMutation(
 	record.Mutation = mutationId
 	data.ChamberCollectedAt[key] = os.time() + seconds
 	data.Stats.Mutations += 1
-	register(data, record.Species, mutationId)
 
 	local own = busy[player] or {}
 	own[alienId] = true
@@ -455,6 +487,12 @@ function AlienService:FinishMutation(player: Player, alienId: string)
 	local own = busy[player]
 	if own then
 		own[alienId] = nil
+	end
+	-- Só agora o resultado entra no Catálogo: antes a roleta ainda está girando.
+	local data = DataService:GetData(player)
+	local record = if data then data.Aliens[alienId] else nil
+	if data and record then
+		discover(player, data, record.Species, record.Mutation)
 	end
 	local slot = AlienService:GetChamberAlienIdOf(player, alienId)
 	if slot then
@@ -520,9 +558,7 @@ function AlienService:Give(player: Player, speciesId: string, mutationId: string
 		Mutation = mutationId,
 		CapturedAt = os.time(),
 	} :: Types.AlienRecord
-	if mutationId then
-		register(data, speciesId, mutationId)
-	end
+	discover(player, data, speciesId, mutationId)
 	return id
 end
 

@@ -11,6 +11,8 @@
 -- calcula a posição quando precisa (GetAlienPosition) e cada cliente anima a sua cópia.
 -- Cápsula de evento (atributo Capsule): um alien já fora, sem rocha (Pod no lugar), que some em
 -- vez de se esconder e não conta nos limites do mapa.
+-- Montinho particular (atributo Owner = UserId): o esconderijo do tutorial. Só o dono usa, só sai
+-- com isca, solta sempre a mesma espécie e também fica fora dos limites do mapa.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Workspace = game:GetService("Workspace")
@@ -22,6 +24,7 @@ local Mutations = require(ReplicatedStorage.Shared.Config.Mutations)
 local Plots = require(ReplicatedStorage.Shared.Config.Plots)
 local Rarities = require(ReplicatedStorage.Shared.Config.Rarities)
 local Species = require(ReplicatedStorage.Shared.Config.Species)
+local Tutorial = require(ReplicatedStorage.Shared.Config.Tutorial)
 local Zones = require(ReplicatedStorage.Shared.Config.Zones)
 local Flee = require(ReplicatedStorage.Shared.Logic.Flee)
 local Production = require(ReplicatedStorage.Shared.Logic.Production)
@@ -39,6 +42,10 @@ export type Spot = {
 	Occupied: boolean,
 	-- Alien de cápsula de evento: qualquer um pode arpoar.
 	Capsule: boolean,
+	-- Montinho do tutorial: dono, espécie que sai e se o puxão é impossível de falhar.
+	Owner: Player?,
+	ForcedSpecies: string?,
+	Safe: boolean,
 	Alien: Part?,
 	-- Mutação ganha ainda solto (Tempestade Radioativa): vai junto na captura.
 	Mutation: string?,
@@ -60,6 +67,8 @@ export type Spot = {
 
 local ROCK_SIZE = Vector3.new(7, 4, 7)
 local ROCK_COLOR = Color3.fromRGB(176, 120, 84)
+local MOUND_SIZE = Vector3.new(8, 3, 8)
+local MOUND_COLOR = Color3.fromRGB(255, 212, 128)
 local EMERGE_DISTANCE = 6
 
 local spots: { [number]: Spot } = {}
@@ -77,6 +86,11 @@ for _, species in Species.List do
 end
 
 local HuntService = {}
+
+-- Esconderijo comum do mapa: entra nas cotas das zonas e nos limites.
+local function isCommon(spot: Spot): boolean
+	return not spot.Capsule and spot.Owner == nil
+end
 
 local function activeZones(): { Zones.Zone }
 	local active = {}
@@ -120,6 +134,9 @@ local function newSpot(zone: Zones.Zone, position: Vector3): Spot
 		State = "Hidden",
 		Occupied = false,
 		Capsule = false,
+		Owner = nil,
+		ForcedSpecies = nil,
+		Safe = false,
 		Alien = nil,
 		Mutation = nil,
 		Motion = nil,
@@ -181,7 +198,7 @@ end
 local function countInZone(zoneId: string): number
 	local count = 0
 	for _, spot in spots do
-		if spot.Zone == zoneId and not spot.Capsule then
+		if spot.Zone == zoneId and isCommon(spot) then
 			count += 1
 		end
 	end
@@ -194,7 +211,7 @@ local function balanceOccupancy()
 		local total, occupied = 0, 0
 		local empty: { Spot } = {}
 		for _, spot in spots do
-			if spot.Zone == zone.Id and not spot.Capsule then
+			if spot.Zone == zone.Id and isCommon(spot) then
 				total += 1
 				if spot.Occupied then
 					occupied += 1
@@ -301,21 +318,25 @@ function HuntService:Emerge(spot: Spot, forcedSpeciesId: string?)
 	spot.BaitMultipliers = nil
 	local baitOwner = consumeBait(spot)
 
-	local speciesId = if forcedSpeciesId and Species.ById[forcedSpeciesId]
-		then forcedSpeciesId
+	local forced = spot.ForcedSpecies or forcedSpeciesId
+	local speciesId = if forced and Species.ById[forced]
+		then forced
 		else HuntService:RollSpecies(spot.Zone, multipliers)
 	local angle = math.random() * math.pi * 2
 	releaseAlien(
 		spot,
 		speciesId,
 		spot.Position.X + math.cos(angle) * EMERGE_DISTANCE,
-		spot.Position.Z + math.sin(angle) * EMERGE_DISTANCE
+		spot.Position.Z + math.sin(angle) * EMERGE_DISTANCE,
+		if spot.Owner then Tutorial.OutsideSeconds else nil
 	)
 	if baitOwner then
 		spot.ReservedFor = baitOwner
 		spot.ReservedUntil = os.clock() + Hunt.BaitReserveSeconds
 	end
-	outsideCount += 1
+	if isCommon(spot) then
+		outsideCount += 1
+	end
 end
 
 -- Cápsula de evento: um alien já fora do esconderijo no ponto (x, z) da zona.
@@ -351,6 +372,79 @@ function HuntService:DropCapsule(
 	releaseAlien(spot, speciesId, x, z, seconds)
 	spot.Model.Parent = folder
 	return spot
+end
+
+-- Montinho particular num ponto da zona. As rochas comuns paradas em volta saem do caminho
+-- (o mapa repõe em outro lugar), para o sinal do Detector não confundir.
+function HuntService:CreatePrivate(
+	owner: Player,
+	zoneId: string,
+	x: number,
+	z: number,
+	speciesId: string,
+	safe: boolean
+): Spot
+	for id, other in spots do
+		local away = Vector3.new(other.Position.X - x, 0, other.Position.Z - z).Magnitude
+		if
+			isCommon(other)
+			and other.State == "Hidden"
+			and other.BaitedBy == nil
+			and away < Hunt.MinSpotSpacing
+		then
+			spots[id] = nil
+			spotCount -= 1
+			other.Model:Destroy()
+		end
+	end
+
+	local position = Vector3.new(x, Plots.GroundY + MOUND_SIZE.Y / 2, z)
+	local spot = newSpot(Zones.ById[zoneId], position)
+	spot.Owner = owner
+	spot.ForcedSpecies = speciesId
+	spot.Safe = safe
+	spot.Occupied = true
+	spot.Model:SetAttribute("Occupied", true)
+	spot.Model:SetAttribute("Owner", owner.UserId)
+
+	local mound = Instance.new("Part")
+	mound.Name = "Rock"
+	mound.Anchored = true
+	mound.Size = MOUND_SIZE
+	mound.CFrame = CFrame.new(position)
+	mound.Color = MOUND_COLOR
+	mound.Material = Enum.Material.Sand
+	mound.Parent = spot.Model
+	local dome = Instance.new("SpecialMesh")
+	dome.MeshType = Enum.MeshType.Sphere
+	dome.Parent = mound
+	spot.Model.PrimaryPart = mound
+	spot.Model.Parent = folder
+
+	spots[spot.Id] = spot
+	return spot
+end
+
+-- Tira o montinho do mapa (fim do passo ou saída do dono).
+function HuntService:RemovePrivate(spot: Spot)
+	if spot.Owner and spots[spot.Id] == spot then
+		spots[spot.Id] = nil
+		spot.State = "Hidden"
+		spot.ClaimedBy = nil
+		spot.Alien = nil
+		spot.Motion = nil
+		spot.Model:Destroy()
+	end
+end
+
+-- O montinho ainda existe?
+function HuntService:Exists(spot: Spot): boolean
+	return spots[spot.Id] == spot
+end
+
+-- Este jogador pode usar o esconderijo? Montinhos particulares são só do dono.
+function HuntService:CanUse(spot: Spot, player: Player): boolean
+	return spot.Owner == nil or spot.Owner == player
 end
 
 -- Quantas cápsulas há no mapa e quantas delas estão arpoadas.
@@ -424,7 +518,8 @@ function HuntService:Bait(
 		or not spot.Occupied
 		or spot.BaitedBy ~= nil
 		or spots[spot.Id] ~= spot
-		or not HuntService:CanBait()
+		or (spot.Owner == nil and not HuntService:CanBait())
+		or not HuntService:CanUse(spot, player)
 	then
 		return false
 	end
@@ -472,7 +567,9 @@ function HuntService:Hide(spot: Spot)
 	spot.ReservedFor = nil
 	spot.ReservedUntil = 0
 	spot.Model:SetAttribute("State", "Hidden")
-	outsideCount -= 1
+	if isCommon(spot) then
+		outsideCount -= 1
+	end
 end
 
 -- Reserva o alien para um caçador. Falha se já foi arpoado por outro ou não está fora.
@@ -505,7 +602,7 @@ function HuntService:Capture(spot: Spot)
 		return
 	end
 	spots[spot.Id] = nil
-	if not spot.Capsule then
+	if isCommon(spot) then
 		spotCount -= 1
 		outsideCount -= 1
 	end
@@ -522,7 +619,7 @@ end
 function HuntService:GetOccupiedCount(): number
 	local count = 0
 	for _, spot in spots do
-		if spot.Occupied and not spot.Capsule then
+		if spot.Occupied and isCommon(spot) then
 			count += 1
 		end
 	end
@@ -578,7 +675,7 @@ local function emergeRandom()
 	local hidden: { Spot } = {}
 	for _, spot in spots do
 		-- Esconderijo com isca já tem hora para soltar o alien: não gasta a vaga dele.
-		if spot.State == "Hidden" and spot.Occupied and spot.BaitedBy == nil then
+		if spot.State == "Hidden" and spot.Occupied and spot.BaitedBy == nil and spot.Owner == nil then
 			table.insert(hidden, spot)
 		end
 	end

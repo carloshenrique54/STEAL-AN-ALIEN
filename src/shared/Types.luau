@@ -42,6 +42,11 @@ export type PlayerData = {
 	Credentials: { [string]: boolean },
 	-- [speciesId] = { [mutationId ou "Normal"] = true }
 	Catalog: { [string]: { [string]: boolean } },
+	-- Primeira experiência: passo atual (Logic/Tutorial) e se a mutação grátis já foi usada.
+	Tutorial: {
+		Step: string,
+		MutationUsed: boolean,
+	},
 	PlaytimeSeconds: number,
 	LastSeen: number,
 	Stats: {
