@@ -4,6 +4,7 @@
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local Workspace = game:GetService("Workspace")
 
 local BaseLayout = require(ReplicatedStorage.Shared.Logic.BaseLayout)
 local BaseLevels = require(ReplicatedStorage.Shared.Config.BaseLevels)
@@ -63,6 +64,12 @@ local function moveToBase(player: Player, character: Model)
 	if not character:WaitForChild("HumanoidRootPart", 10) then
 		return
 	end
+	-- CharacterAdded dispara antes de o Roblox pôr o personagem no SpawnLocation do mapa: mover
+	-- cedo demais seria desfeito.
+	if not character:IsDescendantOf(Workspace) then
+		character.AncestryChanged:Wait()
+	end
+	task.wait()
 	if bases[player] == base and character.Parent ~= nil then
 		character:PivotTo(spawn.CFrame + Vector3.new(0, 3, 0))
 	end
