@@ -117,6 +117,13 @@ local definitions: { [string]: Definition } = {
 	Toast = { Direction = "ToClient" },
 	-- Um alien roubado voltou para casa: (posição de onde saiu, posição da câmara, espécie, mutação).
 	AlienReturned = { Direction = "ToClient" },
+
+	-- Eventos de servidor. A agenda vai nos atributos do Workspace (EventId, EventPhase,
+	-- EventEndsAt); estes são só os efeitos.
+	-- Uma cápsula saiu do OVNI: (de onde, onde cai, segundos de queda).
+	CapsuleDrop = { Direction = "ToClient" },
+	-- Um raio da tempestade caiu num alien: (posição, mutação ganha ou nil).
+	StormStrike = { Direction = "ToClient" },
 }
 
 return table.freeze(definitions)

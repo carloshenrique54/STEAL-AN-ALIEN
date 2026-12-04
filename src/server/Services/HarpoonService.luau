@@ -17,6 +17,7 @@ local Workspace = game:GetService("Workspace")
 local FleeConfig = require(ReplicatedStorage.Shared.Config.Flee)
 local Harpoon = require(ReplicatedStorage.Shared.Config.Harpoon)
 local MinigameConfig = require(ReplicatedStorage.Shared.Config.Minigames)
+local Mutations = require(ReplicatedStorage.Shared.Config.Mutations)
 local Species = require(ReplicatedStorage.Shared.Config.Species)
 local Aim = require(ReplicatedStorage.Shared.Logic.Aim)
 local Minigames = require(ReplicatedStorage.Shared.Logic.Minigames)
@@ -150,8 +151,9 @@ local function onFire(player: Player, ...: any)
 			position
 			and spot.ClaimedBy == nil
 			and not HuntService:IsReservedForOther(spot, player, now)
-			-- Alien de zona cercada só pode ser arpoado por quem tem a credencial.
-			and ZoneService:CanHunt(player, spot.Zone)
+			-- Alien de zona cercada só pode ser arpoado por quem tem a credencial; o de cápsula
+			-- de evento, por qualquer um.
+			and (spot.Capsule or ZoneService:CanHunt(player, spot.Zone))
 		then
 			local offset = position - origin
 			if offset.Magnitude <= Harpoon.Range and Workspace:Raycast(origin, offset, params) == nil then
@@ -197,9 +199,13 @@ local function finish(player: Player, result: string)
 	if result == "Captured" then
 		local species = Species.ById[entry.SpeciesId]
 		local data = DataService:GetData(player)
-		local text = `Capturou {species.DisplayName} ({species.Rarity})!`
+		-- Pode ter ganhado uma mutação ainda solto, até no meio do puxão.
+		local mutationId = entry.Spot.Mutation
+		local mutation = if mutationId then Mutations.ById[mutationId] else nil
+		local name = if mutation then `{species.DisplayName} {mutation.DisplayName}` else species.DisplayName
+		local text = `Capturou {name} ({species.Rarity})!`
 		if data then
-			local id = AlienService:Give(player, entry.SpeciesId, nil)
+			local id = AlienService:Give(player, entry.SpeciesId, mutationId)
 			data.Stats.Captures += 1
 			if id and AlienService:AddToBackpack(player, id) then
 				text ..= ` Mochila {#data.Backpack}/{AlienService:GetBackpackCapacity(player)}.`

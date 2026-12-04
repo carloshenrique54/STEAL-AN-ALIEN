@@ -9,6 +9,8 @@
 --   Behavior, Home, Seed, EmergedAt e ClaimedAt).
 -- O alien foge conforme o comportamento da espécie (Logic/Flee). O servidor não move a peça:
 -- calcula a posição quando precisa (GetAlienPosition) e cada cliente anima a sua cópia.
+-- Cápsula de evento (atributo Capsule): um alien já fora, sem rocha (Pod no lugar), que some em
+-- vez de se esconder e não conta nos limites do mapa.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Workspace = game:GetService("Workspace")
@@ -16,6 +18,7 @@ local Workspace = game:GetService("Workspace")
 local Baits = require(ReplicatedStorage.Shared.Config.Baits)
 local FleeConfig = require(ReplicatedStorage.Shared.Config.Flee)
 local Hunt = require(ReplicatedStorage.Shared.Config.Hunt)
+local Mutations = require(ReplicatedStorage.Shared.Config.Mutations)
 local Plots = require(ReplicatedStorage.Shared.Config.Plots)
 local Rarities = require(ReplicatedStorage.Shared.Config.Rarities)
 local Species = require(ReplicatedStorage.Shared.Config.Species)
@@ -34,7 +37,11 @@ export type Spot = {
 	State: "Hidden" | "Out",
 	-- Há um alien nesta rocha? Quem tem alien fora também conta.
 	Occupied: boolean,
+	-- Alien de cápsula de evento: qualquer um pode arpoar.
+	Capsule: boolean,
 	Alien: Part?,
+	-- Mutação ganha ainda solto (Tempestade Radioativa): vai junto na captura.
+	Mutation: string?,
 	-- Movimento de fuga do alien que está fora (instantes em Workspace:GetServerTimeNow()).
 	Motion: Flee.Motion?,
 	-- Caçador que arpoou o alien: ninguém mais pode arpoá-lo enquanto durar o puxão.
@@ -93,6 +100,40 @@ local function pickSpecies(rarityId: string): string
 	error("nenhuma espécie configurada")
 end
 
+-- Dados e Model de um esconderijo novo, ainda sem peça nenhuma.
+local function newSpot(zone: Zones.Zone, position: Vector3): Spot
+	local id = nextSpotId
+	nextSpotId += 1
+
+	local model = Instance.new("Model")
+	model.Name = `Spot{id}`
+	model:SetAttribute("SpotId", id)
+	model:SetAttribute("Zone", zone.Id)
+	model:SetAttribute("State", "Hidden")
+	model:SetAttribute("Occupied", false)
+
+	return {
+		Id = id,
+		Zone = zone.Id,
+		Position = position,
+		Model = model,
+		State = "Hidden",
+		Occupied = false,
+		Capsule = false,
+		Alien = nil,
+		Mutation = nil,
+		Motion = nil,
+		ClaimedBy = nil,
+		BaitedBy = nil,
+		BaitMultipliers = nil,
+		BaitPart = nil,
+		EmergeAt = 0,
+		ReservedFor = nil,
+		ReservedUntil = 0,
+		ExpiresAt = 0,
+	}
+end
+
 local function createSpot(zone: Zones.Zone): Spot?
 	local points: { SpotPlacement.Point } = {}
 	for _, spot in spots do
@@ -116,16 +157,8 @@ local function createSpot(zone: Zones.Zone): Spot?
 		return nil
 	end
 
-	local id = nextSpotId
-	nextSpotId += 1
 	local position = Vector3.new(point.X, Plots.GroundY + ROCK_SIZE.Y / 2, point.Z)
-
-	local model = Instance.new("Model")
-	model.Name = `Spot{id}`
-	model:SetAttribute("SpotId", id)
-	model:SetAttribute("Zone", zone.Id)
-	model:SetAttribute("State", "Hidden")
-	model:SetAttribute("Occupied", false)
+	local spot = newSpot(zone, position)
 
 	local rock = Instance.new("Part")
 	rock.Name = "Rock"
@@ -136,29 +169,11 @@ local function createSpot(zone: Zones.Zone): Spot?
 	rock.Material = Enum.Material.Slate
 	rock.TopSurface = Enum.SurfaceType.Smooth
 	rock.BottomSurface = Enum.SurfaceType.Smooth
-	rock.Parent = model
-	model.PrimaryPart = rock
-	model.Parent = folder
+	rock.Parent = spot.Model
+	spot.Model.PrimaryPart = rock
+	spot.Model.Parent = folder
 
-	local spot: Spot = {
-		Id = id,
-		Zone = zone.Id,
-		Position = position,
-		Model = model,
-		State = "Hidden",
-		Occupied = false,
-		Alien = nil,
-		Motion = nil,
-		ClaimedBy = nil,
-		BaitedBy = nil,
-		BaitMultipliers = nil,
-		BaitPart = nil,
-		EmergeAt = 0,
-		ReservedFor = nil,
-		ReservedUntil = 0,
-		ExpiresAt = 0,
-	}
-	spots[id] = spot
+	spots[spot.Id] = spot
 	spotCount += 1
 	return spot
 end
@@ -166,7 +181,7 @@ end
 local function countInZone(zoneId: string): number
 	local count = 0
 	for _, spot in spots do
-		if spot.Zone == zoneId then
+		if spot.Zone == zoneId and not spot.Capsule then
 			count += 1
 		end
 	end
@@ -179,7 +194,7 @@ local function balanceOccupancy()
 		local total, occupied = 0, 0
 		local empty: { Spot } = {}
 		for _, spot in spots do
-			if spot.Zone == zone.Id then
+			if spot.Zone == zone.Id and not spot.Capsule then
 				total += 1
 				if spot.Occupied then
 					occupied += 1
@@ -230,6 +245,51 @@ local function consumeBait(spot: Spot): Player?
 	return owner
 end
 
+-- Sorteia a espécie que aparece numa zona: a raridade respeita o teto da zona e os pesos extras
+-- (iscas ou eventos) por cima dos pesos base.
+function HuntService:RollSpecies(zoneId: string, multipliers: { [string]: number }?): string
+	local maxOrder = Rarities.ById[Zones.ById[zoneId].MaxRarity].Order
+	local combined = RarityRoll.Merge(Baits.BaseMultipliers, multipliers)
+	return pickSpecies(RarityRoll.Roll(Rarities.List :: any, maxOrder, math.random(), combined))
+end
+
+-- Põe o alien fora, a partir de (x, z), e deixa o esconderijo no estado "Out".
+local function releaseAlien(spot: Spot, speciesId: string, x: number, z: number, outsideSeconds: number?)
+	local species = Species.ById[speciesId]
+	local zone = Zones.ById[spot.Zone]
+	local alien = AlienModel.Build(speciesId, nil, Production.GosmaPerSecond(species.GosmaPerSecond, nil))
+	local motion: Flee.Motion = {
+		Behavior = species.Behavior,
+		Seed = math.random(1, 10000),
+		HomeX = x,
+		HomeY = Plots.GroundY + AlienModel.Size / 2,
+		HomeZ = z,
+		InnerRadius = zone.InnerRadius,
+		OuterRadius = zone.OuterRadius,
+		EmergedAt = Workspace:GetServerTimeNow(),
+		ClaimedAt = nil,
+	}
+	local px, py, pz = Flee.Position(FleeConfig, motion, motion.EmergedAt)
+	alien.CFrame = CFrame.new(px, py, pz)
+	alien:SetAttribute("Behavior", motion.Behavior)
+	alien:SetAttribute("Seed", motion.Seed)
+	alien:SetAttribute("Home", Vector3.new(motion.HomeX, motion.HomeY, motion.HomeZ))
+	alien:SetAttribute("EmergedAt", motion.EmergedAt)
+	alien.Parent = spot.Model
+
+	spot.Alien = alien
+	spot.Motion = motion
+	spot.State = "Out"
+	local seconds = outsideSeconds
+		or (
+			if species.Behavior == "Dorminhoco"
+				then FleeConfig.Dorminhoco.OutsideSeconds
+				else Hunt.OutsideSeconds
+		)
+	spot.ExpiresAt = os.clock() + seconds
+	spot.Model:SetAttribute("State", "Out")
+end
+
 -- Solta um alien: a raridade é sorteada agora, com o teto da zona do esconderijo e os
 -- multiplicadores da isca (se houver). Se veio de isca, fica reservado a quem a jogou.
 -- forcedSpeciesId é só para debug (/sair <Especie>).
@@ -241,56 +301,97 @@ function HuntService:Emerge(spot: Spot, forcedSpeciesId: string?)
 	spot.BaitMultipliers = nil
 	local baitOwner = consumeBait(spot)
 
-	local speciesId: string
-	if forcedSpeciesId and Species.ById[forcedSpeciesId] then
-		speciesId = forcedSpeciesId
-	else
-		local zone = Zones.ById[spot.Zone]
-		local maxOrder = Rarities.ById[zone.MaxRarity].Order
-		local combined = RarityRoll.Merge(Baits.BaseMultipliers, multipliers)
-		local rarityId = RarityRoll.Roll(Rarities.List :: any, maxOrder, math.random(), combined)
-		speciesId = pickSpecies(rarityId)
-	end
-	local species = Species.ById[speciesId]
-
-	local alien = AlienModel.Build(speciesId, nil, Production.GosmaPerSecond(species.GosmaPerSecond, nil))
+	local speciesId = if forcedSpeciesId and Species.ById[forcedSpeciesId]
+		then forcedSpeciesId
+		else HuntService:RollSpecies(spot.Zone, multipliers)
 	local angle = math.random() * math.pi * 2
-	local zone = Zones.ById[spot.Zone]
-	local motion: Flee.Motion = {
-		Behavior = species.Behavior,
-		Seed = math.random(1, 10000),
-		HomeX = spot.Position.X + math.cos(angle) * EMERGE_DISTANCE,
-		HomeY = Plots.GroundY + AlienModel.Size / 2,
-		HomeZ = spot.Position.Z + math.sin(angle) * EMERGE_DISTANCE,
-		InnerRadius = zone.InnerRadius,
-		OuterRadius = zone.OuterRadius,
-		EmergedAt = Workspace:GetServerTimeNow(),
-		ClaimedAt = nil,
-	}
-	local x, y, z = Flee.Position(FleeConfig, motion, motion.EmergedAt)
-	alien.CFrame = CFrame.new(x, y, z)
-	alien:SetAttribute("Behavior", motion.Behavior)
-	alien:SetAttribute("Seed", motion.Seed)
-	alien:SetAttribute("Home", Vector3.new(motion.HomeX, motion.HomeY, motion.HomeZ))
-	alien:SetAttribute("EmergedAt", motion.EmergedAt)
-	alien.Parent = spot.Model
-
-	spot.Alien = alien
-	spot.Motion = motion
-	spot.State = "Out"
-	local now = os.clock()
-	spot.ExpiresAt = now
-		+ (
-			if species.Behavior == "Dorminhoco"
-				then FleeConfig.Dorminhoco.OutsideSeconds
-				else Hunt.OutsideSeconds
-		)
+	releaseAlien(
+		spot,
+		speciesId,
+		spot.Position.X + math.cos(angle) * EMERGE_DISTANCE,
+		spot.Position.Z + math.sin(angle) * EMERGE_DISTANCE
+	)
 	if baitOwner then
 		spot.ReservedFor = baitOwner
-		spot.ReservedUntil = now + Hunt.BaitReserveSeconds
+		spot.ReservedUntil = os.clock() + Hunt.BaitReserveSeconds
 	end
-	spot.Model:SetAttribute("State", "Out")
 	outsideCount += 1
+end
+
+-- Cápsula de evento: um alien já fora do esconderijo no ponto (x, z) da zona.
+function HuntService:DropCapsule(
+	zoneId: string,
+	x: number,
+	z: number,
+	speciesId: string,
+	seconds: number
+): Spot
+	local spot = newSpot(Zones.ById[zoneId], Vector3.new(x, Plots.GroundY, z))
+	spot.Capsule = true
+	spot.Occupied = true
+	spot.Model:SetAttribute("Occupied", true)
+	spot.Model:SetAttribute("Capsule", true)
+
+	local pod = Instance.new("Part")
+	pod.Name = "Pod"
+	pod.Shape = Enum.PartType.Cylinder
+	pod.Size = Vector3.new(0.5, 7, 7)
+	pod.CFrame = CFrame.new(x, Plots.GroundY + 0.25, z) * CFrame.Angles(0, 0, math.pi / 2)
+	pod.Color = Color3.fromRGB(95, 232, 255)
+	pod.Material = Enum.Material.Neon
+	pod.Transparency = 0.35
+	pod.Anchored = true
+	pod.CanCollide = false
+	pod.CanQuery = false
+	pod.CanTouch = false
+	pod.Parent = spot.Model
+	spot.Model.PrimaryPart = pod
+
+	spots[spot.Id] = spot
+	releaseAlien(spot, speciesId, x, z, seconds)
+	spot.Model.Parent = folder
+	return spot
+end
+
+-- Quantas cápsulas há no mapa e quantas delas estão arpoadas.
+function HuntService:CountCapsules(): (number, number)
+	local total, claimed = 0, 0
+	for _, spot in spots do
+		if spot.Capsule then
+			total += 1
+			if spot.ClaimedBy then
+				claimed += 1
+			end
+		end
+	end
+	return total, claimed
+end
+
+-- Fim do evento: somem as cápsulas que ninguém está puxando.
+function HuntService:ClearCapsules()
+	for _, spot in spots do
+		if spot.Capsule and spot.ClaimedBy == nil then
+			HuntService:Hide(spot)
+		end
+	end
+end
+
+-- Um alien solto ganha uma mutação: muda o visual na mesma peça e vai junto na captura.
+function HuntService:MutateAlien(spot: Spot, mutationId: string)
+	local alien, motion = spot.Alien, spot.Motion
+	if spot.State ~= "Out" or not alien or not motion then
+		return
+	end
+	local species = Species.ById[alien:GetAttribute("Species") :: string]
+	local gps = Production.GosmaPerSecond(species.GosmaPerSecond, Mutations.ById[mutationId].Multiplier)
+	spot.Mutation = mutationId
+	-- O Gigante cresce para cima, não para dentro do chão.
+	local rise = (AlienModel.DiameterOf(mutationId) - alien.Size.Y) / 2
+	AlienModel.Mutate(alien, mutationId, gps)
+	if rise ~= 0 then
+		motion.HomeY += rise
+		alien:SetAttribute("Home", Vector3.new(motion.HomeX, motion.HomeY, motion.HomeZ))
+	end
 end
 
 -- O alien está reservado a outro caçador (isca dele ainda valendo)?
@@ -350,11 +451,22 @@ function HuntService:Hide(spot: Spot)
 	if spot.State ~= "Out" then
 		return
 	end
+	-- A cápsula não tem rocha para onde voltar: o alien some com ela.
+	if spot.Capsule then
+		spots[spot.Id] = nil
+		spot.State = "Hidden"
+		spot.ClaimedBy = nil
+		spot.Alien = nil
+		spot.Motion = nil
+		spot.Model:Destroy()
+		return
+	end
 	if spot.Alien then
 		spot.Alien:Destroy()
 		spot.Alien = nil
 	end
 	spot.Motion = nil
+	spot.Mutation = nil
 	spot.State = "Hidden"
 	spot.ClaimedBy = nil
 	spot.ReservedFor = nil
@@ -393,8 +505,10 @@ function HuntService:Capture(spot: Spot)
 		return
 	end
 	spots[spot.Id] = nil
-	spotCount -= 1
-	outsideCount -= 1
+	if not spot.Capsule then
+		spotCount -= 1
+		outsideCount -= 1
+	end
 	spot.State = "Hidden"
 	spot.ClaimedBy = nil
 	spot.Alien = nil
@@ -408,7 +522,7 @@ end
 function HuntService:GetOccupiedCount(): number
 	local count = 0
 	for _, spot in spots do
-		if spot.Occupied then
+		if spot.Occupied and not spot.Capsule then
 			count += 1
 		end
 	end

@@ -20,6 +20,8 @@ local function bit(body: Part, name: string, size: Vector3, offset: CFrame, colo
 	part.Name = name
 	part.Size = size
 	part.CFrame = body.CFrame * offset
+	-- Peças ancoradas não seguem o corpo: quem anima um alien solto usa isto.
+	part:SetAttribute("Local", offset)
 	part.Color = color
 	part.Material = Enum.Material.Neon
 	part.Anchored = true
