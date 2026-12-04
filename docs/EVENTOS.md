@@ -68,6 +68,15 @@ No Studio, em um lugar local (`tools/teste-local.project.json`), com um jogador:
 Falta testar: com vários jogadores, em celular de verdade e em servidor publicado, e ver a agenda
 automática correr sem comando (a regra é testada no Lune).
 
+## Para polir depois
+
+Ideias levantadas em 04/12/2026, ainda sem decisão de design:
+
+- Repensar cada evento individualmente.
+- Alguns eventos aleatórios e outros fixos.
+- Novos eventos.
+- Tempestade Radioativa: o céu ir fechando aos poucos antes de ela começar.
+
 ## Decisões e limites
 
 - A faixa do evento fica no alto, no centro: o canto superior direito já é da Gosma.
