@@ -289,7 +289,7 @@ function BaitController:Start()
 					return `Isca {bait.DisplayName} x{count}{free}\nG joga · T troca`
 				end),
 				Visible = scope:Computed(function(use)
-					return not use(touchButtons)
+					return not use(touchButtons) and not use(carrying)
 				end),
 				[Children] = { scope:New("UICorner")({ CornerRadius = UDim.new(0, 10) }) } :: any,
 			}),

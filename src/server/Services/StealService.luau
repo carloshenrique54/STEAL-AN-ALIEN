@@ -79,6 +79,8 @@ type Carry = {
 local carries: { [Player]: Carry } = {}
 local stunnedUntil: { [Player]: number } = {}
 local swingReadyAt: { [Player]: number } = {}
+-- Recusa já mostrada ao começar a segurar "Roubar", para não repeti-la no fim.
+local warnedBlock: { [Player]: string? } = {}
 
 local StealService = {}
 
@@ -379,12 +381,13 @@ local function returnAlien(thief: Player, reason: ReturnReason)
 	end
 end
 
--- Por que este roubo seria recusado agora (nil = liberado, sem contar a posição).
-local function refusal(thief: Player, owner: Player, alienId: string): string?
+-- Por que este roubo seria recusado agora (nil = liberado, sem contar a posição): o texto
+-- para o ladrão e o nome do impedimento.
+local function refusal(thief: Player, owner: Player, alienId: string): (string?, string?)
 	local thiefData = DataService:GetData(thief)
 	local ownerData = DataService:GetData(owner)
 	if not thiefData or not ownerData then
-		return "Espere um instante."
+		return "Espere um instante.", "NotLoaded"
 	end
 	local block, left = Steal.Check({
 		OwnLab = thief == owner,
@@ -404,7 +407,7 @@ local function refusal(thief: Player, owner: Player, alienId: string): string?
 		VictimValue = AlienService:GetTotalBaseValue(owner),
 	}, RULES)
 	if not block then
-		return nil
+		return nil, nil
 	end
 	local time = Format.Duration(math.ceil(left or 0))
 	local name = owner.DisplayName
@@ -424,7 +427,7 @@ local function refusal(thief: Player, owner: Player, alienId: string): string?
 		Predator = `{name} é pequeno demais para você: seu laboratório vale mais de `
 			.. `{Security.Steal.PredatorRatio}× o dele.`,
 	}
-	return texts[block]
+	return texts[block], block
 end
 
 -- O prompt alcança através da parede: o ladrão precisa estar dentro e perto da câmara.
@@ -441,9 +444,11 @@ local function startCarry(thief: Player, owner: Player, alienId: string)
 	if owner.Parent ~= Players then
 		return
 	end
-	local reason = refusal(thief, owner, alienId)
+	local reason, block = refusal(thief, owner, alienId)
 	if reason then
-		toast(thief, reason, "bad")
+		if warnedBlock[thief] ~= block then
+			toast(thief, reason, "bad")
+		end
 		return
 	end
 	local slot = AlienService:GetChamberAlienIdOf(owner, alienId)
@@ -583,7 +588,11 @@ local function onAlienShown(owner: Player, _chamber: Model, part: BasePart, alie
 	prompt.RequiresLineOfSight = false
 	-- Avisa já ao começar a segurar, para não perder os 2 s à toa.
 	prompt.PromptButtonHoldBegan:Connect(function(who: Player)
-		local reason = if who ~= owner then refusal(who, owner, alienId) else nil
+		if who == owner then
+			return
+		end
+		local reason, block = refusal(who, owner, alienId)
+		warnedBlock[who] = block
 		if reason then
 			toast(who, reason, "bad")
 		end
@@ -853,6 +862,7 @@ function StealService:Start()
 		end
 		stunnedUntil[player] = nil
 		swingReadyAt[player] = nil
+		warnedBlock[player] = nil
 	end)
 end
 

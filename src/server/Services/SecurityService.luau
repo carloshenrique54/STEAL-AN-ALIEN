@@ -23,6 +23,7 @@ local DataService = require(script.Parent.DataService)
 
 local STEP_SECONDS = 0.2
 local EXPEL_TOAST_SECONDS = 3
+local DOOR_SIGN_DISTANCE = 45
 
 local doors: { [Player]: DoorLock.State } = {}
 local expelToastAt: { [Player]: number } = {}
@@ -155,7 +156,11 @@ local function onBuilt(owner: Player, base: Model)
 	local door = base:FindFirstChild("Door")
 	local doorPanel = door and door:FindFirstChild("Panel")
 	if doorPanel then
-		newBillboard("DoorGui", doorPanel, Vector3.new(0, 1, 0), UDim2.fromOffset(230, 52))
+		local text = newBillboard("DoorGui", doorPanel, Vector3.new(0, 4, 0), UDim2.fromOffset(230, 52))
+		-- Por cima de tudo e só de perto: no vão da porta a parede cortava o letreiro visto de lado.
+		local gui = text.Parent :: BillboardGui
+		gui.AlwaysOnTop = true
+		gui.MaxDistance = DOOR_SIGN_DISTANCE
 	end
 
 	local panel = base:FindFirstChild("LockPanel")
