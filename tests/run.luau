@@ -19,6 +19,7 @@ local specs = {
 	"flee",
 	"touchlayout",
 	"mutation",
+	"steal",
 }
 
 for _, name in specs do

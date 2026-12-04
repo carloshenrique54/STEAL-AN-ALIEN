@@ -54,6 +54,11 @@ local function onBaseUpgrade(player: Player)
 	if not data then
 		return
 	end
+	-- Refazer a base leva o dono para casa: não pode servir de atalho a quem foge com um alien.
+	if AlienService:IsCarrying(player) then
+		NetServer.Send(player, "Notice", "Entregue o alien antes de melhorar a base.")
+		return
+	end
 	local nextLevel = BaseProgress.Next(BaseLevels.List, data.BaseLevel)
 	if not nextLevel then
 		NetServer.Send(player, "Notice", "Sua base já está no nível máximo disponível.")

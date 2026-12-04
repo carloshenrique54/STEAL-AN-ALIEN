@@ -105,6 +105,18 @@ local definitions: { [string]: Definition } = {
 	PullEnded = { Direction = "ToClient" },
 	-- O alien derrubou o caçador: (segundos no chão).
 	KnockedDown = { Direction = "ToClient" },
+
+	-- Roubo e defesa. Roubar, trancar, selar e colocar são ProximityPrompts; só o Bastão vem por
+	-- aqui, sem argumentos: o servidor decide quem foi atingido.
+	BatonSwing = {
+		Direction = "ToServer",
+		Validators = {},
+		MaxPerSecond = 3,
+	},
+	-- Aviso na tela: (texto, "info", "good" ou "bad").
+	Toast = { Direction = "ToClient" },
+	-- Um alien roubado voltou para casa: (posição de onde saiu, posição da câmara, espécie, mutação).
+	AlienReturned = { Direction = "ToClient" },
 }
 
 return table.freeze(definitions)

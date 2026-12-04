@@ -7,7 +7,7 @@
 
 local Migrations = {}
 
-Migrations.CURRENT_VERSION = 4
+Migrations.CURRENT_VERSION = 5
 
 local steps: { [number]: (data: any) -> () } = {
 	-- v2 (Etapa 3): horário de recolhimento por câmara. Aliens já nas câmaras começam a
@@ -27,6 +27,15 @@ local steps: { [number]: (data: any) -> () } = {
 	-- v4 (Etapa 4e): estoque de iscas compradas na loja.
 	[4] = function(data)
 		data.BaitStock = data.BaitStock or {}
+	end,
+	-- v5 (Etapa 7): melhorias de segurança, roubos sofridos e escudo pós-roubo.
+	[5] = function(data)
+		if data.Upgrades then
+			data.Upgrades.DoorLock = data.Upgrades.DoorLock or 1
+			data.Upgrades.SealedChamber = data.Upgrades.SealedChamber or 1
+		end
+		data.RobbedBy = data.RobbedBy or {}
+		data.ShieldUntil = data.ShieldUntil or 0
 	end,
 }
 

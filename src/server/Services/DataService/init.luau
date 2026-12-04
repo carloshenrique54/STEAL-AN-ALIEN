@@ -49,6 +49,23 @@ function DataService:GetPlaytime(player: Player): number
 	return data.PlaytimeSeconds + (os.clock() - (playtimeClock[player] or os.clock()))
 end
 
+-- Pede a gravação do perfil já (ex.: logo depois de um roubo mudar a posse de um alien).
+function DataService:Save(player: Player)
+	local profile = profiles[player]
+	if profile and profile:IsActive() then
+		profile:Save()
+	end
+end
+
+-- Define o tempo total de jogo (uso exclusivo de debug: testar a proteção de novato).
+function DataService:SetPlaytime(player: Player, seconds: number)
+	local data = DataService:GetData(player)
+	if data then
+		data.PlaytimeSeconds = seconds
+		playtimeClock[player] = os.clock()
+	end
+end
+
 -- Apaga o progresso do jogador (uso exclusivo de debug) e o desconecta.
 function DataService:ResetData(player: Player)
 	local profile = profiles[player]

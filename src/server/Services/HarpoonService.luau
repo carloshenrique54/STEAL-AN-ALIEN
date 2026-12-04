@@ -20,6 +20,7 @@ local MinigameConfig = require(ReplicatedStorage.Shared.Config.Minigames)
 local Species = require(ReplicatedStorage.Shared.Config.Species)
 local Aim = require(ReplicatedStorage.Shared.Logic.Aim)
 local Minigames = require(ReplicatedStorage.Shared.Logic.Minigames)
+local Steal = require(ReplicatedStorage.Shared.Logic.Steal)
 local Format = require(ReplicatedStorage.Shared.Util.Format)
 local AlienService = require(script.Parent.AlienService)
 local CurrencyService = require(script.Parent.CurrencyService)
@@ -125,6 +126,13 @@ local function onFire(player: Player, ...: any)
 	local data = DataService:GetData(player)
 	local root = getRoot(player)
 	if not data or not root then
+		return
+	end
+	-- Quem carrega um alien roubado fica sem ferramentas; atordoado, também.
+	if
+		AlienService:IsCarrying(player)
+		or Steal.IsStunned(player:GetAttribute("StunnedUntil"), Workspace:GetServerTimeNow())
+	then
 		return
 	end
 	if AlienService:IsBackpackFull(player) then

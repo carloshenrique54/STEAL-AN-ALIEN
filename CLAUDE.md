@@ -172,6 +172,26 @@ executados por `shared/Util/Loader`.
   no resultado `HoldSeconds` antes do fim.
 - Janelas de lista usam `client/UI/Widgets`. Detalhes em `docs/MUTACAO.md`. Debug: `/mutacoes [n]`.
 
+## Roubo e defesa (Etapa 7)
+- Detalhes, decisões e roteiro de teste em `docs/ROUBO.md`. Números em `Config/Security`.
+- Regras puras: `Logic/Steal` (quem pode roubar), `Logic/DoorLock`, `Logic/Seals`, `Logic/Laser`.
+- Durante o roubo o alien continua nos dados do dono; a posse só muda em
+  `AlienService:CompleteTheft` (câmara livre do ladrão). Quem mexe em alien de câmara usa
+  `AlienService:IsAvailable` (nem em experimento, nem sendo roubado); a produção de um alien
+  levado para no `ProductionClock`.
+- `StealService`: prompt "Roubar" (via `ChamberService.AlienShown`), carregar, lasers,
+  fiscalização e Bastão (`BatonSwing`, sem argumentos). `SecurityService`: Trava (`LockPanel`),
+  escudo pós-roubo, novato e expulsão. `FriendService`: amizades (debug `/amigo`).
+- Atributos no Player: `CarryingFrom`, `CarrySpecies`, `CarryMutation`, `CarryUntil`,
+  `CarryDefenders`, `StunnedUntil`, `FreeChambers`, `NoviceRemaining`; na base, `Alarm`.
+  Quem carrega ou está atordoado não usa Arpão nem iscas. No toque, o radar some enquanto há faixa
+  de roubo (`State/TheftState.IsAlert`).
+- Perfil v5: `RobbedBy` (limite por vítima), `ShieldUntil`, upgrades `DoorLock` e `SealedChamber`.
+- ProximityPrompt novo recebe a marca `OwnerPrompt` ou `VisitorPrompt` (o `SecurityController`
+  decide quem vê). A porta trancada e os lasers são visuais no cliente; o servidor expulsa
+  intrusos e derruba o alien.
+- Debug: `/novato`, `/nivel`, `/amigo`, `/roubo`, `/limpardefesa`.
+
 ## HUD
 - Layout do GDD (seção 13): Gosma no topo à direita (`GosmaHudController`: total animado,
   Gosma/s e "Pronta"), Mochila à esquerda, botões de caça nos cantos inferiores direitos.
@@ -180,7 +200,7 @@ executados por `shared/Util/Loader`.
 - Botões de ação e de menus só aparecem fora do teclado e mouse (`client/State/InputMode`,
   por `UserInputService.PreferredInput`). No teclado há o quadro da isca, a dica do minigame e a
   lista de controles (`ControlsController`, tecla H). Atalho novo entra também nessa lista.
-- No toque o meio da tela fica livre: Arpão, Isca e os botões do minigame se agrupam em volta do pulo do Roblox
+- No toque o meio da tela fica livre: Arpão (ou Bastão, com um ladrão perto), Isca e os botões do minigame se agrupam em volta do pulo do Roblox
   (`Logic/TouchLayout`, testado no Lune; `client/State/TouchSlots`), LABORATÓRIO e LOJA ficam
   na coluna da esquerda e a barra do puxão vai para o topo.
 

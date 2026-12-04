@@ -34,7 +34,8 @@ feito. Onde ele divergir das páginas anteriores, vale o anexo.</p>
   <tr><td>4. Minigames de captura (seção 2 deste anexo)</td><td>Revisão testada no Studio (PC e simulador de celular); falta ajustar a dificuldade jogando</td></tr>
   <tr><td>5. Economia, upgrades, níveis 2 e 3 da base, credenciais de zona, HUD</td><td>Pronta</td></tr>
   <tr><td>6. Câmara de Mutação (seção 6 deste anexo)</td><td>Testada no Studio (PC e simulador de celular); falta o teste jogando</td></tr>
-  <tr><td>7 a 10. Roubo e defesa, eventos, primeira experiência, teste fechado</td><td>Ainda não começadas</td></tr>
+  <tr><td>7. Roubo e defesa (seção 7 deste anexo)</td><td>Testada no Studio (3 jogadores locais e simulador de celular); falta o teste em servidor publicado e celular de verdade</td></tr>
+  <tr><td>8 a 10. Eventos, primeira experiência, teste fechado</td><td>Ainda não começadas</td></tr>
 </table>
 
 <h2>2. Captura: um minigame por tipo de alien (substitui o passo 4 da seção 9)</h2>
@@ -124,16 +125,36 @@ Painel de Descarga. Subir o nível da base continua sendo o jeito de ganhar câm
   <li>Os visuais são provisórios. Ficam para depois o som do Glitch e a mutação grátis do tutorial (Etapa 9).</li>
 </ul>
 
-<h2>7. Interface (seção 13)</h2>
+<h2>7. Roubo e defesa (seção 10)</h2>
+<ul>
+  <li>O fluxo e as proteções seguem o GDD: segurar "Roubar" por 2 s, carregar 35% mais lento e sem ferramentas, Bastão do dono ou de um amigo no servidor, posse só ao colocar numa câmara própria.</li>
+  <li>Defesas do MVP: Trava da Porta e Alarme no nível 1, Lasers no nível 3. Câmeras e Armadilhas continuam como atualização.</li>
+  <li>Com a porta trancada só o dono passa e os outros são postos para fora; quem já fugia com um alien dali ainda sai.</li>
+  <li>Selar é feito no próprio alien, na câmara (não há selo automático).</li>
+  <li>O alien volta para casa se o ladrão morrer ou sair, se o dono sair ou se passarem 150 s.</li>
+</ul>
+<p>Valores que o GDD não fixava, ainda preliminares:</p>
+<table>
+  <tr><th>Item</th><th>Valor</th></tr>
+  <tr><td>Melhorias da Trava (75 e 90 s)</td><td>10 mil, depois 200 mil de Gosma</td></tr>
+  <tr><td>Melhorias da Câmara Selada (2 e 3 selos)</td><td>40 mil, depois 800 mil de Gosma</td></tr>
+  <tr><td>Bastão Atordoante</td><td>Alcance 10 studs, recarga 1,2 s, um ladrão por golpe</td></tr>
+  <tr><td>Lasers</td><td>Dois feixes: 1,4 s acesos e 1,6 s apagados, o segundo meio segundo atrasado</td></tr>
+</table>
+
+<h2>8. Interface (seção 13)</h2>
 <h3>Celular e tablet</h3>
 <ul>
   <li>O meio da tela fica livre. Arpão, Isca e os botões dos minigames se agrupam em volta do botão de pulo.</li>
   <li>Mochila, Laboratório, Loja e os botões do Detector (radar e som) ficam na coluna da esquerda; a Gosma, no canto superior direito, com o celular do radar ao lado.</li>
   <li>Durante a captura, a barra vai para o topo da tela.</li>
+  <li>Com um ladrão ao alcance, o botão BASTÃO toma o lugar do Arpão. Quem carrega um alien roubado fica sem os botões de caça.</li>
+  <li>A vítima vê a borda vermelha piscando, a faixa de alarme e uma seta com a distância até a própria base.</li>
+  <li>Enquanto há faixa de roubo no alto da tela, o celular do radar some e volta sozinho depois.</li>
 </ul>
 <h3>Computador</h3>
 <p>Não há botões na tela. O canto inferior esquerdo abre a lista de controles (tecla H) e o canto
-inferior direito mostra a isca escolhida.</p>
+inferior direito mostra a isca escolhida (some enquanto se carrega um alien roubado).</p>
 <table>
   <tr><th>Tecla</th><th>Ação</th></tr>
   <tr><td>F ou clique no alien</td><td>Disparar o Arpão</td></tr>
@@ -146,11 +167,16 @@ inferior direito mostra a isca escolhida.</p>
   <tr><td>E perto do painel</td><td>Coletar e descarregar</td></tr>
   <tr><td>E perto da máquina</td><td>Mutar um alien</td></tr>
   <tr><td>X (segurar)</td><td>Vender o alien da câmara</td></tr>
+  <tr><td>C (segurar)</td><td>Selar ou tirar o selo</td></tr>
+  <tr><td>E no botão vermelho</td><td>Trancar a porta</td></tr>
+  <tr><td>E (segurar, na base rival)</td><td>Roubar um alien</td></tr>
+  <tr><td>E na câmara livre</td><td>Colocar o alien roubado</td></tr>
+  <tr><td>R</td><td>Bastão Atordoante</td></tr>
   <tr><td>H</td><td>Abrir e fechar a lista de controles</td></tr>
 </table>
-<p>Ainda não existem: Catálogo, "Voltar para a base", Bastão Atordoante e os avisos de evento e de roubo.</p>
+<p>Ainda não existem: Catálogo, "Voltar para a base" e os avisos de evento.</p>
 
-<h2>8. Ideias anotadas, ainda não decididas</h2>
+<h2>9. Ideias anotadas, ainda não decididas</h2>
 <ul>
   <li>Deixar a base com mais cara de base militar secreta subterrânea.</li>
   <li>Antecipar a recompensa diária.</li>

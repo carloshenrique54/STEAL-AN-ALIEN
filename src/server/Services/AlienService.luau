@@ -11,14 +11,27 @@ local MutationLogic = require(ReplicatedStorage.Shared.Logic.Mutation)
 local Economy = require(ReplicatedStorage.Shared.Config.Economy)
 local Mutations = require(ReplicatedStorage.Shared.Config.Mutations)
 local Rarities = require(ReplicatedStorage.Shared.Config.Rarities)
+local Security = require(ReplicatedStorage.Shared.Config.Security)
 local Species = require(ReplicatedStorage.Shared.Config.Species)
 local Production = require(ReplicatedStorage.Shared.Logic.Production)
+local Seals = require(ReplicatedStorage.Shared.Logic.Seals)
 local UpgradeLogic = require(ReplicatedStorage.Shared.Logic.Upgrades)
 local BaseLevels = require(ReplicatedStorage.Shared.Config.BaseLevels)
 local Signal = require(ReplicatedStorage.Shared.Util.Signal)
 local Types = require(ReplicatedStorage.Shared.Types)
 local CurrencyService = require(script.Parent.CurrencyService)
 local DataService = require(script.Parent.DataService)
+
+-- Roubo em andamento. O alien continua nos dados do dono (a posse só passa quando o ladrão o
+-- coloca numa câmara própria); aqui fica quem o está levando. Só em memória: quem sai, sai com
+-- tudo o que é seu.
+export type Theft = {
+	Owner: Player,
+	Thief: Player,
+	AlienId: string,
+	-- os.time() em que saiu da câmara: dali em diante não produz.
+	Since: number,
+}
 
 local AlienService = {
 	-- Disparado quando o conteúdo de uma câmara muda (slot, alienId ou nil se esvaziou).
@@ -30,6 +43,8 @@ local AlienService = {
 -- Aliens dentro da Câmara de Mutação: não produzem e não podem ser vendidos (nem roubados).
 -- Só em memória: o resultado já está salvo quando o experimento começa.
 local busy: { [Player]: { [string]: boolean } } = {}
+-- Indexado pelo ladrão: cada um carrega no máximo um alien.
+local thefts: { [Player]: Theft } = {}
 
 -- Replica ao dono a contagem da mochila (atributos do Player, somente leitura no cliente).
 local function syncBackpack(player: Player, data: Types.PlayerData)
@@ -94,6 +109,11 @@ function AlienService:UnloadBackpack(player: Player): (number, number)
 		if data.Chambers[tostring(slot)] == nil then
 			table.insert(freeSlots, slot)
 		end
+	end
+
+	-- Quem carrega um roubado precisa continuar com uma câmara livre.
+	if thefts[player] then
+		table.remove(freeSlots)
 	end
 
 	local placements = BackpackLogic.PlanUnload(data.Backpack, freeSlots)
@@ -162,6 +182,195 @@ function AlienService:IsBusy(player: Player, alienId: string): boolean
 	return own ~= nil and own[alienId] == true
 end
 
+-- Pode ser vendido, trocado ou mutado, e está produzindo na câmara?
+function AlienService:IsAvailable(player: Player, alienId: string): boolean
+	return not AlienService:IsBusy(player, alienId) and not AlienService:IsBeingStolen(player, alienId)
+end
+
+function AlienService:GetTheft(thief: Player): Theft?
+	return thefts[thief]
+end
+
+function AlienService:IsCarrying(thief: Player): boolean
+	return thefts[thief] ~= nil
+end
+
+local function theftOf(owner: Player, alienId: string): Theft?
+	for _, theft in thefts do
+		if theft.Owner == owner and theft.AlienId == alienId then
+			return theft
+		end
+	end
+	return nil
+end
+
+function AlienService:IsBeingStolen(owner: Player, alienId: string): boolean
+	return theftOf(owner, alienId) ~= nil
+end
+
+-- Até que instante a câmara deste alien produziu: agora, ou o momento em que o levaram.
+function AlienService:ProductionClock(owner: Player, alienId: string, now: number): number
+	local theft = theftOf(owner, alienId)
+	return if theft then theft.Since else now
+end
+
+-- Soma do valor base de todos os aliens do jogador (anti-predador).
+function AlienService:GetTotalBaseValue(player: Player): number
+	local data = DataService:GetData(player)
+	if not data then
+		return 0
+	end
+	local total = 0
+	for _, record in data.Aliens do
+		local rarity = Rarities.ById[Species.ById[record.Species].Rarity]
+		total += UpgradeLogic.BaseValue(AlienService:GetGosmaPerSecond(record), rarity.ValueSeconds)
+	end
+	return total
+end
+
+function AlienService:CountFreeChambers(player: Player): number
+	local data = DataService:GetData(player)
+	if not data then
+		return 0
+	end
+	local free = 0
+	for slot = 1, AlienService:GetChamberCount(player) do
+		if data.Chambers[tostring(slot)] == nil then
+			free += 1
+		end
+	end
+	return free
+end
+
+-- Tira o alien da câmara do dono para as costas do ladrão. Quem pode roubar quem é regra do
+-- StealService; aqui só se garante que os dados permitem.
+function AlienService:BeginTheft(owner: Player, alienId: string, thief: Player): boolean
+	local slot = AlienService:GetChamberAlienIdOf(owner, alienId)
+	if not slot or owner == thief or thefts[thief] or not AlienService:IsAvailable(owner, alienId) then
+		return false
+	end
+	if AlienService:CountFreeChambers(thief) < 1 then
+		return false
+	end
+	thefts[thief] = { Owner = owner, Thief = thief, AlienId = alienId, Since = os.time() }
+	AlienService.ChamberChanged:Fire(owner, slot, alienId)
+	return true
+end
+
+-- O alien volta para a câmara de origem. O tempo fora não conta na produção.
+function AlienService:CancelTheft(thief: Player)
+	local theft = thefts[thief]
+	if not theft then
+		return
+	end
+	thefts[thief] = nil
+	local data = DataService:GetData(theft.Owner)
+	local slot = AlienService:GetChamberAlienIdOf(theft.Owner, theft.AlienId)
+	if not data or not slot then
+		return
+	end
+	local key = tostring(slot)
+	local now = os.time()
+	local collectedAt = data.ChamberCollectedAt[key] or theft.Since
+	data.ChamberCollectedAt[key] = math.min(now, collectedAt + now - theft.Since)
+	AlienService.ChamberChanged:Fire(theft.Owner, slot, theft.AlienId)
+end
+
+-- Transferência de posse: o alien sai dos dados do dono e entra na câmara livre do ladrão, com a
+-- mutação. O dono recebe a Gosma que o alien já tinha produzido. Sem yield: ou acontece tudo, ou
+-- nada. Devolve o registro que passou para o ladrão.
+function AlienService:CompleteTheft(thief: Player, slot: number): Types.AlienRecord?
+	local theft = thefts[thief]
+	if not theft then
+		return nil
+	end
+	local owner = theft.Owner
+	local ownerData = DataService:GetData(owner)
+	local thiefData = DataService:GetData(thief)
+	local ownerSlot = AlienService:GetChamberAlienIdOf(owner, theft.AlienId)
+	if not ownerData or not thiefData or not ownerSlot then
+		return nil
+	end
+	local record = ownerData.Aliens[theft.AlienId]
+	local key = tostring(slot)
+	if
+		not record
+		or slot ~= math.floor(slot)
+		or slot < 1
+		or slot > AlienService:GetChamberCount(thief)
+		or thiefData.Chambers[key] ~= nil
+	then
+		return nil
+	end
+
+	local ownerKey = tostring(ownerSlot)
+	local pending = Production.Accrued(
+		AlienService:GetGosmaPerSecond(record),
+		ownerData.ChamberCollectedAt[ownerKey] or theft.Since,
+		theft.Since,
+		Economy.ChamberAccumulationCapSeconds
+	)
+	ownerData.Aliens[theft.AlienId] = nil
+	ownerData.Sealed[theft.AlienId] = nil
+	ownerData.Chambers[ownerKey] = nil
+	ownerData.ChamberCollectedAt[ownerKey] = nil
+
+	local id = tostring(thiefData.NextAlienId)
+	thiefData.NextAlienId += 1
+	local moved: Types.AlienRecord = {
+		Species = record.Species,
+		Mutation = record.Mutation,
+		CapturedAt = record.CapturedAt,
+	}
+	thiefData.Aliens[id] = moved
+	thiefData.Chambers[key] = id
+	thiefData.ChamberCollectedAt[key] = os.time()
+	thiefData.Stats.Steals += 1
+	thefts[thief] = nil
+
+	if pending > 0 then
+		CurrencyService:Add(owner, pending)
+	end
+	AlienService.ChamberChanged:Fire(owner, ownerSlot, nil)
+	AlienService.ChamberChanged:Fire(thief, slot, id)
+	return moved
+end
+
+function AlienService:IsSealed(player: Player, alienId: string): boolean
+	local data = DataService:GetData(player)
+	return data ~= nil and data.Sealed[alienId] == true
+end
+
+function AlienService:GetSealSlots(player: Player): number
+	local data = DataService:GetData(player)
+	if not data then
+		return 0
+	end
+	local slots = Security.Seal.SlotsByLevel
+	return slots[math.clamp(data.Upgrades.SealedChamber, 1, #slots)]
+end
+
+-- Sela ou tira o selo de um alien de câmara. nil se o alien não está disponível.
+function AlienService:ToggleSeal(player: Player, alienId: string): Seals.Result?
+	local data = DataService:GetData(player)
+	if
+		not data
+		or not AlienService:GetChamberAlienIdOf(player, alienId)
+		or not AlienService:IsAvailable(player, alienId)
+	then
+		return nil
+	end
+	local before = table.clone(data.Sealed)
+	local result: Seals.Result = Seals.Toggle(data.Sealed, alienId, AlienService:GetSealSlots(player))
+	for slotKey, placed in data.Chambers do
+		local slot = tonumber(slotKey)
+		if slot and before[placed] ~= data.Sealed[placed] then
+			AlienService.ChamberChanged:Fire(player, slot, placed)
+		end
+	end
+	return result
+end
+
 -- Preço de mutar este alien (Gosma). Não depende da mutação que ele já tem.
 function AlienService:GetMutationCost(record: Types.AlienRecord): number
 	local species = Species.ById[record.Species]
@@ -183,7 +392,7 @@ function AlienService:StartMutation(
 	if not data or not record or not slot or not Mutations.ById[mutationId] then
 		return false
 	end
-	if AlienService:IsBusy(player, alienId) then
+	if not AlienService:IsAvailable(player, alienId) then
 		return false
 	end
 
@@ -229,7 +438,7 @@ end
 function AlienService:Sell(player: Player, alienId: string): number?
 	local data = DataService:GetData(player)
 	local record = if data then data.Aliens[alienId] else nil
-	if not data or not record or AlienService:IsBusy(player, alienId) then
+	if not data or not record or not AlienService:IsAvailable(player, alienId) then
 		return nil
 	end
 	local value = AlienService:GetSellValue(record)
@@ -311,7 +520,8 @@ end
 
 function AlienService:FindFreeSlot(player: Player): number?
 	local data = DataService:GetData(player)
-	if not data then
+	-- A última câmara livre de quem carrega um roubado está guardada para ele.
+	if not data or (thefts[player] and AlienService:CountFreeChambers(player) <= 1) then
 		return nil
 	end
 	for slot = 1, AlienService:GetChamberCount(player) do

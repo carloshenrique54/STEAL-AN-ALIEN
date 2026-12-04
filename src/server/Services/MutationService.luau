@@ -4,6 +4,7 @@
 -- no tubo são teatro: o servidor troca o visual do alien como numa roleta (todos veem), que só
 -- para no resultado perto do fim, e o cliente anima a máquina pelo atributo BusyUntil.
 
+local CollectionService = game:GetService("CollectionService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Workspace = game:GetService("Workspace")
@@ -87,7 +88,7 @@ local function offers(player: Player): { { [string]: any } }
 	for slot = 1, AlienService:GetChamberCount(player) do
 		local alienId = data.Chambers[tostring(slot)]
 		local record = if alienId then data.Aliens[alienId] else nil
-		if alienId and record and not AlienService:IsBusy(player, alienId) then
+		if alienId and record and AlienService:IsAvailable(player, alienId) then
 			table.insert(list, {
 				Id = alienId,
 				Species = record.Species,
@@ -305,6 +306,7 @@ local function setupMachine(player: Player, base: Model)
 		end
 		NetServer.Send(player, "MutationOffers", list)
 	end)
+	CollectionService:AddTag(prompt, "OwnerPrompt")
 	prompt.Parent = console
 
 	local gui = Instance.new("BillboardGui")

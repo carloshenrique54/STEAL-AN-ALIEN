@@ -12,7 +12,9 @@ local Harpoon = require(ReplicatedStorage.Shared.Config.Harpoon)
 local Hunt = require(ReplicatedStorage.Shared.Config.Hunt)
 local Aim = require(ReplicatedStorage.Shared.Logic.Aim)
 local BaitShop = require(ReplicatedStorage.Shared.Logic.BaitShop)
+local Steal = require(ReplicatedStorage.Shared.Logic.Steal)
 local Types = require(ReplicatedStorage.Shared.Types)
+local AlienService = require(script.Parent.AlienService)
 local CurrencyService = require(script.Parent.CurrencyService)
 local DataService = require(script.Parent.DataService)
 local HarpoonService = require(script.Parent.HarpoonService)
@@ -39,7 +41,13 @@ local function onThrow(player: Player, ...: any)
 	local baitId, direction = ...
 	local bait = Baits.ById[baitId :: string]
 	local now = os.clock()
-	if not bait or now < (cooldownUntil[player] or 0) or HarpoonService:IsPulling(player) then
+	if
+		not bait
+		or now < (cooldownUntil[player] or 0)
+		or HarpoonService:IsPulling(player)
+		or AlienService:IsCarrying(player)
+		or Steal.IsStunned(player:GetAttribute("StunnedUntil"), Workspace:GetServerTimeNow())
+	then
 		return
 	end
 	local character = player.Character

@@ -15,6 +15,8 @@ export type Room = {
 	CollectPanel: Point,
 	UnloadPanel: Point,
 	MutationMachine: Point,
+	-- Botão da Trava da Porta (parede esquerda, depois do Painel de Descarga).
+	LockPanel: Point,
 }
 
 local CHAMBER_SPACING = 12
@@ -27,6 +29,24 @@ BaseLayout.CHAMBER_SIZE = 8
 BaseLayout.CHAMBER_SPACING = CHAMBER_SPACING
 -- Lado da base da Câmara de Mutação; o console fica ao lado, virado para o meio da sala.
 BaseLayout.MACHINE_SIZE = 9
+-- Comprimento das paredes do corredor de segurança (lasers), a partir da porta.
+BaseLayout.CORRIDOR_LENGTH = 8
+-- Distância, para fora da porta, onde é posto quem é expulso de uma base trancada.
+BaseLayout.EXPEL_DISTANCE = 6
+
+-- O ponto (nas coordenadas da base) está dentro da sala, com a folga dada?
+function BaseLayout.Contains(room: Room, x: number, z: number, margin: number): boolean
+	return math.abs(x) <= room.Width / 2 + margin and math.abs(z) <= room.Depth / 2 + margin
+end
+
+function BaseLayout.OutsideDoor(room: Room): Point
+	return { X = 0, Z = -room.Depth / 2 - BaseLayout.EXPEL_DISTANCE }
+end
+
+-- Z local de um ponto a `depth` studs para dentro da porta.
+function BaseLayout.FromDoor(room: Room, depth: number): number
+	return -room.Depth / 2 + depth
+end
 
 -- Centro do terreno de índice 1..count num anel de raio radius.
 function BaseLayout.PlotPosition(index: number, count: number, radius: number): Point
@@ -66,6 +86,7 @@ function BaseLayout.Room(chamberCount: number): Room
 		CollectPanel = { X = width / 2 - 4, Z = -depth / 2 + 6 },
 		UnloadPanel = { X = -(width / 2 - 4), Z = -depth / 2 + 6 },
 		MutationMachine = { X = width / 2 - 6, Z = -depth / 2 + 18 },
+		LockPanel = { X = -(width / 2 - 4), Z = -depth / 2 + 17 },
 	}
 end
 

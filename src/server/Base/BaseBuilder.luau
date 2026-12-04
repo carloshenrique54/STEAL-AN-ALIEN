@@ -2,24 +2,31 @@
 -- Monta a base em greybox (blocos provisórios) a partir do layout puro.
 -- Contrato usado pelos próximos sistemas (manter os nomes ao trocar pela arte final):
 --   Base (Model)               atributos Level, OwnerUserId
---     Structure (Folder)       piso, paredes, letreiro
---     Door (Model)             Panel (Part) — fica aberta até a Etapa 7 (Trava da Porta)
+--     Structure (Folder)       piso, paredes, letreiro e as paredes do corredor (com lasers)
+--     Door (Model)             atributo Locked; Panel (Part, sólida só quando trancada) e
+--                              AlarmLamp (Part, pisca durante um roubo)
 --     Chambers (Folder)        Chamber<N> (Model, atributo Slot) com Pedestal, Light, Glass,
 --                              e o Attachment AlienSpot no Pedestal
 --     CollectPanel (Part)      Painel de Coleta (Etapa 3)
 --     UnloadPanel (Part)       Painel de Descarga da Mochila (Etapa 4c)
+--     LockPanel (Part)         botão da Trava da Porta (Etapa 7)
+--     Lasers (Folder)          só nos níveis com lasers: Laser<N> (Model, atributos Depth e
+--                              Phase, tag SecurityLaser) com os feixes
 --     MutationMachine (Model)  Pad (com o Attachment AlienSpot), PadLight, Tube, Cap e
 --                              Console (com Screen)
 --     Spawn (Part)             onde o dono aparece
 
+local CollectionService = game:GetService("CollectionService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local BaseLayout = require(ReplicatedStorage.Shared.Logic.BaseLayout)
 local BaseLevels = require(ReplicatedStorage.Shared.Config.BaseLevels)
+local Security = require(ReplicatedStorage.Shared.Config.Security)
 
 local FLOOR_HEIGHT = 1
 local DOOR_HEIGHT = 10
 local CHAMBER_GLASS_HEIGHT = 9
+local BEAM_HEIGHTS = { 1.2, 2.8, 4.4, 6, 7.6, 9.2 }
 
 local Colors = {
 	Wall = Color3.fromRGB(232, 240, 242),
@@ -32,6 +39,8 @@ local Colors = {
 	ChamberLight = Color3.fromRGB(255, 255, 255),
 	Orange = Color3.fromRGB(255, 140, 0),
 	Mutation = Color3.fromRGB(150, 255, 90),
+	Danger = Color3.fromRGB(255, 45, 45),
+	LampOff = Color3.fromRGB(110, 40, 40),
 }
 
 type PartSpec = {
@@ -145,7 +154,7 @@ end
 local function buildDoor(room: BaseLayout.Room, pivot: CFrame, parent: Instance)
 	local door = Instance.new("Model")
 	door.Name = "Door"
-	makePart({
+	local panel = makePart({
 		Name = "Panel",
 		Size = Vector3.new(room.DoorWidth, DOOR_HEIGHT, 0.6),
 		CFrame = pivot * CFrame.new(0, FLOOR_HEIGHT + DOOR_HEIGHT / 2, -room.Depth / 2 - 0.5),
@@ -154,8 +163,62 @@ local function buildDoor(room: BaseLayout.Room, pivot: CFrame, parent: Instance)
 		Transparency = 1,
 		CanCollide = false,
 	}, door)
+	panel.CanQuery = false
+	panel.CanTouch = false
+	local lamp = makePart({
+		Name = "AlarmLamp",
+		Size = Vector3.new(2, 2, 2),
+		CFrame = pivot * CFrame.new(0, FLOOR_HEIGHT + DOOR_HEIGHT + 1.2, -room.Depth / 2 - 1.4),
+		Color = Colors.LampOff,
+		CanCollide = false,
+	}, door)
+	lamp.Shape = Enum.PartType.Ball
 	door:SetAttribute("Locked", false)
 	door.Parent = parent
+end
+
+-- Corredor de entrada com os feixes. O ritmo é calculado no cliente (visual) e no servidor
+-- (quem é derrubado) por shared/Logic/Laser.
+local function buildLasers(room: BaseLayout.Room, pivot: CFrame, structure: Instance, base: Instance)
+	local length = BaseLayout.CORRIDOR_LENGTH
+	for _, side in { -1, 1 } do
+		makePart({
+			Name = if side < 0 then "CorridorLeft" else "CorridorRight",
+			Size = Vector3.new(1, DOOR_HEIGHT, length),
+			CFrame = pivot * CFrame.new(
+				side * (room.DoorWidth / 2 + 0.5),
+				FLOOR_HEIGHT + DOOR_HEIGHT / 2,
+				BaseLayout.FromDoor(room, length / 2)
+			),
+			Color = Colors.Metal,
+			Material = Enum.Material.Metal,
+		}, structure)
+	end
+
+	local lasers = Instance.new("Folder")
+	lasers.Name = "Lasers"
+	for index, row in Security.Lasers.Rows do
+		local laser = Instance.new("Model")
+		laser.Name = `Laser{index}`
+		laser:SetAttribute("Depth", row.Depth)
+		laser:SetAttribute("Phase", row.Phase)
+		for beamIndex, height in BEAM_HEIGHTS do
+			local beam = makePart({
+				Name = `Beam{beamIndex}`,
+				Size = Vector3.new(room.DoorWidth, 0.2, 0.2),
+				CFrame = pivot * CFrame.new(0, FLOOR_HEIGHT + height, BaseLayout.FromDoor(room, row.Depth)),
+				Color = Colors.Danger,
+				Material = Enum.Material.Neon,
+				CanCollide = false,
+			}, laser)
+			beam.CanQuery = false
+			beam.CanTouch = false
+			beam.CastShadow = false
+		end
+		CollectionService:AddTag(laser, "SecurityLaser")
+		laser.Parent = lasers
+	end
+	lasers.Parent = base
 end
 
 local function buildChamber(slot: number, point: BaseLayout.Point, pivot: CFrame, parent: Instance)
@@ -314,6 +377,24 @@ end
 
 local BaseBuilder = {}
 
+-- Porta Blindada fechada ou aberta. Nível 1: tábuas; nível 2 em diante: metal.
+-- O cliente do dono (e de quem está fugindo de dentro) tira a colisão localmente.
+function BaseBuilder.SetDoorLocked(base: Model, locked: boolean)
+	local door = base:FindFirstChild("Door")
+	local panel = door and door:FindFirstChild("Panel")
+	if not door or not panel or not panel:IsA("BasePart") then
+		return
+	end
+	local level = base:GetAttribute("Level")
+	local metal = type(level) == "number" and level >= 2
+	panel.Material = if metal then Enum.Material.DiamondPlate else Enum.Material.WoodPlanks
+	panel.Color = if metal then Colors.Metal else Colors.Wood
+	panel.Transparency = if locked then 0 else 1
+	panel.CanCollide = locked
+	panel.CanQuery = locked
+	door:SetAttribute("Locked", locked)
+end
+
 function BaseBuilder.Build(level: number, pivot: CFrame, ownerName: string): Model
 	local levelConfig = BaseLevels.List[math.clamp(level, 1, BaseLevels.Max)]
 	local room = BaseLayout.Room(levelConfig.Chambers)
@@ -341,6 +422,11 @@ function BaseBuilder.Build(level: number, pivot: CFrame, ownerName: string): Mod
 	-- Painel de Coleta (direita, ciano) e Painel de Descarga da Mochila (esquerda, laranja).
 	buildPanel("CollectPanel", room.CollectPanel, math.pi / 2, Colors.Neon, pivot, base)
 	buildPanel("UnloadPanel", room.UnloadPanel, -math.pi / 2, Colors.Orange, pivot, base)
+	-- Botão da Trava (vermelho) e, a partir do nível dos lasers, o corredor de segurança.
+	buildPanel("LockPanel", room.LockPanel, -math.pi / 2, Colors.Danger, pivot, base)
+	if levelConfig.Level >= Security.Lasers.MinBaseLevel then
+		buildLasers(room, pivot, structure, base)
+	end
 
 	buildMachine(room.MutationMachine, pivot, base)
 

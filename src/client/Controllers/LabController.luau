@@ -10,6 +10,7 @@ local Backpack = require(ReplicatedStorage.Shared.Config.Backpack)
 local Detector = require(ReplicatedStorage.Shared.Config.Detector)
 local Harpoon = require(ReplicatedStorage.Shared.Config.Harpoon)
 local BaseLevels = require(ReplicatedStorage.Shared.Config.BaseLevels)
+local Security = require(ReplicatedStorage.Shared.Config.Security)
 local Upgrades = require(ReplicatedStorage.Shared.Config.Upgrades)
 local Rarities = require(ReplicatedStorage.Shared.Config.Rarities)
 local Zones = require(ReplicatedStorage.Shared.Config.Zones)
@@ -35,6 +36,12 @@ local function effectText(kindId: string, level: number): string
 		return `Força do puxão ×{power}`
 	elseif kindId == "Detector" then
 		return `Alcance {Detector.RangeByLevel[math.min(level, #Detector.RangeByLevel)]} studs`
+	elseif kindId == "DoorLock" then
+		local seconds = Security.Door.LockSecondsByLevel
+		return `Trava {seconds[math.min(level, #seconds)]} s`
+	elseif kindId == "SealedChamber" then
+		local slots = Security.Seal.SlotsByLevel
+		return `Selos: {slots[math.min(level, #slots)]}`
 	end
 	return `Capacidade {Backpack.CapacityByLevel[math.min(level, #Backpack.CapacityByLevel)]} aliens`
 end

@@ -8,6 +8,7 @@ local Detector = require("../src/shared/Config/Detector")
 local Economy = require("../src/shared/Config/Economy")
 local Harpoon = require("../src/shared/Config/Harpoon")
 local Rarities = require("../src/shared/Config/Rarities")
+local Security = require("../src/shared/Config/Security")
 local Species = require("../src/shared/Config/Species")
 local Upgrades = require("../src/shared/Config/Upgrades")
 local UpgradeLogic = require("../src/shared/Logic/Upgrades")
@@ -19,6 +20,8 @@ return function()
 		Harpoon = #Harpoon.PowerByLevel,
 		Detector = #Detector.RangeByLevel,
 		Backpack = #Backpack.CapacityByLevel,
+		DoorLock = #Security.Door.LockSecondsByLevel,
+		SealedChamber = #Security.Seal.SlotsByLevel,
 	}
 	for _, kind in Upgrades.List do
 		Check.that(

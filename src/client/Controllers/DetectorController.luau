@@ -17,6 +17,7 @@ local ChatFeedbackController = require(script.Parent.ChatFeedbackController)
 local Credentials = require(script.Parent.Parent.State.Credentials)
 local InputMode = require(script.Parent.Parent.State.InputMode)
 local PullState = require(script.Parent.Parent.State.PullState)
+local TheftState = require(script.Parent.Parent.State.TheftState)
 local Radar = require(script.Parent.Parent.UI.Radar)
 
 local SHAKE_STUDS = 0.35
@@ -238,7 +239,8 @@ function DetectorController:Start()
 		end
 
 		local signals, nearest = findSignals(root, range)
-		local showRadar = radarOut and not PullState.IsActive()
+		-- No toque o celular ocupa o alto da tela, onde aparece a faixa de roubo.
+		local showRadar = radarOut and not PullState.IsActive() and not (touch and TheftState.IsAlert())
 		radar.SetVisible(showRadar)
 		if showRadar then
 			drawRadar(root, range, signals, nearest)

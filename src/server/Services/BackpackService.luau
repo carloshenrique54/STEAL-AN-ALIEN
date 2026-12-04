@@ -5,6 +5,7 @@
 -- (vendido no lugar). Só vale junto ao próprio painel. A mochila é salva no perfil, então um
 -- jogador que sai com aliens nela os encontra na próxima entrada.
 
+local CollectionService = game:GetService("CollectionService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
@@ -126,7 +127,7 @@ local function sendLeftovers(player: Player)
 	for slot = 1, AlienService:GetChamberCount(player) do
 		local alienId = data.Chambers[tostring(slot)]
 		local record = if alienId then data.Aliens[alienId] else nil
-		if alienId and record and not AlienService:IsBusy(player, alienId) then
+		if alienId and record and AlienService:IsAvailable(player, alienId) then
 			table.insert(
 				producers,
 				{ AlienId = alienId, GosmaPerSecond = AlienService:GetGosmaPerSecond(record) }
@@ -220,6 +221,7 @@ local function buildUnloadUi(player: Player, base: Model)
 			unload(player)
 		end
 	end)
+	CollectionService:AddTag(prompt, "OwnerPrompt")
 	prompt.Parent = panel
 
 	local gui = Instance.new("BillboardGui")
