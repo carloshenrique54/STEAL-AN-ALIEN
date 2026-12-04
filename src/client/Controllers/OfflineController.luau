@@ -26,6 +26,16 @@ local MISCHIEF: { [string]: string } = {
 
 local OfflineController = {}
 
+-- Ausências são longas: horas e minutos leem melhor que o relógio mm:ss.
+local function awayText(seconds: number): string
+	local minutes = math.max(1, math.floor(seconds / 60))
+	if minutes < 60 then
+		return `{minutes} min`
+	end
+	local rest = minutes % 60
+	return if rest == 0 then `{minutes // 60} h` else `{minutes // 60} h {rest} min`
+end
+
 local function show(parent: ScreenGui, amount: number, away: number, species: { any })
 	parent:ClearAllChildren()
 	local window = Instance.new("Frame")
@@ -52,7 +62,7 @@ local function show(parent: ScreenGui, amount: number, away: number, species: { 
 	line("Enquanto você estava fora...", 10, 28, 22, Colors.Cyan)
 	local limit = Economy.OfflineEarningsCapSeconds
 	local capped = if away > limit then ` (conta até {limit // 3600} h)` else ""
-	line(`Você sumiu por {Format.Duration(away)}{capped}`, 40, 18, 14, Colors.Muted)
+	line(`Você sumiu por {awayText(away)}{capped}`, 40, 18, 14, Colors.Muted)
 
 	local shown = 0
 	local seen: { [string]: boolean } = {}

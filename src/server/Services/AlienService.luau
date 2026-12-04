@@ -35,6 +35,9 @@ export type Theft = {
 	Since: number,
 }
 
+-- Espera a faixa da captura (ou da mutação) sair da tela, que fica no mesmo lugar do aviso.
+local CATALOG_TOAST_DELAY = 3
+
 local AlienService = {
 	-- Disparado quando o conteúdo de uma câmara muda (slot, alienId ou nil se esvaziou).
 	ChamberChanged = Signal.new() :: Signal.Signal<Player, number, string?>,
@@ -79,7 +82,11 @@ local function discover(player: Player, data: Types.PlayerData, speciesId: strin
 	if mutation then
 		name ..= ` {mutation.DisplayName}`
 	end
-	NetServer.Send(player, "Toast", `Novo no Catálogo: {name}!`, "good")
+	task.delay(CATALOG_TOAST_DELAY, function()
+		if player.Parent then
+			NetServer.Send(player, "Toast", `Novo no Catálogo: {name}!`, "good")
+		end
+	end)
 end
 
 -- Perfis antigos (ou quem saiu no meio de um experimento): tudo o que o jogador tem entra.

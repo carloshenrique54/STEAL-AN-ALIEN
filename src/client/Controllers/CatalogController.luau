@@ -76,9 +76,10 @@ function CatalogController:Start()
 	gui.Parent = player:WaitForChild("PlayerGui")
 
 	local openButton = Widgets.Button(gui, "CatalogButton", "CATÁLOGO", Colors.Cyan)
-	openButton.Position = UDim2.fromOffset(16, 150)
-	openButton.Size = UDim2.fromOffset(150, 36)
-	openButton.TextSize = 16
+	-- Na linha da LOJA (ver BaitController).
+	openButton.Position = UDim2.fromOffset(82, 104)
+	openButton.Size = UDim2.fromOffset(84, 36)
+	openButton.TextSize = 14
 	InputMode.Observe(function(touch)
 		openButton.Visible = touch
 	end)

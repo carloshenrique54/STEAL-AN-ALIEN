@@ -448,10 +448,13 @@ function TutorialController:Start()
 			and not mutationDismissed
 			and (player:GetAttribute("GosmaPerSecond") or 0) > 0
 		then
-			mode = "Dismiss"
-			content = Config.Texts.FreeMutation
 			local console = partIn(base, "MutationMachine", "Console")
-			target = if console then console.Position else nil
+			-- Junto à máquina o aviso já cumpriu o papel (e ficaria atrás da janela dela).
+			if not (console and root and flat(console.Position - root.Position).Magnitude <= ARRIVED) then
+				mode = "Dismiss"
+				content = Config.Texts.FreeMutation
+				target = if console then console.Position else nil
+			end
 		end
 
 		blink(light, clock)
@@ -465,13 +468,18 @@ function TutorialController:Start()
 			setButton(if showButton then mode else "")
 			local event = Workspace:GetAttribute("EventPhase") ~= nil
 			if touch then
-				-- Durante o puxão fica logo abaixo da barra, que usa o alto da tela.
-				local top = if pulling then 128 elseif event then 80 else 8
-				balloon.Position = UDim2.new(0.5, if pulling then 0 else -76, 0, top)
-				balloon.Size = UDim2.fromOffset(math.clamp(camera.ViewportSize.X - 500, 220, 320), 76)
+				-- Durante o puxão a barra usa o alto da tela: o balão desce para o vão entre o
+				-- analógico e o botão de puxar, deixando o alien à vista no meio.
+				balloon.AnchorPoint = Vector2.new(0.5, if pulling then 1 else 0)
+				balloon.Position = if pulling
+					then UDim2.new(0.5, 0, 1, -8)
+					else UDim2.new(0.5, -76, 0, if event then 80 else 8)
+				balloon.Size = UDim2.fromOffset(math.clamp(camera.ViewportSize.X - 500, 220, 320), 68)
 			else
+				balloon.AnchorPoint = Vector2.new(0.5, 0)
 				balloon.Position = UDim2.new(0.5, 0, 0, if event then 100 else 12)
-				balloon.Size = UDim2.fromOffset(440, 76)
+				-- Janela estreita: encolhe para não cobrir a Mochila nem a Gosma.
+				balloon.Size = UDim2.fromOffset(math.clamp(camera.ViewportSize.X - 420, 280, 440), 76)
 			end
 			words.Size = UDim2.new(1, -20, 1, if showButton then -32 else -8)
 		end

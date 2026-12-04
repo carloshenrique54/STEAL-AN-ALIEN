@@ -78,7 +78,7 @@ function DetectorController:Start()
 	local function button(name: string, x: number): TextButton
 		local new = Instance.new("TextButton")
 		new.Name = name
-		new.Position = UDim2.fromOffset(x, 196)
+		new.Position = UDim2.fromOffset(x, 150)
 		new.Size = UDim2.fromOffset(72, 36)
 		new.Font = Enum.Font.FredokaOne
 		new.TextSize = 15
@@ -96,7 +96,7 @@ function DetectorController:Start()
 		radarButton.Visible = hasRadar
 		radarButton.Text = if radarOut then "RADAR" else "BIPE"
 		radarButton.BackgroundColor3 = CYAN
-		soundButton.Position = UDim2.fromOffset(if hasRadar then 94 else 16, 196)
+		soundButton.Position = UDim2.fromOffset(if hasRadar then 94 else 16, 150)
 		soundButton.Text = if soundOn then "SOM" else "MUDO"
 		soundButton.BackgroundColor3 = if soundOn then CYAN else GRAY
 		buttons.Enabled = touch
