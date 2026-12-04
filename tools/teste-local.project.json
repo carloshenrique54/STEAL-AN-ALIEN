@@ -23,6 +23,11 @@
         }
       }
     },
+    "TextChatService": {
+      "$properties": {
+        "ChatVersion": "TextChatService"
+      }
+    },
     "Workspace": {
       "$properties": {
         "StreamingEnabled": true

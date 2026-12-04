@@ -82,6 +82,11 @@ rojo build tools/teste-local.project.json -o build/teste-local.rbxl
 Abra `build/teste-local.rbxl` no Studio, aba Test → Server & Clients, 3 jogadores. Player1 é a
 vítima, Player2 o ladrão e Player3 o amigo. Os comandos valem para quem os digita.
 
+Cuidado: com um `rojo serve` de outra pasta no ar, o plugin pode conectar sozinho ao abrir o
+arquivo e trocar o código pelo dela. Confira no painel do Rojo e, se preciso, desconecte e use
+`rojo serve tools/teste-local.project.json --port 34873` (o projeto de teste se recusa a
+sincronizar em lugar publicado).
+
 Preparo: Player1 digita `/alien Zorp Dourado`, `/alien Abduktor` e `/gosma 10000`.
 
 | # | Proteção | Passos | Esperado |
