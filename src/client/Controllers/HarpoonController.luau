@@ -81,7 +81,8 @@ function HarpoonController:Start()
 			local alien = spot:FindFirstChild("Alien")
 			if
 				spot:GetAttribute("State") == "Out"
-				and Credentials.CanEnter(spot:GetAttribute("Zone"))
+				-- Alien de cápsula de evento vale para qualquer um.
+				and (spot:GetAttribute("Capsule") == true or Credentials.CanEnter(spot:GetAttribute("Zone")))
 				and alien
 				and alien:IsA("BasePart")
 			then

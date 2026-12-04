@@ -20,6 +20,7 @@ local specs = {
 	"touchlayout",
 	"mutation",
 	"steal",
+	"events",
 }
 
 for _, name in specs do

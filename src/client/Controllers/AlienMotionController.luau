@@ -66,6 +66,16 @@ function AlienMotionController:Start()
 					end
 					alien.CFrame = CFrame.new(position)
 					alien.LocalTransparencyModifier = transparency
+					-- Enfeites de mutação (peças ancoradas) acompanham o corpo.
+					for _, child in alien:GetChildren() do
+						if child:IsA("BasePart") then
+							local offset = child:GetAttribute("Local")
+							if typeof(offset) == "CFrame" then
+								child.CFrame = alien.CFrame * offset
+								child.LocalTransparencyModifier = transparency
+							end
+						end
+					end
 				end
 			end
 		end

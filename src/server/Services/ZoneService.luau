@@ -36,8 +36,25 @@ local SEGMENT_LENGTH = 12
 local SIGNS_PER_FENCE = 8
 
 local lastNotice: { [Player]: number } = {}
+-- Cercas derrubadas por um evento: passa quem quiser, mas caçar continua exigindo a credencial.
+local opened: { [string]: boolean? } = {}
+local fences: Folder? = nil
 
 local ZoneService = {}
+
+local function markFence(zoneId: string)
+	local fence = fences and fences:FindFirstChild(zoneId)
+	if fence then
+		fence:SetAttribute("Open", opened[zoneId])
+	end
+end
+
+function ZoneService:SetOpen(zoneIds: { string }, open: boolean)
+	for _, zoneId in zoneIds do
+		opened[zoneId] = if open then true else nil
+		markFence(zoneId)
+	end
+end
 
 local function sync(player: Player, data: Types.PlayerData)
 	for _, zone in Zones.List do
@@ -133,14 +150,20 @@ local function enforce(player: Player)
 	end
 	local position = root.Position
 	local radius = math.sqrt(position.X * position.X + position.Z * position.Z)
-	local breached = ZoneAccess.BlockingRadius(Zones.List, data.Credentials, radius + BREACH_TOLERANCE)
+	local passable = data.Credentials
+	if next(opened) then
+		passable = table.clone(passable)
+		for zoneId in opened do
+			passable[zoneId] = true
+		end
+	end
+	local breached = ZoneAccess.BlockingRadius(Zones.List, passable, radius + BREACH_TOLERANCE)
 	if breached then
 		local x, z = ZoneAccess.PushOut(position.X, position.Z, breached, PUSH_MARGIN)
 		root.AssemblyLinearVelocity = Vector3.zero
 		character:PivotTo(root.CFrame.Rotation + Vector3.new(x, position.Y, z))
 	end
-	local fence = breached
-		or ZoneAccess.BlockingRadius(Zones.List, data.Credentials, radius - NOTICE_DISTANCE)
+	local fence = breached or ZoneAccess.BlockingRadius(Zones.List, passable, radius - NOTICE_DISTANCE)
 	if not fence then
 		return
 	end
@@ -202,6 +225,10 @@ function ZoneService:Start()
 		end
 	end
 	folder.Parent = Workspace
+	fences = folder
+	for zoneId in opened do
+		markFence(zoneId)
+	end
 	NetServer.On("CredentialBuy", onBuy)
 
 	while true do

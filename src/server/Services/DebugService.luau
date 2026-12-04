@@ -16,6 +16,8 @@
 --   /amigo <jogador>   liga ou desliga a amizade com outro jogador do servidor
 --   /roubo <jogador>   diz o que impede você de roubar cada alien dele
 --   /limpardefesa      destranca a porta, zera a recarga, o escudo e o limite por vítima
+--   /evento [ovnis|tempestade] [ja]  força um evento (com o aviso de 15 s; "ja" pula o aviso)
+--   /evento fim        cancela o aviso ou encerra o evento; sem nada, mostra a agenda
 --   /resetdados        apaga o progresso e desconecta
 -- As respostas vão para o Output (servidor) e para o chat do jogador.
 
@@ -27,12 +29,14 @@ local TextChatService = game:GetService("TextChatService")
 local BaseLevels = require(ReplicatedStorage.Shared.Config.BaseLevels)
 local DebugConfig = require(ReplicatedStorage.Shared.Config.Debug)
 local Economy = require(ReplicatedStorage.Shared.Config.Economy)
+local Events = require(ReplicatedStorage.Shared.Config.Events)
 local Mutations = require(ReplicatedStorage.Shared.Config.Mutations)
 local AlienService = require(script.Parent.AlienService)
 local BaseService = require(script.Parent.BaseService)
 local ChamberService = require(script.Parent.ChamberService)
 local CurrencyService = require(script.Parent.CurrencyService)
 local DataService = require(script.Parent.DataService)
+local EventService = require(script.Parent.EventService)
 local FriendService = require(script.Parent.FriendService)
 local HuntService = require(script.Parent.HuntService)
 local MutationService = require(script.Parent.MutationService)
@@ -288,6 +292,26 @@ local commands: { Command } = {
 			local alien = spot.Alien
 			return `esconderijo {spot.Id} soltou {if alien then alien:GetAttribute("Species") else "?"}`
 				.. ` ({if alien then alien:GetAttribute("Rarity") else "?"})`
+		end,
+	},
+	{
+		Alias = "/evento",
+		Run = function(_, args)
+			if not args[1] then
+				return EventService:Describe()
+			end
+			if args[1] == "fim" then
+				return if EventService:Stop() then "evento encerrado" else "nenhum evento para encerrar"
+			end
+			for _, event in Events.List do
+				if event.Command == args[1] then
+					local warning = if args[2] == "ja" then 0 else Events.WarningSeconds
+					return if EventService:Force(event.Id, warning)
+						then EventService:Describe()
+						else "já há um evento (use /evento fim)"
+				end
+			end
+			return "uso: /evento [ovnis|tempestade] [ja] | /evento fim"
 		end,
 	},
 	{

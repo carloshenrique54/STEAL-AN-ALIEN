@@ -14,7 +14,8 @@ local ZoneFenceController = {}
 
 local function refresh(folder: Instance)
 	for _, fence in folder:GetChildren() do
-		local open = Credentials.CanEnter(fence.Name)
+		-- Open: derrubada por um evento, para todo mundo.
+		local open = Credentials.CanEnter(fence.Name) or fence:GetAttribute("Open") == true
 		for _, part in fence:GetChildren() do
 			if part:IsA("BasePart") then
 				-- Só os painéis barram; os filetes são enfeite.

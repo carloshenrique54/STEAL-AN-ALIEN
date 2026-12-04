@@ -2,6 +2,7 @@
 -- Modelo visual provisório (greybox) de um alien: esfera na cor da raridade com letreiro, mais
 -- o visual da mutação (MutationLooks). Usado nas câmaras, na caçada e na Câmara de Mutação.
 
+local CollectionService = game:GetService("CollectionService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local MutationLooks = require(script.Parent.MutationLooks)
@@ -66,6 +67,23 @@ function AlienModel.Build(speciesId: string, mutationId: string?, gps: number, c
 	end
 	buildLabel(speciesId, mutationId, gps, diameter).Parent = part
 	return part
+end
+
+-- Muda a mutação de um alien que já está no mundo, sem trocar a peça (o Arpão pode estar preso
+-- nela). Quem chama cuida da posição.
+function AlienModel.Mutate(part: Part, mutationId: string, gps: number)
+	local speciesId = part:GetAttribute("Species") :: string
+	part:ClearAllChildren()
+	CollectionService:RemoveTag(part, "MutationFx")
+	local diameter = AlienModel.DiameterOf(mutationId)
+	part.Size = Vector3.one * diameter
+	part.Material = Enum.Material.SmoothPlastic
+	part.Transparency = 0
+	part.Reflectance = 0
+	part.Color = Color3.fromHex(Rarities.ById[Species.ById[speciesId].Rarity].Color)
+	part:SetAttribute("Mutation", mutationId)
+	MutationLooks.Apply(part, mutationId)
+	buildLabel(speciesId, mutationId, gps, diameter).Parent = part
 end
 
 return AlienModel

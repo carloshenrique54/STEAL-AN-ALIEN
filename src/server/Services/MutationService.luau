@@ -203,21 +203,33 @@ local function showFrame(player: Player, entry: Entry, index: number)
 	end
 end
 
-local function announce(player: Player, entry: Entry)
-	local species = Species.ById[entry.Species]
-	local mutation = Mutations.ById[entry.Mutation]
-	local kind = MutationLogic.Announcement(mutation.Order, Rarities.ById[species.Rarity].Order, rules)
+-- Destaque para o servidor todo quando a combinação é rara o bastante (aviso ou banner).
+-- `position` é onde o flash do banner acontece.
+function MutationService:Announce(text: string, speciesId: string, mutationId: string, position: Vector3?)
+	local mutation = Mutations.ById[mutationId]
+	local rarity = Rarities.ById[Species.ById[speciesId].Rarity]
+	local kind = MutationLogic.Announcement(mutation.Order, rarity.Order, rules)
 	if kind == "None" then
 		return
 	end
-	local text = `{player.DisplayName} criou um {species.DisplayName} {mutation.DisplayName}!`
-	local console = consoleOf(machineOf(player))
 	for _, other in Players:GetPlayers() do
 		NetServer.Send(other, "Notice", text)
-		if kind == "Banner" and console then
-			NetServer.Send(other, "MutationAnnounce", text, entry.Mutation, console.Position)
+		if kind == "Banner" and position then
+			NetServer.Send(other, "MutationAnnounce", text, mutationId, position)
 		end
 	end
+end
+
+local function announce(player: Player, entry: Entry)
+	local species = Species.ById[entry.Species]
+	local mutation = Mutations.ById[entry.Mutation]
+	local console = consoleOf(machineOf(player))
+	MutationService:Announce(
+		`{player.DisplayName} criou um {species.DisplayName} {mutation.DisplayName}!`,
+		entry.Species,
+		entry.Mutation,
+		if console then console.Position else nil
+	)
 end
 
 local function finish(player: Player, entry: Entry)

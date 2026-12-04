@@ -378,6 +378,47 @@ function AlienService:GetMutationCost(record: Types.AlienRecord): number
 	return MutationLogic.Cost(base, Economy.MutationCostFraction, Economy.MutationMinCost)
 end
 
+-- Paga ao dono o que o alien da câmara já produziu (antes de mudar quanto ele produz).
+local function settle(player: Player, data: Types.PlayerData, record: Types.AlienRecord, key: string)
+	local now = os.time()
+	local pending = Production.Accrued(
+		AlienService:GetGosmaPerSecond(record),
+		data.ChamberCollectedAt[key] or now,
+		now,
+		Economy.ChamberAccumulationCapSeconds
+	)
+	if pending > 0 then
+		CurrencyService:Add(player, pending)
+	end
+end
+
+local function register(data: Types.PlayerData, speciesId: string, mutationId: string)
+	local entry = data.Catalog[speciesId] or {}
+	entry[mutationId] = true
+	data.Catalog[speciesId] = entry
+end
+
+-- Mutação de graça (Tempestade Radioativa) num alien de câmara: vale na hora, sem tubo.
+function AlienService:GrantMutation(player: Player, alienId: string, mutationId: string): boolean
+	local data = DataService:GetData(player)
+	local record = if data then data.Aliens[alienId] else nil
+	local slot = AlienService:GetChamberAlienIdOf(player, alienId)
+	if not data or not record or not slot or not Mutations.ById[mutationId] then
+		return false
+	end
+	if not AlienService:IsAvailable(player, alienId) then
+		return false
+	end
+	local key = tostring(slot)
+	settle(player, data, record, key)
+	record.Mutation = mutationId
+	data.ChamberCollectedAt[key] = os.time()
+	data.Stats.Mutations += 1
+	register(data, record.Species, mutationId)
+	AlienService.ChamberChanged:Fire(player, slot, alienId)
+	return true
+end
+
 -- Aplica uma mutação já sorteada e paga a um alien de câmara. Recolhe o que ele tinha
 -- produzido e só volta a produzir depois de `seconds`.
 function AlienService:StartMutation(
@@ -397,23 +438,11 @@ function AlienService:StartMutation(
 	end
 
 	local key = tostring(slot)
-	local now = os.time()
-	local pending = Production.Accrued(
-		AlienService:GetGosmaPerSecond(record),
-		data.ChamberCollectedAt[key] or now,
-		now,
-		Economy.ChamberAccumulationCapSeconds
-	)
-	if pending > 0 then
-		CurrencyService:Add(player, pending)
-	end
-
+	settle(player, data, record, key)
 	record.Mutation = mutationId
-	data.ChamberCollectedAt[key] = now + seconds
+	data.ChamberCollectedAt[key] = os.time() + seconds
 	data.Stats.Mutations += 1
-	local entry = data.Catalog[record.Species] or {}
-	entry[mutationId] = true
-	data.Catalog[record.Species] = entry
+	register(data, record.Species, mutationId)
 
 	local own = busy[player] or {}
 	own[alienId] = true
@@ -491,6 +520,9 @@ function AlienService:Give(player: Player, speciesId: string, mutationId: string
 		Mutation = mutationId,
 		CapturedAt = os.time(),
 	} :: Types.AlienRecord
+	if mutationId then
+		register(data, speciesId, mutationId)
+	end
 	return id
 end
 

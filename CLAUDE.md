@@ -192,6 +192,19 @@ executados por `shared/Util/Loader`.
   intrusos e derruba o alien.
 - Debug: `/novato`, `/nivel`, `/amigo`, `/roubo`, `/limpardefesa`.
 
+## Eventos de servidor (Etapa 8)
+- Detalhes, decisões e roteiro de teste em `docs/EVENTOS.md`. Números em `Config/Events`.
+- Agenda pura em `Logic/EventSchedule` (um por vez, 10–12 min, aviso de 15 s); `EventService` a
+  segue, liga `server/Events/<Id>` (Start/Step/Stop) e replica `EventId`, `EventPhase` e
+  `EventEndsAt` no Workspace. O cliente (`EventController`) só desenha.
+- Chuva de OVNIs: cápsulas são esconderijos sem rocha (`HuntService:DropCapsule`, `spot.Capsule` /
+  atributo `Capsule`), fora dos limites do mapa, e qualquer um pode arpoar. `ZoneService:SetOpen`
+  derruba as cercas (atributo `Open`) sem liberar as rochas das zonas.
+- Tempestade Radioativa: um raio por alien (solto ou de câmara), 15% de mutação que nunca piora.
+  `AlienService:GrantMutation` (câmara) e `HuntService:MutateAlien` (solto, `spot.Mutation`).
+- Enfeites de mutação são peças ancoradas com o atributo `Local`; quem mover o corpo as move.
+- Debug: `/evento [ovnis|tempestade] [ja]`, `/evento fim`.
+
 ## HUD
 - Layout do GDD (seção 13): Gosma no topo à direita (`GosmaHudController`: total animado,
   Gosma/s e "Pronta"), Mochila à esquerda, botões de caça nos cantos inferiores direitos.
