@@ -21,6 +21,7 @@ local specs = {
 	"mutation",
 	"steal",
 	"events",
+	"tutorial",
 }
 
 for _, name in specs do

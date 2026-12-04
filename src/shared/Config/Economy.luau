@@ -8,6 +8,8 @@ return table.freeze({
 	-- Ganhos offline: fração da produção e limite de tempo.
 	OfflineEarningsFraction = 0.5,
 	OfflineEarningsCapSeconds = 4 * 60 * 60,
+	-- Saídas mais curtas que isto não contam como ausência.
+	OfflineMinAwaySeconds = 60,
 	-- Venda: fração do valor base (já multiplicado pela mutação).
 	SellFraction = 0.5,
 	-- Câmara de Mutação: fração do valor base, com mínimo.
