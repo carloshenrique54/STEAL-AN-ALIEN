@@ -110,9 +110,16 @@ Preparo: Player1 digita `/alien Zorp Dourado`, `/alien Abduktor` e `/gosma 10000
 O item 14 só confere o "ao voltar" com o salvamento de verdade ligado (lugar publicado); no
 lugar local o progresso some quando o jogador sai.
 
-Falta ainda conferir no simulador de celular: botão BASTÃO no lugar do ARPÃO, faixa de alarme sem
-cobrir a coluna da esquerda nem a Gosma, o radar (compre na LOJA) sumindo durante a faixa e
-voltando depois, e os botões "Roubar", "Selar" e "Colocar alien" no toque.
+### Resultado (03/12/2026)
+
+Os 15 itens passaram no servidor local com 3 jogadores (no 14, sem o "ao voltar"). No simulador
+de celular (Samsung Galaxy A06) passaram: "Roubar" segurado no toque, BASTÃO no lugar do ARPÃO,
+"Colocar alien", a faixa sem cobrir a coluna da esquerda nem a Gosma e o radar saindo durante a
+faixa; os botões "Selar" e "Vender" aparecem no alien. O teste achou três coisas, já consertadas:
+o letreiro da porta cortado pela parede, a recusa do roubo avisada duas vezes e o quadro da isca na
+tela de quem carrega.
+
+Falta testar em celular de verdade e em servidor publicado (salvamento e atraso de rede).
 
 ## Fica para depois
 
