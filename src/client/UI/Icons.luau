@@ -50,6 +50,35 @@ end
 
 local ink = Colors.Line
 
+-- Altura de cada faixa das formas fatiadas, em unidades da grade.
+local SLICE = 1.2
+
+-- Estrela de cinco pontas: nenhum retângulo faz a ponta, então ela é fatiada em faixas deitadas.
+local function star(x: number, y: number, outer: number, inner: number, color: Color3): { Shape }
+	local corners: { Vector2 } = {}
+	for index = 0, 9 do
+		local radius = if index % 2 == 0 then outer else inner
+		local angle = index * math.pi / 5
+		table.insert(corners, Vector2.new(x + math.sin(angle) * radius, y - math.cos(angle) * radius))
+	end
+	local shapes: { Shape } = {}
+	for row = y - outer + SLICE / 2, y + outer * math.cos(math.pi / 5), SLICE do
+		local crossings: { number } = {}
+		for index, a in corners do
+			local b = corners[index % #corners + 1]
+			if (a.Y <= row) ~= (b.Y <= row) then
+				table.insert(crossings, a.X + (row - a.Y) / (b.Y - a.Y) * (b.X - a.X))
+			end
+		end
+		table.sort(crossings)
+		for index = 1, #crossings - 1, 2 do
+			local from, to = crossings[index], crossings[index + 1]
+			table.insert(shapes, body((from + to) / 2, row, to - from, SLICE + 0.4, color, 0))
+		end
+	end
+	return shapes
+end
+
 local SHAPES: { [string]: { Shape } } = {
 	-- Gota de Gosma.
 	Drop = {
@@ -143,6 +172,21 @@ local SHAPES: { [string]: { Shape } } = {
 		body(10, 19.5, 14, 6, Colors.Light, 0.5, 45),
 		body(19.5, 16, 24, 6, Colors.Light, 0.5, -45),
 	},
+	-- Seta que aponta o caminho (o dono gira o desenho).
+	Arrow = {
+		body(16, 18, 7, 22, Colors.Light, 0.4),
+		body(12.1, 10.9, 18, 7, Colors.Light, 0.5, -45),
+		body(19.9, 10.9, 18, 7, Colors.Light, 0.5, 45),
+	},
+	-- Estrela de quem ficou atordoado.
+	Star = star(16, 17, 15, 7, Colors.Warning),
+	-- Pular a abertura: duas pontas para a frente.
+	Skip = {
+		body(10.2, 13.2, 14, 6, Colors.Light, 0.5, 45),
+		body(10.2, 18.8, 14, 6, Colors.Light, 0.5, -45),
+		body(21.8, 13.2, 14, 6, Colors.Light, 0.5, 45),
+		body(21.8, 18.8, 14, 6, Colors.Light, 0.5, -45),
+	},
 	-- Os lados do Cabo de guerra.
 	Left = {
 		body(15, 10.5, 18, 7, Colors.Surface, 0.5, -45),
@@ -173,8 +217,9 @@ local function piece(parent: Instance, shape: Shape, grow: number, color: Color3
 	frame.Parent = parent
 end
 
--- Um quadrado com o desenho, que acompanha o `size` pedido (sempre sem esticar).
-function Icons.new(parent: Instance, name: string, size: UDim2): Frame
+-- Um quadrado com o desenho, que acompanha o `size` pedido (sempre sem esticar). Com `tint`, o
+-- que não é traço preto toma essa cor.
+function Icons.new(parent: Instance, name: string, size: UDim2, tint: Color3?): Frame
 	local holder = Instance.new("Frame")
 	holder.Name = "Icon"
 	holder.BackgroundTransparency = 1
@@ -190,7 +235,8 @@ function Icons.new(parent: Instance, name: string, size: UDim2): Frame
 		end
 	end
 	for index, shape in shapes do
-		piece(holder, shape, 0, shape.Color, index + 1)
+		local color = if tint and shape.Color ~= ink then tint else shape.Color
+		piece(holder, shape, 0, color, index + 1)
 	end
 	holder.Parent = parent
 	return holder

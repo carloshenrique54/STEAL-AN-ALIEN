@@ -178,11 +178,9 @@ function TheftController:Start()
 	local textLimit = Instance.new("UITextSizeConstraint")
 	textLimit.MaxTextSize = 18
 	textLimit.Parent = headline
-	local arrow = label(banner, 22, Theme.Colors.Light)
+	local arrow = Icons.new(banner, "Arrow", UDim2.fromOffset(24, 24))
 	arrow.AnchorPoint = Vector2.new(0.5, 0.5)
-	arrow.Size = UDim2.fromOffset(24, 24)
 	arrow.Position = UDim2.new(0.5, -60, 0, 52)
-	arrow.Text = "▲"
 	local way = label(banner, 14, Color3.new(1, 1, 1))
 	way.Position = UDim2.new(0.5, -44, 0, 42)
 	way.Size = UDim2.fromOffset(150, 20)
@@ -364,10 +362,8 @@ function TheftController:Start()
 			new.MaxDistance = 90
 			new.Adornee = head
 			for _ = 1, 3 do
-				local star = label(new, 22, Color3.fromRGB(255, 220, 60))
+				local star = Icons.new(new, "Star", UDim2.fromOffset(22, 22))
 				star.AnchorPoint = Vector2.new(0.5, 0.5)
-				star.Size = UDim2.fromOffset(22, 22)
-				star.Text = "★"
 			end
 			new.Parent = hud.Parent
 			stars[who] = new
@@ -376,7 +372,7 @@ function TheftController:Start()
 		if current then
 			local index = 0
 			for _, star in current:GetChildren() do
-				if star:IsA("TextLabel") then
+				if star:IsA("Frame") then
 					local angle = clock * 6 + index * math.pi * 2 / 3
 					star.Position = UDim2.new(0.5, math.cos(angle) * 32, 0.5, math.sin(angle) * 10)
 					index += 1

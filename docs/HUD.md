@@ -1,6 +1,6 @@
 # Refino da HUD
 
-Situação (04/12/2026): rascunho e melhorias aprovados; os passos 1 a 4 da ordem de trabalho
+Situação (04/12/2026): rascunho e melhorias aprovados; os passos 1 a 5 da ordem de trabalho
 estão feitos (branch `refino-hud`). A nota abaixo é a de antes.
 
 ## Passo 1: janelas por cima da HUD (feito)
@@ -22,9 +22,10 @@ estão feitos (branch `refino-hud`). A nota abaixo é a de antes.
 Peças em `client/UI`:
 - `Theme`: cores, tamanhos de texto, cantos, traços e o lábio dos botões.
 - `Kit`: placa, texto, contorno e o botão que afunda ao tocar.
-- `Icons`: ícones montados com retângulos (gota, frasco, sacola, livro, mochila, setas, arpão,
-  bastão, engrenagem, radar, fechar, marca, menos e mais). Mais simples que um desenho; imagens
-  bonitas exigiriam enviar arquivos para a conta do Roblox.
+- `Icons`: ícones montados com retângulos (gota, frasco, sacola, livro, mochila, troca, arpão,
+  bastão, engrenagem, radar, fechar, marca, menos, mais, seta, estrela, pular, esquerda e
+  direita). Mais simples que um desenho; imagens bonitas exigiriam enviar arquivos para a conta do
+  Roblox.
 - `MenuBar`: LAB, LOJA e CATÁLOGO no alto à esquerda (só no toque, somem no puxão).
 
 Na tela:
@@ -70,9 +71,25 @@ servidor. No PC, Configurações pelo menu, ganhos offline depois do JOGAR, Labo
 Catálogo pelas teclas L, B e K. Não testado: base cheia descarregando de verdade, fechar por
 puxão ou alarme, aparelho de verdade, servidor publicado, controle de videogame.
 
-Falta (passos 5 e 6): o minigame, os avisos de texto e os efeitos da mutação ainda são do visual
-antigo; menu, abertura e balão continuam em `UI/Widgets`; símbolos `▲ ★ ▼ ◀▶ ▶▶` que restam;
-transparência e tamanho de texto do jogador.
+## Passo 5: ícones no lugar dos símbolos (feito)
+
+- Não sobrou `▲ ★ ▼ ◀ ▶ ✓` em `src/`.
+- `Icons` ganhou seta (a do evento, do roubo e do tutorial; quem usa gira o desenho), estrela do
+  atordoado e pular. `Icons.new` aceita uma cor para trocar a do desenho. A estrela é fatiada em
+  faixas deitadas, porque retângulos soltos pareciam um asterisco.
+- PULAR da abertura virou botão do `Kit`, 112×44, com o ícone.
+- Os lados do Cabo de guerra usam os ícones de esquerda e direita.
+- O letreiro da Câmara de Mutação mostra `NOME!` no lugar de `★ NOME ★`.
+
+Testado no Studio (`samsung_galaxy_a06`): PULAR na abertura (pula), seta da faixa de evento com a
+Chuva de OVNIs, seta da faixa de roubo com dados montados, Cabo de guerra de verdade (setas da
+barra e dos botões) e os desenhos novos numa cópia montada para a foto. Não visto: seta do
+tutorial e estrelas do atordoado no mundo 3D (as capturas não mostram letreiros do mundo), letreiro
+da mutação, PC, aparelho de verdade.
+
+Falta (passo 6): movimento reduzido, transparência e tamanho de texto do jogador. Fora da ordem de
+trabalho, ainda no visual antigo: a janela do puxão, os avisos de texto, os efeitos da mutação, o
+menu, a abertura e o balão (`UI/Widgets`).
 
 ## Exemplos olhados e melhorias (aprovadas)
 

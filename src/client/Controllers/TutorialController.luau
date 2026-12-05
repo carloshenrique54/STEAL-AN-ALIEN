@@ -24,6 +24,7 @@ local IntroState = require(script.Parent.Parent.State.Intro)
 local PullState = require(script.Parent.Parent.State.PullState)
 local TheftState = require(script.Parent.Parent.State.TheftState)
 local BipFace = require(script.Parent.Parent.UI.BipFace)
+local Icons = require(script.Parent.Parent.UI.Icons)
 local Kit = require(script.Parent.Parent.UI.Kit)
 local Theme = require(script.Parent.Parent.UI.Theme)
 local Widgets = require(script.Parent.Parent.UI.Widgets)
@@ -252,15 +253,8 @@ function TutorialController:Start()
 	marker.Size = UDim2.fromOffset(44, 44)
 	marker.AlwaysOnTop = true
 	marker.Enabled = false
-	local pointer = Instance.new("TextLabel")
-	pointer.Size = UDim2.fromScale(1, 1)
-	pointer.BackgroundTransparency = 1
-	pointer.Font = Enum.Font.FredokaOne
-	pointer.TextScaled = true
-	pointer.TextColor3 = ARROW_COLOR
-	pointer.TextStrokeTransparency = 0
-	pointer.Text = "▼"
-	pointer.Parent = marker
+	local pointer = Icons.new(marker, "Arrow", UDim2.fromScale(1, 1), ARROW_COLOR)
+	pointer.Rotation = 180
 	marker.Parent = anchor
 
 	local gui = Instance.new("ScreenGui")

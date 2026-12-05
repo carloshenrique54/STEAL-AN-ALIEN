@@ -23,6 +23,7 @@ local Audio = require(script.Parent.Parent.State.Audio)
 local InputMode = require(script.Parent.Parent.State.InputMode)
 local PullState = require(script.Parent.Parent.State.PullState)
 local TheftState = require(script.Parent.Parent.State.TheftState)
+local Icons = require(script.Parent.Parent.UI.Icons)
 local Kit = require(script.Parent.Parent.UI.Kit)
 local Theme = require(script.Parent.Parent.UI.Theme)
 
@@ -245,11 +246,9 @@ function EventController:Start()
 	local hint = label(banner, 43, 16, 14)
 	hint.TextColor3 = Theme.Colors.TextMuted
 	-- Seta e distância até a Cratera, na Chuva de OVNIs.
-	local arrow = label(banner, 0, 20, 18)
+	local arrow = Icons.new(banner, "Arrow", UDim2.fromOffset(24, 24), Theme.Colors.Accent)
 	arrow.AnchorPoint = Vector2.new(0.5, 0.5)
 	arrow.Position = UDim2.new(0.5, -56, 0, 71)
-	arrow.Size = UDim2.fromOffset(20, 20)
-	arrow.Text = "▲"
 	local way = label(banner, 61, 20, 14)
 	way.Position = UDim2.new(0.5, -40, 0, 61)
 	way.Size = UDim2.fromOffset(150, 20)

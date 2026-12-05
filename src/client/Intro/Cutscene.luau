@@ -23,6 +23,9 @@ local Props = require(script.Parent.Props)
 local Takeover = require(script.Parent.Takeover)
 local Audio = require(script.Parent.Parent.State.Audio)
 local IntroState = require(script.Parent.Parent.State.Intro)
+local Icons = require(script.Parent.Parent.UI.Icons)
+local Kit = require(script.Parent.Parent.UI.Kit)
+local Theme = require(script.Parent.Parent.UI.Theme)
 local Widgets = require(script.Parent.Parent.UI.Widgets)
 
 local Colors = Widgets.Colors
@@ -30,6 +33,8 @@ local PING_ID = "rbxasset://sounds/electronicpingshort.wav"
 local SKIP_ACTION = "IntroSkip"
 local DUSK_CLOCK = 17.7
 local BAR = 0.11
+local SKIP_WIDTH = 112
+local SKIP_HEIGHT = 44
 local IMPACT_AT = 2.6
 local SHIP_FROM = Vector3.new(-520, 360, -260)
 local LIGHT_OFF = Color3.fromRGB(45, 50, 62)
@@ -182,18 +187,25 @@ local function buildHud(): Hud
 	local caption = Widgets.FitLabel(bottom, "", 24, Color3.new(1, 1, 1))
 	caption.AnchorPoint = Vector2.new(0.5, 0.5)
 	caption.Position = UDim2.fromScale(0.5, 0.5)
-	caption.Size = UDim2.new(1, -240, 1, -8)
+	caption.Size = UDim2.new(1, -(SKIP_WIDTH + 24) * 2, 1, -8)
 	caption.TextXAlignment = Enum.TextXAlignment.Center
 	caption.RichText = true
 	caption.ZIndex = 4
 
-	local skip = Widgets.Button(bottom, "Skip", "PULAR ▶▶", Colors.Disabled)
-	skip.AnchorPoint = Vector2.new(1, 0.5)
-	skip.Position = UDim2.new(1, -12, 0.5, 0)
-	skip.Size = UDim2.fromOffset(100, 30)
-	skip.TextColor3 = Color3.new(1, 1, 1)
+	local button = Kit.Button(bottom, "Skip", Theme.Colors.SurfaceRaised, Theme.Radius.Small)
+	local skip = button.Root
+	-- Encosta no canto: no celular a tarja é mais baixa que o dedo e o botão sobe um pouco.
+	skip.AnchorPoint = Vector2.new(1, 1)
+	skip.Position = UDim2.new(1, -12, 1, -4)
+	skip.Size = UDim2.fromOffset(SKIP_WIDTH, SKIP_HEIGHT)
 	skip.Visible = false
 	skip.ZIndex = 5
+	local word = Kit.Label(button.Face, "Label", "PULAR", Theme.TextSize.Small, Theme.Colors.Text)
+	word.Size = UDim2.new(1, -34, 1, 0)
+	word.Position = UDim2.fromOffset(6, 0)
+	local forward = Icons.new(button.Face, "Skip", UDim2.fromOffset(22, 22))
+	forward.AnchorPoint = Vector2.new(1, 0.5)
+	forward.Position = UDim2.new(1, -8, 0.5, 0)
 
 	local title = Widgets.FitLabel(gui, Config.Title, 64, Colors.Yellow)
 	title.AnchorPoint = Vector2.new(0.5, 0)
