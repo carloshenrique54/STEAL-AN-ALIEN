@@ -106,6 +106,18 @@ local definitions: { [string]: Definition } = {
 	-- O alien derrubou o caçador: (segundos no chão).
 	KnockedDown = { Direction = "ToClient" },
 
+	-- Saiu do menu para o jogo: marca a abertura como vista e encerra a proteção do menu.
+	IntroFinished = {
+		Direction = "ToServer",
+		Validators = {},
+		MaxPerSecond = 2,
+	},
+	-- Gravar as configurações: (volume em %, bipe do Detector).
+	SettingsSet = {
+		Direction = "ToServer",
+		Validators = { Validators.Integer(0, 100), Validators.Boolean },
+		MaxPerSecond = 4,
+	},
 	-- Primeira experiência: pular o tutorial (o passo atual vai no atributo TutorialStep).
 	TutorialSkip = {
 		Direction = "ToServer",

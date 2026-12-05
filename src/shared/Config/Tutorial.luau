@@ -33,32 +33,21 @@ return table.freeze({
 	MutationUnlockSeconds = 5 * 60,
 	FreeMutation = "Radioativo",
 
+	-- Quem fala é o BIP (docs/HISTORIA.md): frases curtas, de assistente animado.
 	Texts = table.freeze({
-		Walk = same("Siga a seta até o montinho de areia no Deserto."),
+		Walk = same("Sinal na areia! Siga a seta, chefe."),
 		Bait = split(
-			"Jogue a isca: olhe para o montinho e aperte G.",
-			"Jogue a isca: olhe para o montinho e toque em ISCA."
+			"Jogue a isca: olhe o montinho e aperte G.",
+			"Jogue a isca: olhe o montinho e toque em ISCA."
 		),
 		Wait = same("Shh... tem alguém acordando."),
-		Fire = split("Dispare o Arpão: clique no alien ou aperte F.", "Toque no ARPÃO para disparar."),
-		PullFirst = split(
-			"Segure E para puxar. Solte quando o barulho subir.",
-			"Segure PUXAR. Solte quando o barulho subir."
-		),
-		Unload = split(
-			"Volte à base e aperte E no painel laranja.",
-			"Volte à base e use o painel laranja."
-		),
-		Collect = split(
-			"A Gosma está caindo! Aperte E no painel azul.",
-			"A Gosma está caindo! Use o painel azul."
-		),
-		RunnerWalk = same("Um sinal diferente! Siga a seta: este alien corre."),
-		PullRunner = split(
-			"Cada alien foge de um jeito. Q e E: puxe para o lado contrário!",
-			"Cada alien foge de um jeito. Puxe para o lado contrário!"
-		),
-		Done = same("Muito bem! O laboratório é seu."),
-		FreeMutation = same("Mutação grátis! Leve um alien à Câmara de Mutação."),
+		Fire = split("Agora o Arpão! Clique no alien ou aperte F.", "Agora o Arpão! Toque em ARPÃO."),
+		PullFirst = split("Segure E. Muito barulho? Solte!", "Segure PUXAR. Muito barulho? Solte!"),
+		Unload = split("Pegamos um! Aperte E no painel laranja.", "Pegamos um! Leve pro painel laranja."),
+		Collect = split("Olha a Gosma! Aperte E no painel azul.", "Olha a Gosma! Pegue no painel azul."),
+		RunnerWalk = same("Esse sinal corre! Atrás dele!"),
+		PullRunner = split("Puxe pro lado contrário! Use Q e E.", "Puxe pro lado contrário!"),
+		Done = same("Muito bem, chefe. O laboratório é seu."),
+		FreeMutation = same("A máquina acordou. A primeira é grátis!"),
 	}),
 })

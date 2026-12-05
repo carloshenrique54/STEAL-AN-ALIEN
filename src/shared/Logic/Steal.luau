@@ -11,6 +11,7 @@ export type Block =
 	| "NoFreeChamber"
 	| "ThiefNovice"
 	| "VictimNovice"
+	| "VictimInMenu"
 	| "DoorLocked"
 	| "Sealed"
 	| "Experiment"
@@ -27,6 +28,8 @@ export type Attempt = {
 	-- Segundos de jogo acumulados (proteção de novato).
 	ThiefPlaytime: number,
 	VictimPlaytime: number,
+	-- Segundos que restam de proteção de quem ainda está no menu.
+	VictimMenuSeconds: number,
 	DoorLocked: boolean,
 	Sealed: boolean,
 	InExperiment: boolean,
@@ -85,6 +88,9 @@ function Steal.Check(attempt: Attempt, rules: Rules): (Block?, number?)
 	local victimNovice = Steal.NoviceRemaining(attempt.VictimPlaytime, rules.NoviceSeconds)
 	if victimNovice > 0 then
 		return "VictimNovice", victimNovice
+	end
+	if attempt.VictimMenuSeconds > 0 then
+		return "VictimInMenu", attempt.VictimMenuSeconds
 	end
 	if attempt.DoorLocked then
 		return "DoorLocked", nil

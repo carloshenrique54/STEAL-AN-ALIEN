@@ -17,9 +17,12 @@ local BaseLayout = require(ReplicatedStorage.Shared.Logic.BaseLayout)
 local Guide = require(ReplicatedStorage.Shared.Logic.Guide)
 local TutorialLogic = require(ReplicatedStorage.Shared.Logic.Tutorial)
 local NetClient = require(script.Parent.Parent.Net.NetClient)
+local Audio = require(script.Parent.Parent.State.Audio)
 local InputMode = require(script.Parent.Parent.State.InputMode)
+local IntroState = require(script.Parent.Parent.State.Intro)
 local PullState = require(script.Parent.Parent.State.PullState)
 local TheftState = require(script.Parent.Parent.State.TheftState)
+local BipFace = require(script.Parent.Parent.UI.BipFace)
 local Widgets = require(script.Parent.Parent.UI.Widgets)
 
 local Colors = Widgets.Colors
@@ -277,7 +280,9 @@ function TutorialController:Start()
 	words.TextWrapped = true
 	words.TextTruncate = Enum.TextTruncate.None
 	words.TextXAlignment = Enum.TextXAlignment.Center
-	words.Position = UDim2.fromOffset(10, 4)
+	local face = BipFace.new(balloon)
+	face.AnchorPoint = Vector2.new(0, 0.5)
+	face.Position = UDim2.new(0, 8, 0.5, 0)
 
 	local effects = Instance.new("ScreenGui")
 	effects.Name = "TutorialEffects"
@@ -288,6 +293,7 @@ function TutorialController:Start()
 	local pop = Instance.new("Sound")
 	pop.SoundId = POP_ID
 	pop.Volume = 0.6
+	Audio.Add(pop)
 	pop.Parent = SoundService
 
 	local function celebrate(color: Color3, from: UDim2)
@@ -375,6 +381,14 @@ function TutorialController:Start()
 
 	RunService.RenderStepped:Connect(function()
 		local clock = os.clock()
+		-- No menu e na abertura o tutorial espera: nada de setas nem balão.
+		if IntroState.IsActive() then
+			balloon.Visible = false
+			marker.Enabled = false
+			layArrows(arrows, nil, nil, {}, clock)
+			blink(nil, clock)
+			return
+		end
 		local step = player:GetAttribute("TutorialStep")
 		local root = rootPart()
 		local plot, base = home()
@@ -474,14 +488,17 @@ function TutorialController:Start()
 				balloon.Position = if pulling
 					then UDim2.new(0.5, 0, 1, -8)
 					else UDim2.new(0.5, -76, 0, if event then 80 else 8)
-				balloon.Size = UDim2.fromOffset(math.clamp(camera.ViewportSize.X - 500, 220, 320), 68)
+				balloon.Size = UDim2.fromOffset(math.clamp(camera.ViewportSize.X - 500, 220, 320), 74)
 			else
 				balloon.AnchorPoint = Vector2.new(0.5, 0)
 				balloon.Position = UDim2.new(0.5, 0, 0, if event then 100 else 12)
 				-- Janela estreita: encolhe para não cobrir a Mochila nem a Gosma.
 				balloon.Size = UDim2.fromOffset(math.clamp(camera.ViewportSize.X - 420, 280, 440), 76)
 			end
-			words.Size = UDim2.new(1, -20, 1, if showButton then -32 else -8)
+			local width = if touch then 32 else 44
+			face.Size = UDim2.fromOffset(width, width + BipFace.Extra)
+			words.Position = UDim2.fromOffset(width + 14, 4)
+			words.Size = UDim2.new(1, -(width + 22), 1, if showButton then -32 else -8)
 		end
 
 		if target and root and not pulling and not theft then

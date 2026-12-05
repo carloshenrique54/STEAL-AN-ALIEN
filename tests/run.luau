@@ -22,6 +22,8 @@ local specs = {
 	"steal",
 	"events",
 	"tutorial",
+	"intro",
+	"settings",
 }
 
 for _, name in specs do

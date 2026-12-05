@@ -18,6 +18,7 @@ local Plots = require(ReplicatedStorage.Shared.Config.Plots)
 local EventEffects = require(ReplicatedStorage.Shared.Logic.EventEffects)
 local Format = require(ReplicatedStorage.Shared.Util.Format)
 local NetClient = require(script.Parent.Parent.Net.NetClient)
+local Audio = require(script.Parent.Parent.State.Audio)
 local InputMode = require(script.Parent.Parent.State.InputMode)
 local PullState = require(script.Parent.Parent.State.PullState)
 local TheftState = require(script.Parent.Parent.State.TheftState)
@@ -266,9 +267,11 @@ function EventController:Start()
 
 	local beep = Instance.new("Sound")
 	beep.SoundId = BEEP_ID
+	Audio.Add(beep)
 	beep.Parent = SoundService
 	local zap = Instance.new("Sound")
 	zap.SoundId = BEEP_ID
+	Audio.Add(zap)
 	zap.Parent = SoundService
 
 	local tint = Instance.new("ColorCorrectionEffect")

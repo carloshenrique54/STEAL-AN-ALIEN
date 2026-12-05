@@ -80,5 +80,6 @@ som sob o analógico; aviso do Catálogo atrás do cartaz de captura; tempo de a
 de relógio; balão sobre o alien no puxão; aviso da Câmara fechada indo só para o chat.
 
 Falta testar: **uma pessoa que nunca jogou capturar o primeiro alien em menos de 60 s sem ajuda**
-(é o teste da etapa no GDD), celular de verdade, vários jogadores, ganhos offline saindo e
+(é o teste da etapa no GDD; desde a abertura de `docs/HISTORIA.md`, os 60 s contam depois dela),
+celular de verdade, vários jogadores, ganhos offline saindo e
 voltando num servidor publicado e o som.
