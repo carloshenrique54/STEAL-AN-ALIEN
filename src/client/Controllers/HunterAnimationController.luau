@@ -8,6 +8,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Config = require(ReplicatedStorage.Shared.Config.HunterMoves)
 local HunterMoves = require(ReplicatedStorage.Shared.Logic.HunterMoves)
 local Gear = require(ReplicatedStorage.Shared.Visual.Gear)
+local Footsteps = require(script.Parent.Parent.Effects.Footsteps)
 local PoseLayers = require(script.Parent.Parent.Effects.PoseLayers)
 
 local JOINTS: { [string]: string } = {
@@ -102,6 +103,10 @@ local function moverOf(player: Player, character: Model): Mover
 	local mover: Mover =
 		{ Character = character, Weight = 0, Speed = 0, Phase = 0, Time = math.random() * 10 }
 	movers[player] = mover
+	local root = character:FindFirstChild("HumanoidRootPart")
+	if root and root:IsA("BasePart") then
+		Footsteps.Mute(root)
+	end
 	return mover
 end
 
@@ -124,7 +129,8 @@ local function update(player: Player, delta: number)
 	local velocity = root.AssemblyLinearVelocity
 	local speed = Vector2.new(velocity.X, velocity.Z).Magnitude
 	current.Speed += (speed - current.Speed) * math.min(1, delta / Config.SpeedSeconds)
-	current.Phase = HunterMoves.Advance(Config, current.Phase, current.Speed, delta)
+	local before = current.Phase
+	current.Phase = HunterMoves.Advance(Config, before, current.Speed, delta)
 	current.Time += delta
 
 	local covers = humanoid.Health > 0
@@ -134,6 +140,10 @@ local function update(player: Player, delta: number)
 		and not isEmoting(character, humanoid)
 	local step = delta / Config.BlendSeconds
 	current.Weight = math.clamp(current.Weight + (if covers then step else -step), 0, 1)
+	local walk, run = HunterMoves.Weights(Config, current.Speed)
+	if covers and walk > 0.5 and HunterMoves.Stepped(before, current.Phase) then
+		Footsteps.Step(character, root, run > 0.5)
+	end
 	if current.Weight <= 0 then
 		return
 	end

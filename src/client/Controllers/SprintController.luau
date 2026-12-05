@@ -1,10 +1,12 @@
 --!strict
 -- Correr: no teclado, segurar Shift; no toque, um botão que liga e desliga, perto do Arpão. A barra
--- de fôlego lê o atributo Stamina; quem decide a velocidade é o servidor.
+-- de fôlego (UI/StaminaMeter) lê o atributo Stamina; quem decide a velocidade é o servidor.
 
 local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local UserInputService = game:GetService("UserInputService")
 
+local Movement = require(ReplicatedStorage.Shared.Config.Movement)
 local NetClient = require(script.Parent.Parent.Net.NetClient)
 local InputMode = require(script.Parent.Parent.State.InputMode)
 local PullState = require(script.Parent.Parent.State.PullState)
@@ -12,9 +14,14 @@ local TheftState = require(script.Parent.Parent.State.TheftState)
 local TouchSlots = require(script.Parent.Parent.State.TouchSlots)
 local Icons = require(script.Parent.Parent.UI.Icons)
 local Kit = require(script.Parent.Parent.UI.Kit)
+local Plate = require(script.Parent.Parent.UI.Plate)
+local StaminaMeter = require(script.Parent.Parent.UI.StaminaMeter)
 local Theme = require(script.Parent.Parent.UI.Theme)
 
 local Colors = Theme.Colors
+
+-- Quanto a barra do teclado ainda fica na tela depois de encher.
+local LINGER_SECONDS = 0.8
 
 local player = Players.LocalPlayer
 
@@ -24,40 +31,23 @@ local function isShift(input: InputObject): boolean
 	return input.KeyCode == Enum.KeyCode.LeftShift or input.KeyCode == Enum.KeyCode.RightShift
 end
 
--- Trilho escuro com o preenchimento do fôlego; devolve o trilho e o preenchimento.
-local function bar(parent: Instance): (Frame, Frame)
-	local track = Kit.Panel(parent, "Stamina", Colors.Line, Theme.Radius.Round)
-	local fill = Instance.new("Frame")
-	fill.Name = "Fill"
-	fill.BorderSizePixel = 0
-	fill.Size = UDim2.fromScale(1, 1)
-	Kit.Corner(fill, Theme.Radius.Round)
-	fill.Parent = track
-	return track, fill
-end
-
 function SprintController:Start()
 	local gui = Instance.new("ScreenGui")
 	gui.Name = "SprintHud"
 	gui.ResetOnSpawn = false
 	gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
 
-	local button = Kit.Button(gui, "RunButton", Colors.SurfaceRaised, Theme.Radius.Round)
+	local button = Kit.Button(gui, "RunButton", Plate.Background, Theme.Radius.Round)
 	button.Root.AnchorPoint = Vector2.new(1, 1)
-	local icon = Icons.new(button.Face, "Skip", UDim2.fromScale(0.56, 0.56))
+	local icon = Icons.new(button.Face, "Skip", UDim2.fromScale(0.46, 0.46))
 	icon.AnchorPoint = Vector2.new(0.5, 0.5)
-	icon.Position = UDim2.fromScale(0.5, 0.44)
-	local touchTrack, touchFill = bar(button.Face)
-	touchTrack.AnchorPoint = Vector2.new(0.5, 0.5)
-	touchTrack.Position = UDim2.fromScale(0.5, 0.8)
-	touchTrack.Size = UDim2.new(0.56, 0, 0, 6)
-	touchTrack.ZIndex = 10
+	icon.Position = UDim2.fromScale(0.5, 0.5)
+	local ring = StaminaMeter.Ring(button.Face)
 
-	-- No teclado a barra só aparece enquanto o fôlego não está cheio.
-	local keyTrack, keyFill = bar(gui)
-	keyTrack.AnchorPoint = Vector2.new(0.5, 1)
-	keyTrack.Position = UDim2.fromScale(0.5, 0.74)
-	keyTrack.Size = UDim2.fromOffset(180, 10)
+	-- No teclado a barra aparece quando o fôlego é gasto e some um pouco depois de encher.
+	local bar = StaminaMeter.Bar(gui)
+	bar.Root.Position = UDim2.fromScale(0.5, 0.74)
+	bar.Root.Visible = false
 
 	local held: { [Enum.KeyCode]: boolean } = {}
 	local toggled = false
@@ -69,17 +59,35 @@ function SprintController:Start()
 		return if type(value) == "number" then value else 1
 	end
 
+	local tired = false
+	local fullSince = 0
+
 	local function draw()
 		local value = stamina()
-		local color = if value > 0.25 then Colors.Positive else Colors.Warning
-		for _, fill in { touchFill, keyFill } do
-			fill.Size = UDim2.fromScale(value, 1)
-			fill.BackgroundColor3 = color
-			fill.Visible = value > 0
+		if value <= 0 then
+			tired = true
+		elseif value >= Movement.RestartFraction then
+			tired = false
 		end
-		keyTrack.Visible = not touch and value < 1
+		ring.Draw(value, tired)
+		bar.Draw(value, tired)
+		if value < 1 then
+			fullSince = 0
+			bar.Root.Visible = not touch
+		elseif bar.Root.Visible and fullSince == 0 then
+			local since = os.clock()
+			fullSince = since
+			task.delay(LINGER_SECONDS, function()
+				if fullSince == since then
+					bar.Root.Visible = false
+				end
+			end)
+		end
+		if touch then
+			bar.Root.Visible = false
+		end
 		button.Root.Visible = touch and not PullState.IsActive() and not TheftState.IsCarrying()
-		button.Face.BackgroundColor3 = if toggled then Colors.Accent else Colors.SurfaceRaised
+		button.Face.BackgroundColor3 = if toggled then Colors.Accent else Plate.Background
 	end
 
 	local function send()

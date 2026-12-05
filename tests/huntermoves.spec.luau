@@ -57,6 +57,18 @@ return function()
 		"corrida pura"
 	)
 
+	Check.that(HunterMoves.Stepped(0.2, 0.3), "o pé direito encosta")
+	Check.that(HunterMoves.Stepped(0.7, 0.8), "o pé esquerdo encosta")
+	Check.that(not HunterMoves.Stepped(0.3, 0.7), "no meio do passo não há pegada")
+	Check.that(not HunterMoves.Stepped(0.95, 0.05), "a volta do ciclo não é pegada")
+
+	-- Parado, as pernas ficam a prumo.
+	local idle = HunterMoves.Idle(0, true)
+	for _, side in { "Right", "Left" } do
+		Check.that(math.abs(idle.Joints[side .. "UpperLeg"][1]) <= 4, "coxa a prumo")
+		Check.that(math.abs(idle.Joints[side .. "LowerLeg"][1]) <= 6, "joelho quase reto")
+	end
+
 	-- O quadril nunca sobe nem desce a ponto de arrancar o corpo do lugar.
 	for step = 0, 40 do
 		local phaseNow = step / 40

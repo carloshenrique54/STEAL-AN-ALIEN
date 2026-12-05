@@ -1,6 +1,7 @@
 --!strict
 -- Poses do caçador (puro). Andar e correr em "desenho animado", parado em "cientista maluco": a
--- mistura escolhida na prévia do Blender (tools/blender/cacador.py), com as mesmas fórmulas.
+-- mistura escolhida na prévia do Blender (tools/blender/cacador.py), depois com as pernas mais
+-- a prumo, a pedido do usuário no jogo.
 --
 -- Cada junta é {x, y, z} em graus, na ordem de CFrame.Angles. Quadril, ombro e cotovelo positivos
 -- vão para a frente; joelho negativo dobra; tronco negativo inclina para a frente.
@@ -83,11 +84,11 @@ function HunterMoves.Idle(time: number, armed: boolean): Pose
 	local twitch = math.max(0, wave(time / 2)) ^ 6
 	local look = wave(time / 3.2)
 	local lean = -20
-	joints.LowerTorso = { -4, 0, 3 * wave(time / 2.4) }
+	joints.LowerTorso = { 0, 0, 2 * wave(time / 2.4) }
 	joints.UpperTorso = { lean + 2 * wave(time / 0.9), 5 * wave(time / 2.4), 0 }
 	joints.Head = { 24 - 8 * twitch, 38 * math.sign(look) * math.abs(look) ^ 0.35, 14 * twitch }
 	if armed then
-		toolArm(joints, 24, 66, lean - 4, 8)
+		toolArm(joints, 24, 66, lean, 8)
 	else
 		arm(joints, "Right", 16, 28 + 4 * wave(time / 1.8), 10)
 	end
@@ -100,7 +101,7 @@ function HunterMoves.Idle(time: number, armed: boolean): Pose
 		-22,
 		20 * wave(time / 0.22)
 	)
-	legs(joints, 0, 0, 0, 14, -24, 4)
+	legs(joints, 0, 0, 0, 2, 2, 2)
 	return { Joints = joints, Lift = 0 }
 end
 
@@ -117,7 +118,7 @@ function HunterMoves.Walk(phase: number, armed: boolean): Pose
 		arm(joints, "Right", 45 * wave(phase, 0.5), 28 + 20 * bump(phase, 0.5), 14)
 	end
 	arm(joints, "Left", 45 * wave(phase), 28 + 20 * bump(phase), 14)
-	legs(joints, phase, 40, 62, 4, 0, 2)
+	legs(joints, phase, 34, 50, 0, 3, 1)
 	return { Joints = joints, Lift = 0.38 * math.abs(wave(phase)) }
 end
 
@@ -134,7 +135,7 @@ function HunterMoves.Run(phase: number, armed: boolean): Pose
 		arm(joints, "Right", 10 + 78 * wave(phase, 0.5), 80 + 15 * wave(phase, 0.5), 16)
 	end
 	arm(joints, "Left", 10 + 78 * wave(phase), 80 + 15 * wave(phase), 16)
-	legs(joints, phase, 62, 105, 14, -8, 0)
+	legs(joints, phase, 52, 92, 6, 2, 0)
 	return { Joints = joints, Lift = 0.7 * math.abs(wave(phase)) }
 end
 
@@ -165,6 +166,11 @@ function HunterMoves.Advance(config: Config, phase: number, speed: number, delta
 	local _, run = HunterMoves.Weights(config, speed)
 	local stride = config.WalkStride + (config.RunStride - config.WalkStride) * run
 	return (phase + speed * delta / stride) % 1
+end
+
+-- Um pé encostou no chão entre as duas fases (uma vez em cada meio ciclo).
+function HunterMoves.Stepped(before: number, after: number): boolean
+	return math.floor((before + 0.25) % 1 * 2) ~= math.floor((after + 0.25) % 1 * 2)
 end
 
 function HunterMoves.Sample(config: Config, speed: number, phase: number, time: number, armed: boolean): Pose

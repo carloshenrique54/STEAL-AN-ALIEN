@@ -12,12 +12,22 @@ correr** do desenho animado, **parado** do cientista maluco.
 - Pulo, queda, escalada, assento, tombo e emotes continuam os do Roblox. Avatar R6 fica como antes.
 - Sem a ferramenta na mão (guardada ou carregando alien), o braço direito balança como o esquerdo.
 
+- Depois do primeiro teste no jogo as pernas ficaram mais a prumo que na prévia.
+
+## Pegadas
+- Tocam quando o pé encosta (duas por ciclo): areia fora, batida seca dentro do laboratório.
+- Três opções de areia em `Config/Footsteps`; no Studio, `DebugFootsteps` (1 a 3) no Player, pelo
+  cliente, troca na hora. Os áudios são gratuitos da Creator Store, de outros criadores: se um
+  for retirado pela moderação, o passo fica mudo.
+
 ## Correr
 - Andar 16, correr 22; fôlego de 5 s, que volta em 4 s; zerou, espera recuperar um quarto.
-- PC: segurar Shift. Toque: botão das setas acima do Arpão (liga e desliga).
+- PC: segurar Shift; a barra de gomos aparece embaixo e some depois de encher. Toque: botão das
+  setas acima do Arpão (liga e desliga), com o fôlego num anel em volta. Zerado, fica vermelho.
 - Não corre quem carrega alien roubado, está no puxão ou atordoado.
 
-## Roteiro de teste (ainda não testado no jogo)
+## Roteiro de teste
+Testado pelo usuário: as poses aparecem. Faltam os itens abaixo depois dos ajustes.
 1. Parado, andar e correr com avatar R15: pés no chão, ferramenta apontada para a frente.
 2. Pular, cair, subir numa escada e dançar (`/e dance`): ficam as animações do Roblox.
 3. Shift: corre, a barra esvazia, para sem fôlego e volta.

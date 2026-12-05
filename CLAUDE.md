@@ -229,6 +229,9 @@ executados por `shared/Util/Loader`.
 - Parado, andar e correr: `Logic/HunterMoves` (puro, testado; mesmas fórmulas de
   `tools/blender/cacador.py`), aplicado nas juntas R15 pelo `HunterAnimationController`. Quem põe
   pose em personagem usa `client/Effects/PoseLayers` (camadas em ordem fixa; o relógio por cima).
+  Prioridade de animação se compara por item (`Core` vale 1000, acima de `Action`).
+- Pegadas: `client/Effects/Footsteps` (sons em `Config/Footsteps`), no ritmo do ciclo, no lugar do
+  `Running` do Roblox. Medidor de fôlego em `client/UI/StaminaMeter`.
 
 ## Teleporte
 - Botões na tela (`TravelController`; `Config/Travel`): base e mercadores fixos. O cliente manda só
