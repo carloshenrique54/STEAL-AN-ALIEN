@@ -38,33 +38,53 @@ local function arm(
 	joints[side .. "Hand"] = { wrist or 0, 0, 0 }
 end
 
+local function smooth(value: number): number
+	local part = math.clamp(value, 0, 1)
+	return part * part * (3 - 2 * part)
+end
+
+-- Quanto aparece (0 a 1) um trecho que, em cada ciclo, vai de `from` até o fim: entra e sai em
+-- `fade` segundos, sem salto.
+local function window(time: number, period: number, from: number, fade: number): number
+	local part = time % period
+	return smooth((part - from) / fade) * smooth((period - part) / fade)
+end
+
+local function between(a: number, b: number, alpha: number): number
+	return a + (b - a) * alpha
+end
+
 local function idle(id: string, time: number): Pose
 	local result = pose()
 	local joints = result.Joints
 	if id == "Sucateiro" then
 		-- Apoiado no balcão e, de tempos em tempos, coça o capacete.
-		local scratching = time % 9 > 6.5
+		local scratching = window(time, 9, 6.3, 0.55)
 		local breath = wave(time, 2.6)
 		arm(joints, "Right", 38 + 3 * breath, 34, 8, -10)
-		if scratching then
-			arm(joints, "Left", 135, 105 + 12 * wave(time, 0.22), 22)
-		else
-			arm(joints, "Left", 38 - 3 * breath, 34, 8)
-		end
+		arm(
+			joints,
+			"Left",
+			between(38 - 3 * breath, 135, scratching),
+			between(34, 105 + 12 * wave(time, 0.3), scratching),
+			between(8, 22, scratching)
+		)
 		joints.UpperTorso = { -12 + 2 * breath, 0, 0 }
-		joints.Head = { 4, 10 * wave(time, 7), if scratching then 12 else 0 }
+		joints.Head = { 4, 10 * wave(time, 7), 12 * scratching }
 	elseif id == "Cometa" then
 		-- Balança no ritmo e arruma os óculos.
-		local fixing = time % 7 > 5.6
+		local fixing = window(time, 7, 5.3, 0.5)
 		local sway = wave(time, 2.2)
 		joints.UpperTorso = { 0, 6 * sway, 7 * sway }
 		joints.Head = { 4, 0, -9 * sway }
 		arm(joints, "Left", 12, 70, 28 + 6 * sway)
-		if fixing then
-			arm(joints, "Right", 88, 112, -8)
-		else
-			arm(joints, "Right", 12, 70, 28 - 6 * sway)
-		end
+		arm(
+			joints,
+			"Right",
+			between(12, 88, fixing),
+			between(70, 112, fixing),
+			between(28 - 6 * sway, -8, fixing)
+		)
 	elseif id == "Colecionador" then
 		-- Mãos para trás, olhando devagar para os lados.
 		arm(joints, "Right", -34, 18, -6)
@@ -207,17 +227,18 @@ local activities: { [string]: (time: number, result: Pose) -> () } = {
 	end,
 	Jar = function(time, result)
 		-- Sacode o pote e depois olha contra a luz.
-		if time % 3.5 < 2 then
-			local shake = wave(time, 0.2)
-			arm(result.Joints, "Right", 82 + 9 * shake, 68 + 14 * wave(time, 0.2, 0.25), 6)
-			arm(result.Joints, "Left", 20, 50, 22)
-			result.Joints.Head = { -2, -8, 5 * shake }
-		else
-			arm(result.Joints, "Right", 132, 28, 8)
-			arm(result.Joints, "Left", 12, 62, 28)
-			result.Joints.Head = { 24, -12, 0 }
-		end
+		local up = window(time, 4, 2.2, 0.55)
+		local shake = wave(time, 0.28) * (1 - up)
+		arm(
+			result.Joints,
+			"Right",
+			between(82 + 8 * shake, 132, up),
+			between(68 + 12 * wave(time, 0.28, 0.25) * (1 - up), 28, up),
+			between(6, 8, up)
+		)
+		arm(result.Joints, "Left", between(20, 12, up), between(50, 62, up), between(22, 28, up))
 		result.Joints.UpperTorso = { 3, 0, 0 }
+		result.Joints.Head = { between(-2, 24, up), between(-8, -12, up), 5 * shake }
 	end,
 	Count = function(time, result)
 		arm(result.Joints, "Left", 45, 70, -8)
@@ -260,11 +281,11 @@ local activities: { [string]: (time: number, result: Pose) -> () } = {
 		result.Joints.Head = { -5, 0, 0 }
 	end,
 	Notes = function(time, result)
-		local looking = time % 5 > 3.8
+		local looking = window(time, 5, 3.4, 0.5)
 		arm(result.Joints, "Left", 46, 84, -10)
-		arm(result.Joints, "Right", 50 + 3 * wave(time, 0.23), 80 + 5 * wave(time, 0.31), -22)
+		arm(result.Joints, "Right", 50 + 3 * wave(time, 0.3), 80 + 5 * wave(time, 0.41), -22)
 		result.Joints.UpperTorso = { -6, 0, 0 }
-		result.Joints.Head = if looking then { 8, 28, 0 } else { -22, 0, 0 }
+		result.Joints.Head = { between(-22, 8, looking), 28 * looking, 0 }
 	end,
 	Ponder = function(time, result)
 		arm(result.Joints, "Right", 50, 125, -18)

@@ -30,6 +30,8 @@ export type Shop = {
 	Keeper: Triple,
 	-- Redomas para figuras de aliens (só o Colecionador).
 	Displays: { Triple },
+	-- Centro do losango no alto da torre, de onde sobe o facho.
+	Beacon: Triple,
 }
 
 type Extra = {
@@ -44,6 +46,10 @@ type Extra = {
 
 -- Meio diâmetro do terreno plano reservado a cada loja (Config/Map.Relief.StallRadius).
 local FLOOR = 0.4
+
+-- Altura do prato da torre e quanto o losango fica acima dele.
+local TOWER_TOP = 20
+local CRADLE = 2.4
 
 local ShopLayout = {}
 ShopLayout.Floor = FLOOR
@@ -133,6 +139,192 @@ local function builder()
 		end
 	end
 	return kit, pieces
+end
+
+-- O prato no alto da torre, com quatro garras em volta do losango.
+local function cradle(kit: any, z: number, dish: string, claw: string, glow: string)
+	kit.post("Dish", 3.4, 0.5, { 0, TOWER_TOP, z }, dish, { Material = "Metal" })
+	kit.ring(
+		"DishGlow",
+		1.8,
+		0.24,
+		12,
+		{ 0, TOWER_TOP + 0.3, z },
+		glow,
+		"Flat",
+		{ Material = "Neon", Motion = "Pulse" }
+	)
+	for _, side in { -1, 1 } do
+		kit.block("Claw", { 0.35, 2.6, 0.35 }, { side * 2.05, TOWER_TOP + 1.3, z }, claw, {
+			Turn = { 0, 0, side * -14 },
+			Material = "Metal",
+		})
+		kit.block("Claw", { 0.35, 2.6, 0.35 }, { 0, TOWER_TOP + 1.3, z + side * 2.05 }, claw, {
+			Turn = { side * 14, 0, 0 },
+			Material = "Metal",
+		})
+	end
+end
+
+-- Zé Sucata: torre de ferro-velho em treliça, com pneus e uma antena de prato.
+local function scrapTower(kit: any, z: number)
+	local rust, zinc, yellow, dark = "#A8522A", "#8C97A0", "#FFCD28", "#3E3A38"
+	for _, sx in { -1, 1 } do
+		for _, sz in { -1, 1 } do
+			kit.block(
+				"TowerLeg",
+				{ 0.45, TOWER_TOP, 0.45 },
+				{ sx * 1.15, TOWER_TOP / 2, z + sz * 1.15 },
+				rust,
+				{
+					Turn = { -sz * 2.6, 0, sx * 2.6 },
+					Material = "Metal",
+					Solid = true,
+				}
+			)
+		end
+	end
+	for level = 1, 4 do
+		local y = level * 4
+		local half = 1.6 - y * 0.045
+		for _, side in { -1, 1 } do
+			kit.block(
+				"TowerBar",
+				{ half * 2, 0.25, 0.25 },
+				{ 0, y, z + side * half },
+				yellow,
+				{ Material = "Metal" }
+			)
+			kit.block(
+				"TowerBar",
+				{ 0.25, 0.25, half * 2 },
+				{ side * half, y, z },
+				yellow,
+				{ Material = "Metal" }
+			)
+		end
+		kit.block("TowerBrace", { 0.18, 4.6, 0.18 }, { 0, y - 2, z - half - 0.05 }, zinc, {
+			Turn = { 0, 0, if level % 2 == 0 then 34 else -34 },
+			Material = "Metal",
+		})
+	end
+	for index = 0, 2 do
+		kit.post("TowerTire", 3.4 - index * 0.3, 0.7, { 0, 0.4 + index * 0.72, z }, "#26242A", {})
+	end
+	kit.tube(
+		"TowerDish",
+		2.6,
+		0.3,
+		{ 1.9, 14.5, z - 0.4 },
+		zinc,
+		{ Turn = { 0, 40, 18 }, Material = "Metal" }
+	)
+	kit.tube(
+		"TowerFeed",
+		0.25,
+		1.2,
+		{ 2.4, 14.7, z - 0.9 },
+		dark,
+		{ Turn = { 0, 40, 18 }, Material = "Metal" }
+	)
+	cradle(kit, z, dark, rust, "#FF9F1C")
+end
+
+-- Dona Cometa: farol listrado, com aletas de foguete.
+local function stripedTower(kit: any, z: number)
+	local pink, cream, gold, teal = "#FF78BE", "#F5E8CD", "#FFD21F", "#148CAA"
+	kit.post("TowerBase", 4.2, 1, { 0, 0.5, z }, teal, { Solid = true })
+	local count = 8
+	local height = (TOWER_TOP - 1) / count
+	for index = 0, count - 1 do
+		kit.post(
+			"TowerStripe",
+			2.7 - index * 0.19,
+			height,
+			{ 0, 1 + height * (index + 0.5), z },
+			if index % 2 == 0 then pink else cream,
+			{ Solid = index < 3 }
+		)
+	end
+	for _, side in { -1, 1 } do
+		kit.block("TowerFin", { 0.35, 4, 1.6 }, { side * 1.75, 2.8, z }, teal, { Turn = { 0, 0, side * 16 } })
+	end
+	for _, y in { 8, 14.6 } do
+		kit.ring("TowerRing", 1.5, 0.22, 12, { 0, y, z }, gold, "Flat", { Material = "Neon" })
+	end
+	cradle(kit, z, teal, cream, gold)
+end
+
+-- Colecionador: obelisco escuro com cintas douradas e um olho verde.
+local function obelisk(kit: any, z: number)
+	local night, gold, green = "#17151F", "#E0B04A", "#39E58C"
+	kit.block("TowerBase", { 3.8, 1, 3.8 }, { 0, 0.5, z }, night, { Solid = true })
+	local bottom = 1
+	for index, width in { 2.7, 2.2, 1.7 } do
+		local height = (TOWER_TOP - 1) / 3
+		kit.block(
+			"TowerShaft",
+			{ width, height, width },
+			{ 0, bottom + height / 2, z },
+			night,
+			{ Solid = index == 1 }
+		)
+		kit.block(
+			"TowerBand",
+			{ width + 0.4, 0.45, width + 0.4 },
+			{ 0, bottom + height, z },
+			gold,
+			{ Material = "Metal" }
+		)
+		kit.block(
+			"TowerRune",
+			{ 0.3, height * 0.6, 0.1 },
+			{ 0, bottom + height / 2, z - width / 2 - 0.06 },
+			green,
+			{
+				Material = "Neon",
+				Motion = "Pulse",
+			}
+		)
+		bottom += height
+	end
+	cradle(kit, z, night, gold, green)
+end
+
+-- Mercador Cósmico: agulha com cristais e anéis girando.
+local function crystalSpire(kit: any, z: number)
+	local purple, mint, violet, cyan, gold = "#5C2A96", "#96FFBE", "#B14DFF", "#59E8FF", "#FFD21F"
+	kit.post("TowerBase", 3.6, 0.9, { 0, 0.55, z }, "#3A2A58", { Solid = true })
+	kit.post(
+		"TowerCore",
+		0.9,
+		TOWER_TOP - 1,
+		{ 0, (TOWER_TOP + 1) / 2, z },
+		purple,
+		{ Material = "Metal", Solid = true }
+	)
+	for index, y in { 2.4, 6.2, 10, 13.8, 17.4 } do
+		kit.block(
+			"TowerCrystal",
+			{ 1.7 - index * 0.16, 2.3, 1.7 - index * 0.16 },
+			{ 0, y, z },
+			if index % 2 == 0 then cyan else violet,
+			{
+				Turn = { 0, 45, 0 },
+				Material = "Neon",
+				Alpha = 0.15,
+			}
+		)
+	end
+	for index, y in { 8.1, 15.6 } do
+		kit.ring("TowerRing", 1.9, 0.18, 12, { 0, y, z }, gold, "Flat", {
+			Material = "Neon",
+			Motion = "Spin",
+			Group = `Tower{index}`,
+			Pivot = { 0, y, z },
+		})
+	end
+	cradle(kit, z, purple, mint, mint)
 end
 
 local function junkyard(): Shop
@@ -369,7 +561,8 @@ local function junkyard(): Shop
 			{ Material = "Metal" }
 		)
 	end
-	return { Pieces = pieces, Keeper = { 0, FLOOR, 0 }, Displays = {} }
+	scrapTower(kit, 11)
+	return { Pieces = pieces, Keeper = { 0, FLOOR, 0 }, Displays = {}, Beacon = { 0, TOWER_TOP + CRADLE, 11 } }
 end
 
 local function emporium(): Shop
@@ -556,7 +749,13 @@ local function emporium(): Shop
 		ball("Lantern", 1.2, { x, 7.7, -3 }, if x < 0 then pink else gold, glow)
 	end
 	tube("Rail", 0.2, 10.4, { 0, 10, -3 }, cream)
-	return { Pieces = pieces, Keeper = { 0, FLOOR, -0.4 }, Displays = {} }
+	stripedTower(kit, 11.2)
+	return {
+		Pieces = pieces,
+		Keeper = { 0, FLOOR, -0.4 },
+		Displays = {},
+		Beacon = { 0, TOWER_TOP + CRADLE, 11.2 },
+	}
 end
 
 local function gallery(): Shop
@@ -566,9 +765,9 @@ local function gallery(): Shop
 	local green, glass = "#39E58C", "#BFEFFF"
 
 	block("Deck", { 24, FLOOR, 13 }, { 0, FLOOR / 2, 0.8 }, night, { Solid = true })
-	block("Carpet", { 4.4, 0.1, 6 }, { 0, 0.45, -8.7 }, velvet, { Material = "Fabric" })
+	block("Carpet", { 4.4, 0.12, 6 }, { 0, 0.06, -8.7 }, velvet, { Material = "Fabric" })
 	for _, x in { -2.3, 2.3 } do
-		block("CarpetEdge", { 0.25, 0.14, 6 }, { x, 0.46, -8.7 }, gold, { Material = "Metal" })
+		block("CarpetEdge", { 0.25, 0.16, 6 }, { x, 0.08, -8.7 }, gold, { Material = "Metal" })
 	end
 	for _, x in { -11.8, 11.8 } do
 		block("DeckEdge", { 0.35, 0.2, 13 }, { x, 0.45, 0.8 }, gold, { Material = "Metal" })
@@ -707,7 +906,13 @@ local function gallery(): Shop
 		{ Turn = { 0, 90, 0 }, Material = "Glass", Alpha = 0.65 }
 	)
 	tube("Grip", 0.65, 3.8, { 7.5, 2.4, 4.6 }, "#2E1B16", { Turn = { 0, 0, -60 }, Material = "Wood" })
-	return { Pieces = pieces, Keeper = { 0, FLOOR, -0.4 }, Displays = displays }
+	obelisk(kit, 10.4)
+	return {
+		Pieces = pieces,
+		Keeper = { 0, FLOOR, -0.4 },
+		Displays = displays,
+		Beacon = { 0, TOWER_TOP + CRADLE, 10.4 },
+	}
 end
 
 local function saucer(): Shop
@@ -819,7 +1024,13 @@ local function saucer(): Shop
 		block("Spark", { 1.1, 0.25, 0.25 }, spec, gold, star)
 		block("Spark", { 0.25, 1.1, 0.25 }, spec, gold, star)
 	end
-	return { Pieces = pieces, Keeper = { 0, FLOOR, -0.4 }, Displays = {} }
+	crystalSpire(kit, 13.8)
+	return {
+		Pieces = pieces,
+		Keeper = { 0, FLOOR, -0.4 },
+		Displays = {},
+		Beacon = { 0, TOWER_TOP + CRADLE, 13.8 },
+	}
 end
 
 local BUILDERS: { [string]: () -> Shop } = {

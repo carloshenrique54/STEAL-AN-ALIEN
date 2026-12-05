@@ -44,6 +44,33 @@ return function()
 			end
 		end
 	end
+	-- Nenhum gesto dá salto de um quadro para o outro.
+	local function worst(sample): (number, string)
+		local biggest, where = 0, ""
+		local before = sample(0)
+		for index = 1, 60 * 20 do
+			local now = sample(index / 60)
+			for name, angles in now.Joints do
+				for axis = 1, 3 do
+					local change = math.abs(angles[axis] - before.Joints[name][axis])
+					if change > biggest then
+						biggest, where = change, name
+					end
+				end
+			end
+			before = now
+		end
+		return biggest, where
+	end
+	for id, routine in ShopRoutines.Routines do
+		for _, stop in routine.Stops do
+			local change, where = worst(function(time)
+				return NpcMoves.Merchant(id, stop.Activity, time, nil, 0.25)
+			end)
+			Check.that(change < 13, `{id} {stop.Activity} é contínuo ({where} {change})`)
+		end
+	end
+
 	local strikes = 0
 	for index = 1, 270 do
 		if NpcMoves.Struck((index - 1) / 30, index / 30) then

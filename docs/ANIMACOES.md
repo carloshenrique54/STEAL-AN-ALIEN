@@ -67,6 +67,9 @@ O usuário testou as poses no jogo e aprovou; a lista não foi confirmada item a
   - Quem chega à frente da loja faz o mercador largar tudo e vir ao balcão: cumprimento com balão,
     atenção e comemoração no negócio (atributo `DealAt` da barraca). Especiais chegam e vão embora
     com clarão.
+  - Para não ter tranco entre gestos, os trechos entram e saem aos poucos (o teste confere que
+    nenhum gesto salta de um quadro para o outro) e cada junta alcança a pose com um pequeno atraso
+    (`SmoothSeconds`); o controlador comanda todas as juntas, sem voltar ao parado do Roblox.
   - Objetos na mão em `client/Effects/ShopProps`; ímã, lanternas, iscas, anéis e luzes das lojas em
     `client/Effects/ShopFx` (atributos `Motion`, `Group`, `Pivot`).
   - Com menos movimento, o mercador fica no balcão com gestos leves e a loja fica parada.

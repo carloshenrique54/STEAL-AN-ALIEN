@@ -9,6 +9,10 @@ Estoque da Dona Cometa (pedido do usuário): cada jogador pode comprar 30 Comuns
 por ciclo de 30 minutos, que vira na hora cheia e na meia hora; o que comprou fica no perfil. A
 janela mostra quanto falta. Valores preliminares.
 
+A janela do Colecionador mostra um cartaz de procurado por espécie da visita
+(`client/UI/WantedPoster`), com a recompensa de um sem mutação calculada no servidor (`Wanted` em
+`MerchantOpen`) e o carimbo "NA MOCHILA!".
+
 Pedido do usuário em 05/12/2026: dois mercadores fixos e alguns especiais que vão aparecendo. Não
 está no GDD. Tudo em Gosma, sem Robux. Valores preliminares em `Config/Merchants`.
 
@@ -36,7 +40,8 @@ personagem, um boneco de blocos segura o lugar.
 
 ## Lojas
 
-Uma loja por mercador (pedido do usuário; prévia aprovada em 05/12/2026), no mesmo terreno plano:
+Uma loja por mercador (pedido do usuário; prévia aprovada em 05/12/2026), no mesmo terreno plano,
+com uma torre própria atrás de onde sai o facho:
 ferro-velho do Zé Sucata, empório da Dona Cometa, gabinete do Colecionador (redomas com os três
 alienígenas procurados na visita) e nave do Mercador Cósmico. As peças são uma lista pura
 (`Logic/ShopLayout`, testada: cabem no terreno e deixam a frente livre), montada pelo

@@ -38,8 +38,12 @@ return table.freeze({
 		Pitch = 0.55,
 		Distance = 60,
 	}),
-	-- Quem chega perto deste ponto da frente da loja (z) é atendido.
+	-- Quem chega perto deste ponto da frente da loja (z) é atendido, até se afastar além de Leave.
 	Front = -5,
+	LeaveDistance = 19,
+	-- Quanto cada junta demora para alcançar a pose: tira qualquer tranco entre gestos.
+	SmoothSeconds = 0.08,
+	Breath = 1.6,
 	GreetDistance = 15,
 	GreetAgainSeconds = 25,
 	GreetSeconds = 1.8,

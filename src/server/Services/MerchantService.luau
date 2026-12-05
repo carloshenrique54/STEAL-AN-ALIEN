@@ -176,7 +176,24 @@ local function offers(player: Player, merchant: Config.Merchant): { [string]: an
 			})
 		end
 	end
-	return { Aliens = aliens, Wanted = if merchant.Kind == "Collector" then wanted else nil }
+	if merchant.Kind ~= "Collector" then
+		return { Aliens = aliens }
+	end
+	-- Os cartazes: a recompensa é a de um sem mutação; com mutação paga mais.
+	local posters = {}
+	for _, speciesId in wanted do
+		local value = AlienService:GetSellValue({ Species = speciesId, CapturedAt = 0 })
+		local carried = false
+		for _, alien in aliens do
+			carried = carried or alien.Species == speciesId
+		end
+		table.insert(posters, {
+			Species = speciesId,
+			Reward = Merchants.Offer(value, merchant.Bonus or 1),
+			Carried = carried,
+		})
+	end
+	return { Aliens = aliens, Wanted = posters }
 end
 
 function MerchantService:Open(player: Player, merchantId: string)

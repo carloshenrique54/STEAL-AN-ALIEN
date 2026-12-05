@@ -15,7 +15,7 @@ local Stall = {}
 local DARK = Color3.fromRGB(78, 62, 54)
 -- Maior lado da figura de um alien dentro da redoma.
 local DISPLAY_SIZE = 2.3
-local MARKER_HEIGHT = 21
+local BEAM_HEIGHT = 66
 
 local MATERIALS: { [string]: Enum.Material } = {
 	Plastic = Enum.Material.SmoothPlastic,
@@ -214,18 +214,23 @@ function Stall.Build(
 	block(standIn, "Brim", Vector3.new(3, 0.35, 2.8), at(0, 5.95, 0), look.Hat)
 	block(standIn, "Hat", Vector3.new(1.8, look.Tall, 1.7), at(0, 6.1 + look.Tall / 2, 0), look.Hat)
 
-	-- Facho e losango no alto, na cor do mercador, acima dos telhados.
-	local function above(x: number, y: number, z: number): CFrame
-		return pivot * CFrame.new(x, y, z)
-	end
-	local beam = block(model, "Beam", Vector3.new(1.2, 66, 1.2), above(0, 55, 7), color, Enum.Material.Neon)
+	-- O losango pousado no alto da torre e o facho saindo dele, na cor do mercador.
+	local beacon = pivot * CFrame.new(shop.Beacon[1], shop.Beacon[2], shop.Beacon[3])
+	local beam = block(
+		model,
+		"Beam",
+		Vector3.new(1.2, BEAM_HEIGHT, 1.2),
+		beacon * CFrame.new(0, BEAM_HEIGHT / 2, 0),
+		color,
+		Enum.Material.Neon
+	)
 	beam.Transparency = 0.55
 	decoration(beam)
 	local marker = block(
 		model,
 		"Marker",
 		Vector3.new(3.2, 3.2, 3.2),
-		above(0, MARKER_HEIGHT, 0) * CFrame.Angles(math.rad(45), 0, math.rad(45)),
+		beacon * CFrame.Angles(math.rad(45), 0, math.rad(45)),
 		color,
 		Enum.Material.Neon
 	)

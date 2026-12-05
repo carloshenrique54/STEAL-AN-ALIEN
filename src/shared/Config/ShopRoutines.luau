@@ -92,7 +92,9 @@ return table.freeze({
 	HurrySpeed = 7.5,
 	-- Studs por ciclo de passos nessa velocidade.
 	Stride = 5,
-	TurnSeconds = 0.18,
-	BlendSeconds = 0.25,
+	TurnSeconds = 0.24,
+	BlendSeconds = 0.45,
+	-- Parada com menos que isto pela frente não vale a viagem: o mercador espera a próxima.
+	WorthSeconds = 2,
 	Routines = routines,
 })

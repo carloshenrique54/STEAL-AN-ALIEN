@@ -18,6 +18,7 @@ local PlateList = require(script.Parent.PlateList)
 local Plate = require(script.Parent.Plate)
 local Portrait = require(script.Parent.Portrait)
 local Theme = require(script.Parent.Theme)
+local WantedPoster = require(script.Parent.WantedPoster)
 local Window = require(script.Parent.Window)
 
 local Colors = Theme.Colors
@@ -131,11 +132,7 @@ function MerchantWindow.new(merchant: Config.Merchant): MerchantWindow
 				return
 			end
 			if offers.Wanted then
-				local names = {}
-				for _, id in offers.Wanted do
-					table.insert(names, Species.ById[id].DisplayName)
-				end
-				PlateList.Message(list, "Procurados hoje", table.concat(names, ", "))
+				WantedPoster.Row(list, 0, offers.Wanted)
 			end
 			local aliens = offers.Aliens or {}
 			for index, alien in aliens do
@@ -144,8 +141,11 @@ function MerchantWindow.new(merchant: Config.Merchant): MerchantWindow
 			if #aliens == 0 then
 				PlateList.Message(
 					list,
-					if offers.Wanted then "Nada que eu procure" else "Mochila vazia",
-					"Cace um alien e volte aqui com ele na mochila."
+					if offers.Wanted then "Nenhum procurado com você" else "Mochila vazia",
+					if offers.Wanted
+						then "Traga um deles na mochila para receber a recompensa."
+						else "Cace um alien e volte aqui com ele na mochila.",
+					1
 				)
 			end
 		end,

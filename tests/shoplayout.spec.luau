@@ -5,7 +5,7 @@ local Map = require("../src/shared/Config/Map")
 local Merchants = require("../src/shared/Config/Merchants")
 local ShopLayout = require("../src/shared/Logic/ShopLayout")
 
-local MAX_PIECES = 220
+local MAX_PIECES = 270
 
 return function()
 	local radius = Map.Relief.StallRadius
@@ -35,6 +35,19 @@ return function()
 			end
 		end
 		Check.that(counter, `{id} tem balcão`)
+		-- A torre vai do chão ao losango, e o tapete não fica no ar.
+		local tower, floating = 0, {}
+		for _, piece in shop.Pieces do
+			if string.sub(piece.Name, 1, 5) == "Tower" and piece.At[2] < 2 then
+				tower += 1
+			end
+			if string.sub(piece.Name, 1, 6) == "Carpet" and piece.At[2] - piece.Size[2] / 2 > 0.05 then
+				table.insert(floating, piece.Name)
+			end
+		end
+		Check.that(tower > 0, `{id} tem torre no chão`)
+		Check.that(shop.Beacon[2] > 20, `{id}: o facho sai do alto`)
+		Check.that(#floating == 0, `{id}: tapete no chão`)
 		Check.that(#outside == 0, `{id} cabe no terreno: {table.concat(outside, ", ")}`)
 		Check.that(#blocking == 0, `{id} deixa a frente livre: {table.concat(blocking, ", ")}`)
 		Check.that(#onKeeper == 0, `{id} deixa o lugar do mercador: {table.concat(onKeeper, ", ")}`)

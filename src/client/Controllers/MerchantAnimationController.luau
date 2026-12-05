@@ -28,6 +28,13 @@ type Keeper = {
 	Time: number,
 	-- Último quadro em que a loja estava à vista.
 	Seen: number,
+	-- A hora do servidor, andando sem os trancos dos acertos do relógio.
+	Clock: number,
+	-- Alguém na frente da loja.
+	Near: boolean,
+	-- As juntas e a altura como estão na tela, atrás da pose pedida.
+	Joints: { [string]: { number } },
+	Lift: number,
 	Torso: number,
 	Head: number,
 	-- Já viu quem está na frente da loja.
@@ -77,6 +84,10 @@ local function keeperOf(model: Model, stall: Model): Keeper
 	local keeper: Keeper = {
 		Time = math.random() * 10,
 		Seen = os.clock(),
+		Clock = Workspace:GetServerTimeNow(),
+		Near = false,
+		Joints = {},
+		Lift = 0,
 		Torso = 0,
 		Head = 0,
 		Visited = false,
@@ -117,12 +128,23 @@ local function move(stall: Model, model: Model, keeper: Keeper, visiting: boolea
 	end
 	local counter = ShopRoutine.Length(routine, "Counter")
 	local calm = Accessibility.ReducedMotion()
-	local plan = ShopRoutine.Sample(routine, Routines.WalkSpeed, Workspace:GetServerTimeNow())
+	local server = Workspace:GetServerTimeNow()
+	keeper.Clock += delta
+	local drift = server - keeper.Clock
+	keeper.Clock = if math.abs(drift) > 1 then server else keeper.Clock + drift * math.min(1, delta)
+	local plan = ShopRoutine.Sample(routine, Routines.WalkSpeed, keeper.Clock)
 	local spot, along = plan.Spot, plan.Along
+	local place = keeper.Place
 	if visiting or calm then
 		spot, along = "Counter", counter
+	elseif place and place.Spot ~= spot then
+		-- Fora de hora (depois de atender): não vai até um ponto que já está acabando.
+		local stop = plan.Stop
+		local ending = stop ~= nil and stop.Seconds - plan.Elapsed < Routines.WorthSeconds
+		if ending or (not stop and not plan.Next) then
+			spot, along = place.Spot, 0
+		end
 	end
-	local place = keeper.Place
 	local moved, way = 0, 1
 	if not place or calm then
 		place = { Spot = spot, Along = along }
@@ -132,7 +154,7 @@ local function move(stall: Model, model: Model, keeper: Keeper, visiting: boolea
 	local now = place :: ShopRoutine.Place
 	keeper.Place = now
 
-	local walking = moved > 0.002
+	local walking = moved > 0.4 * delta
 	local x, z, dx, dz = ShopRoutine.Point(routine, now.Spot, now.Along)
 	local length = ShopRoutine.Length(routine, now.Spot)
 	local arrived = not walking and now.Spot == spot and math.abs(now.Along - length) < 0.05
@@ -191,9 +213,10 @@ local function posture(stall: Model, model: Model, keeper: Keeper, step: Step, d
 		keeper.Blend = 0
 	end
 	keeper.Blend = math.min(1, keeper.Blend + delta / Routines.BlendSeconds)
+	local blend = keeper.Blend * keeper.Blend * (3 - 2 * keeper.Blend)
 	local pose = NpcMoves.Merchant(stall.Name, step.Activity, keeper.Time, keeper.Moment, Config.FadeSeconds)
 	if keeper.From and keeper.Blend < 1 then
-		pose = NpcMoves.Mix(keeper.From, pose, keeper.Blend)
+		pose = NpcMoves.Mix(keeper.From, pose, blend)
 	end
 	keeper.Shown = pose
 
@@ -214,10 +237,52 @@ local function posture(stall: Model, model: Model, keeper: Keeper, step: Step, d
 			end
 		end
 		stride.Spin = pose.Spin
-		pose = NpcMoves.Mix(pose, stride, keeper.Walk)
+		pose = NpcMoves.Mix(pose, stride, keeper.Walk * keeper.Walk * (3 - 2 * keeper.Walk))
 		pose.Spin = stride.Spin
 	end
 	return pose
+end
+
+-- Escreve a pose em todas as juntas, com cada uma alcançando o alvo aos poucos: nada volta ao
+-- parado do Roblox no meio do caminho.
+local function apply(model: Model, keeper: Keeper, pose: NpcMoves.Pose, delta: number, calm: boolean)
+	local ease = 1 - math.exp(-delta / Config.SmoothSeconds)
+	local first = next(keeper.Joints) == nil
+	local lift = if calm then 0 else pose.Lift
+	keeper.Lift += (lift - keeper.Lift) * (if first then 1 else ease)
+	local amount = if calm then Config.CalmAmount else 1
+	for partName, jointName in Rig do
+		local angles = pose.Joints[partName]
+		local x, y, z = 0, 0, 0
+		if angles then
+			x, y, z = angles[1], angles[2], angles[3]
+		end
+		if partName == "UpperTorso" then
+			x += Config.Breath * math.sin(keeper.Time * 2.2)
+			y += keeper.Torso
+		elseif partName == "Head" then
+			y += keeper.Head
+		end
+		local shown = keeper.Joints[partName]
+		if not shown then
+			shown = { x, y, z }
+			keeper.Joints[partName] = shown
+		end
+		shown[1] += (x - shown[1]) * ease
+		shown[2] += (y - shown[2]) * ease
+		shown[3] += (z - shown[3]) * ease
+		local joint = PoseLayers.Joint(model, partName, jointName)
+		if joint then
+			local goal = CFrame.Angles(math.rad(shown[1]), math.rad(shown[2]), math.rad(shown[3]))
+			if partName == "LowerTorso" then
+				-- O giro da comemoração não passa pela suavização, senão desenrolaria no fim.
+				local spin = if calm then 0 else pose.Spin
+				joint.Transform = CFrame.new(0, keeper.Lift, 0) * CFrame.Angles(0, math.rad(spin), 0) * goal
+			else
+				joint.Transform = joint.Transform:Lerp(goal, amount)
+			end
+		end
+	end
 end
 
 local function update(stall: Model, delta: number)
@@ -247,6 +312,8 @@ local function update(stall: Model, delta: number)
 	-- De volta depois de ficar longe: já está onde a rotina manda.
 	if clock - keeper.Seen > 0.5 then
 		keeper.Place = nil
+		keeper.Clock = Workspace:GetServerTimeNow()
+		table.clear(keeper.Joints)
 	end
 	keeper.Seen = clock
 	local before = keeper.Time
@@ -269,7 +336,8 @@ local function update(stall: Model, delta: number)
 	end
 
 	local _, frontDistance = nearest(origin:PointToWorldSpace(Vector3.new(0, 3, Config.Front)))
-	local near = frontDistance <= Config.GreetDistance
+	local near = frontDistance <= (if keeper.Near then Config.LeaveDistance else Config.GreetDistance)
+	keeper.Near = near
 	local trading = keeper.Moment ~= nil and keeper.Moment.Name == "Deal"
 	local step = move(stall, model, keeper, near or trading, delta)
 
@@ -309,40 +377,7 @@ local function update(stall: Model, delta: number)
 		strike(stall, root.Position)
 	end
 
-	local amount = if calm then Config.CalmAmount else 1
-	for partName, angles in pose.Joints do
-		local joint = PoseLayers.Joint(model, partName, Rig[partName])
-		if joint then
-			local x, y, z = angles[1], angles[2], angles[3]
-			if partName == "UpperTorso" then
-				y += keeper.Torso
-			elseif partName == "Head" then
-				y += keeper.Head
-			end
-			local goal = CFrame.Angles(math.rad(x), math.rad(y), math.rad(z))
-			if partName == "LowerTorso" then
-				local lift = if calm then 0 else pose.Lift
-				local spin = if calm then 0 else pose.Spin
-				joint.Transform = CFrame.new(0, lift, 0) * CFrame.Angles(0, math.rad(spin), 0) * goal
-			else
-				joint.Transform = joint.Transform:Lerp(goal, amount)
-			end
-		end
-	end
-	-- Gestos que não tomam o tronco ainda assim viram para o jogador.
-	local turns: { [string]: number } = { UpperTorso = keeper.Torso, Head = keeper.Head }
-	for partName, turn in turns do
-		local joint = not pose.Joints[partName] and PoseLayers.Joint(model, partName, Rig[partName])
-		if joint then
-			PoseLayers.Nudge(joint, CFrame.Angles(0, math.rad(turn), 0))
-		end
-	end
-	local body = not pose.Joints.LowerTorso and PoseLayers.Joint(model, "LowerTorso", Rig.LowerTorso)
-	if body then
-		local lift = if calm then 0 else pose.Lift
-		local spin = if calm then 0 else pose.Spin
-		PoseLayers.Nudge(body, CFrame.new(0, lift, 0) * CFrame.Angles(0, math.rad(spin), 0))
-	end
+	apply(model, keeper, pose, delta, calm)
 end
 
 -- Clarão onde um especial monta ou desmonta a barraca.
