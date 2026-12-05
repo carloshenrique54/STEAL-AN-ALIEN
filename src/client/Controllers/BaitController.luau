@@ -9,9 +9,7 @@ local UserInputService = game:GetService("UserInputService")
 local Workspace = game:GetService("Workspace")
 
 local Baits = require(ReplicatedStorage.Shared.Config.Baits)
-local Gadgets = require(ReplicatedStorage.Shared.Config.Gadgets)
 local BaitShop = require(ReplicatedStorage.Shared.Logic.BaitShop)
-local Format = require(ReplicatedStorage.Shared.Util.Format)
 local NetClient = require(script.Parent.Parent.Net.NetClient)
 local InputMode = require(script.Parent.Parent.State.InputMode)
 local PullState = require(script.Parent.Parent.State.PullState)
@@ -20,7 +18,7 @@ local TouchSlots = require(script.Parent.Parent.State.TouchSlots)
 local Icons = require(script.Parent.Parent.UI.Icons)
 local Kit = require(script.Parent.Parent.UI.Kit)
 local MenuBar = require(script.Parent.Parent.UI.MenuBar)
-local Modal = require(script.Parent.Parent.UI.Modal)
+local ShopWindow = require(script.Parent.Parent.UI.ShopWindow)
 local Theme = require(script.Parent.Parent.UI.Theme)
 
 local BaitController = {}
@@ -29,7 +27,7 @@ function BaitController:Start()
 	local Fusion =
 		require(ReplicatedStorage:WaitForChild("Packages"):WaitForChild("Fusion") :: ModuleScript) :: any
 	local scope = Fusion.scoped(Fusion)
-	local Children, OnEvent = Fusion.Children, Fusion.OnEvent
+	local OnEvent = Fusion.OnEvent
 
 	local player = Players.LocalPlayer
 	local selected = scope:Value(1)
@@ -84,7 +82,7 @@ function BaitController:Start()
 
 	-- Estoque por isca, replicado pelo servidor nos atributos BaitStock_<Id>.
 	local stock = scope:Value({} :: { [string]: number })
-	local shop = Modal.new("ShopHud", player:WaitForChild("PlayerGui"))
+	local shop = ShopWindow.new(player:WaitForChild("PlayerGui"))
 	local function syncStock()
 		local counts: { [string]: number } = {}
 		for _, bait in Baits.List do
@@ -96,128 +94,6 @@ function BaitController:Start()
 		player:GetAttributeChangedSignal(`BaitStock_{bait.Id}`):Connect(syncStock)
 	end
 	syncStock()
-
-	-- Linha de um aparelho (compra única), abaixo das iscas.
-	local function gadgetRow(gadget: Gadgets.Gadget, order: number)
-		local owned = scope:Value(false)
-		local function sync()
-			owned:set(player:GetAttribute(`Gadget_{gadget.Id}`) == true)
-		end
-		player:GetAttributeChangedSignal(`Gadget_{gadget.Id}`):Connect(sync)
-		sync()
-		return scope:New("Frame")({
-			Name = gadget.Id,
-			Size = UDim2.new(1, 0, 0, 48),
-			BackgroundTransparency = 1,
-			LayoutOrder = order,
-			[Children] = {
-				scope:New("TextLabel")({
-					Size = UDim2.fromScale(0.6, 1),
-					BackgroundTransparency = 1,
-					Font = Enum.Font.FredokaOne,
-					TextSize = 15,
-					TextXAlignment = Enum.TextXAlignment.Left,
-					TextColor3 = Color3.new(1, 1, 1),
-					Text = `{gadget.DisplayName} ({Format.Number(gadget.Price)})\n{gadget.Description}`,
-				}),
-				scope:New("TextButton")({
-					Name = "Buy",
-					AnchorPoint = Vector2.new(1, 0.5),
-					Position = UDim2.fromScale(1, 0.5),
-					Size = UDim2.fromOffset(110, 44),
-					BackgroundColor3 = scope:Computed(function(use)
-						return if use(owned)
-							then Color3.fromRGB(120, 126, 140)
-							else Color3.fromRGB(190, 255, 120)
-					end),
-					Font = Enum.Font.FredokaOne,
-					TextSize = 15,
-					TextColor3 = Color3.fromRGB(20, 24, 36),
-					Text = scope:Computed(function(use)
-						return if use(owned) then "COMPRADO" else "COMPRAR"
-					end),
-					[OnEvent("Activated")] = function()
-						if not Fusion.peek(owned) then
-							NetClient.Send("GadgetBuy", gadget.Id)
-						end
-					end,
-					[Children] = { scope:New("UICorner")({ CornerRadius = UDim.new(0, 8) }) } :: any,
-				}),
-			} :: any,
-		})
-	end
-
-	local function buyButton(bait: Baits.Bait, quantity: number)
-		return scope:New("TextButton")({
-			Name = `Buy{quantity}`,
-			Size = UDim2.fromOffset(64, 44),
-			BackgroundColor3 = Color3.fromRGB(0, 229, 255),
-			Font = Enum.Font.FredokaOne,
-			TextSize = 14,
-			TextColor3 = Color3.fromRGB(20, 24, 36),
-			Text = `+{quantity}`,
-			[OnEvent("Activated")] = function()
-				NetClient.Send("BaitBuy", bait.Id, quantity)
-			end,
-			[Children] = { scope:New("UICorner")({ CornerRadius = UDim.new(0, 8) }) } :: any,
-		})
-	end
-
-	local function shopRow(bait: Baits.Bait)
-		local buttons: { any } = {
-			scope:New("UIListLayout")({
-				FillDirection = Enum.FillDirection.Horizontal,
-				HorizontalAlignment = Enum.HorizontalAlignment.Right,
-				VerticalAlignment = Enum.VerticalAlignment.Center,
-				Padding = UDim.new(0, 6),
-			}),
-		}
-		for _, quantity in Baits.BuyQuantities do
-			table.insert(buttons, buyButton(bait, quantity))
-		end
-		return scope:New("Frame")({
-			Name = bait.Id,
-			Size = UDim2.new(1, 0, 0, 48),
-			BackgroundTransparency = 1,
-			LayoutOrder = bait.Order,
-			[Children] = {
-				scope:New("TextLabel")({
-					Size = UDim2.fromScale(0.55, 1),
-					BackgroundTransparency = 1,
-					Font = Enum.Font.FredokaOne,
-					TextSize = 15,
-					TextXAlignment = Enum.TextXAlignment.Left,
-					TextColor3 = Color3.fromHex(bait.Color),
-					Text = scope:Computed(function(use)
-						return `{bait.DisplayName} ({Format.Number(bait.Price)})\nTem: {use(stock)[bait.Id] or 0}`
-					end),
-				}),
-				scope:New("Frame")({
-					AnchorPoint = Vector2.new(1, 0),
-					Position = UDim2.fromScale(1, 0),
-					Size = UDim2.fromScale(0.45, 1),
-					BackgroundTransparency = 1,
-					[Children] = buttons :: any,
-				}),
-			} :: any,
-		})
-	end
-
-	local rows: { any } = {
-		scope:New("UIListLayout")({ SortOrder = Enum.SortOrder.LayoutOrder, Padding = UDim.new(0, 4) }),
-		scope:New("UIPadding")({
-			PaddingTop = UDim.new(0, 56),
-			PaddingLeft = UDim.new(0, 10),
-			PaddingRight = UDim.new(0, 10),
-		}),
-	}
-	for _, bait in Baits.List do
-		table.insert(rows, shopRow(bait))
-	end
-	for index, gadget in Gadgets.List do
-		table.insert(rows, gadgetRow(gadget, #Baits.List + index))
-	end
-	local shopHeight = 60 + (#Baits.List + #Gadgets.List) * 52
 
 	local gui = scope:New("ScreenGui")({
 		Name = "BaitHud",
@@ -347,48 +223,6 @@ function BaitController:Start()
 		Color = Theme.Colors.Warning,
 		Icon = "Bag",
 		Activated = shop.Toggle,
-	})
-
-	scope:New("Frame")({
-		Name = "ShopPanel",
-		Parent = shop.Gui,
-		AnchorPoint = Vector2.new(0.5, 0.5),
-		Position = UDim2.fromScale(0.5, 0.5),
-		Size = UDim2.fromOffset(340, shopHeight),
-		Active = true,
-		BackgroundColor3 = Color3.fromRGB(20, 24, 36),
-		[Children] = {
-			scope:New("UICorner")({ CornerRadius = UDim.new(0, 14) }),
-			scope:New("TextLabel")({
-				Size = UDim2.new(1, -70, 0, Modal.CloseSize),
-				Position = UDim2.fromOffset(10, 6),
-				BackgroundTransparency = 1,
-				Font = Enum.Font.FredokaOne,
-				TextSize = 20,
-				TextXAlignment = Enum.TextXAlignment.Left,
-				TextColor3 = Color3.fromRGB(0, 229, 255),
-				Text = "Loja",
-			}),
-			scope:New("TextButton")({
-				Name = "Close",
-				AnchorPoint = Vector2.new(1, 0),
-				Position = UDim2.new(1, -6, 0, 6),
-				Size = UDim2.fromOffset(Modal.CloseSize, Modal.CloseSize),
-				BackgroundColor3 = Color3.fromRGB(255, 90, 90),
-				Font = Enum.Font.FredokaOne,
-				TextSize = 20,
-				TextColor3 = Color3.new(1, 1, 1),
-				Text = "X",
-				[OnEvent("Activated")] = shop.Close,
-				[Children] = { scope:New("UICorner")({ CornerRadius = UDim.new(0, 8) }) } :: any,
-			}),
-			scope:New("Frame")({
-				Name = "Rows",
-				Size = UDim2.fromScale(1, 1),
-				BackgroundTransparency = 1,
-				[Children] = rows :: any,
-			}),
-		} :: any,
 	})
 
 	local function refreshFree()

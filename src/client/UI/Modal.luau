@@ -1,14 +1,14 @@
 --!strict
--- Janelas que o jogador abre de qualquer lugar (Laboratório, Loja, Catálogo): ficam por cima do
--- HUD, com um véu atrás que segura os toques e fecha ao ser tocado, uma aberta por vez. Um puxão
--- ou um alarme de roubo que comece fecha a janela.
+-- Janelas (Laboratório, Loja, Catálogo, listas e ganhos offline): ficam por cima do HUD, com um
+-- véu atrás que segura os toques e fecha ao ser tocado, uma aberta por vez. Um puxão ou um alarme
+-- de roubo que comece fecha a janela.
 
 local RunService = game:GetService("RunService")
 
 local PullState = require(script.Parent.Parent.State.PullState)
 local TheftState = require(script.Parent.Parent.State.TheftState)
 
--- Acima do HUD e das janelas de lista; abaixo das Configurações e do menu.
+-- Acima do HUD e dos avisos; abaixo das Configurações e do menu.
 local DISPLAY_ORDER = 10
 local VEIL_TRANSPARENCY = 0.4
 -- O véu passa das bordas para cobrir também a faixa do topo, fora da área segura.
@@ -17,6 +17,8 @@ local OVERSHOOT = 200
 export type Modal = {
 	-- Onde o dono põe o painel, com ZIndex padrão (o véu fica abaixo).
 	Gui: ScreenGui,
+	-- Abre se estiver fechada (durante um puxão não abre).
+	Open: () -> (),
 	Toggle: () -> (),
 	Close: () -> (),
 }
@@ -74,18 +76,24 @@ function Modal.new(name: string, parent: Instance): Modal
 			current = nil
 		end
 	end
+	local function open()
+		if gui.Enabled or PullState.IsActive() then
+			return
+		end
+		if current then
+			current.Close()
+		end
+		current = self
+		gui.Enabled = true
+	end
 	local function toggle()
 		if gui.Enabled then
 			close()
-		elseif not PullState.IsActive() then
-			if current then
-				current.Close()
-			end
-			current = self
-			gui.Enabled = true
+		else
+			open()
 		end
 	end
-	self = { Gui = gui, Toggle = toggle, Close = close }
+	self = { Gui = gui, Open = open, Toggle = toggle, Close = close }
 	veil.Activated:Connect(close)
 	watch()
 	return self

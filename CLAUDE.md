@@ -172,9 +172,11 @@ executados por `shared/Util/Loader`.
 - Roleta no tubo: o servidor troca o visual do `TubeAlien` e o letreiro seguindo o roteiro de
   `Logic/Mutation.Reel` (puro, testado; tempos em `MutationChamber.Reel`), que desacelera e para
   no resultado `HoldSeconds` antes do fim.
-- Janelas de lista usam `client/UI/Widgets`. Detalhes em `docs/MUTACAO.md`. Debug: `/mutacoes [n]`.
-- Janela que o jogador abre de qualquer lugar (Laboratório, Loja, Catálogo) usa `client/UI/Modal`
-  (véu, acima do HUD, uma por vez); fechar sempre com `Modal.CloseSize` (`Widgets.CloseButton`).
+- Janelas de lista usam `client/UI/Window` (`Window.ListPanel`). Detalhes em `docs/MUTACAO.md`. Debug:
+  `/mutacoes [n]`.
+- Toda janela é feita com `client/UI/Window` (faixa de segurança, cartões, `Window.Action` e
+  `Window.Price`) dentro de um `client/UI/Modal` (véu, acima do HUD, uma por vez). As
+  Configurações têm tela própria, por cima do menu.
   Refino da HUD em `docs/HUD.md`.
 
 ## Roubo e defesa (Etapa 7)
@@ -239,7 +241,7 @@ executados por `shared/Util/Loader`.
 ## HUD
 - Refino em `docs/HUD.md`. Peças da HUD usam o tema: `client/UI/Theme` (cores, textos, cantos,
   traços), `Kit` (placa, texto, botão que afunda) e `Icons` (desenhos feitos de retângulos, no lugar
-  de emoji ou símbolo). Janelas ainda usam `Widgets` (visual antigo).
+  de emoji ou símbolo). `Widgets` (visual antigo) ficou só no menu, na abertura e no balão do tutorial.
 - Layout: Gosma no topo à direita (`GosmaHudController`: total animado, Gosma/s, o que está pronto
   e gotas voando a cada ganho), Mochila em espaços logo abaixo, botões de caça no canto inferior
   direito.

@@ -127,6 +127,22 @@ local SHAPES: { [string]: { Shape } } = {
 		detail(21.5, 19, 6, 6, Colors.Positive, 0.5),
 		detail(16, 16, 4, 4, Colors.Light, 0.5),
 	},
+	-- O fechar das janelas.
+	Close = {
+		body(16, 16, 28, 7, Colors.Light, 0.5, 45),
+		body(16, 16, 28, 7, Colors.Light, 0.5, -45),
+	},
+	-- Menos e mais do volume.
+	Minus = { body(16, 16, 24, 7, Colors.Light, 0.5) },
+	Plus = {
+		body(16, 16, 24, 7, Colors.Light, 0.5),
+		body(16, 16, 7, 24, Colors.Light, 0.5),
+	},
+	-- Espécie já descoberta no Catálogo.
+	Check = {
+		body(10, 19.5, 14, 6, Colors.Light, 0.5, 45),
+		body(19.5, 16, 24, 6, Colors.Light, 0.5, -45),
+	},
 	-- Os lados do Cabo de guerra.
 	Left = {
 		body(15, 10.5, 18, 7, Colors.Surface, 0.5, -45),

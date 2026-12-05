@@ -1,6 +1,6 @@
 # Refino da HUD
 
-Situação (04/12/2026): rascunho e melhorias aprovados; os passos 1, 2 e 3 da ordem de trabalho
+Situação (04/12/2026): rascunho e melhorias aprovados; os passos 1 a 4 da ordem de trabalho
 estão feitos (branch `refino-hud`). A nota abaixo é a de antes.
 
 ## Passo 1: janelas por cima da HUD (feito)
@@ -8,7 +8,7 @@ estão feitos (branch `refino-hud`). A nota abaixo é a de antes.
 - `client/UI/Modal`: Laboratório, Loja e Catálogo abrem em `DisplayOrder` 10, com véu que
   escurece a HUD, segura os toques e fecha ao ser tocado; uma janela por vez. Um puxão ou um
   alarme de roubo que comece fecha a janela.
-- Fechar 44×44 em todas as janelas (`Widgets.CloseButton`); botões de compra e de
+- Fechar 44×44 em todas as janelas; botões de compra e de
   configuração com 44 px ou mais de altura.
 - Telas novas: `LabWindow`, `CatalogWindow` e `ShopHud` (a antiga `LabHud` e a `CatalogHud`
   ficaram só com os botões).
@@ -23,8 +23,8 @@ Peças em `client/UI`:
 - `Theme`: cores, tamanhos de texto, cantos, traços e o lábio dos botões.
 - `Kit`: placa, texto, contorno e o botão que afunda ao tocar.
 - `Icons`: ícones montados com retângulos (gota, frasco, sacola, livro, mochila, setas, arpão,
-  bastão, engrenagem, radar). Mais simples que um desenho; imagens bonitas exigiriam enviar
-  arquivos para a conta do Roblox.
+  bastão, engrenagem, radar, fechar, marca, menos e mais). Mais simples que um desenho; imagens
+  bonitas exigiriam enviar arquivos para a conta do Roblox.
 - `MenuBar`: LAB, LOJA e CATÁLOGO no alto à esquerda (só no toque, somem no puxão).
 
 Na tela:
@@ -50,9 +50,29 @@ radar). A faixa de roubo e o Bastão foram vistos só em cópias montadas para a
 Cabo de guerra, só o ícone. Não testado: roubo de verdade com dois jogadores, aparelho de
 verdade, servidor publicado, controle de videogame.
 
-Falta (passos 4 a 6): janelas (Laboratório, Loja, Catálogo, Configurações, listas, minigame e
-avisos) ainda são escuras; símbolos `✓ ▲ ★ ▼ ◀▶ ▶▶` que restam; transparência e tamanho de texto
-do jogador.
+## Passo 4: janelas no visual novo (feito)
+
+- `client/UI/Window` é a peça única: placa clara de contorno grosso, faixa amarelo/preto no topo,
+  fechar 44×44, cartões brancos com uma etiqueta da cor do assunto (raridade, zona, isca), botão
+  que afunda e a janela de lista que fecha ao se afastar.
+- Botão de compra sem Gosma fica cinza e diz o preço e quanto falta (`Window.Price`). Na Loja, o
+  botão de várias iscas mostra quantas o servidor vai mesmo vender.
+- Refeitas: Laboratório, Loja (agora em `UI/ShopWindow`), Catálogo (marca de descoberto
+  desenhada, no lugar do `✓`), Configurações, Câmara de Mutação, base cheia e ganhos offline.
+- Câmara de Mutação, base cheia e ganhos offline passaram a usar o `Modal`, como as outras: véu
+  e uma janela por vez. Um relatório offline que chega durante o menu aparece depois do JOGAR.
+- `UI/Widgets` ficou só para o menu, a abertura e o balão do tutorial.
+
+Testado no Studio: no simulador (`samsung_galaxy_a06`), Laboratório (compra do Detector),
+engrenagem, volume e bipe, Loja (iscas e radar), Catálogo, Câmara de Mutação pelo console, com a
+confirmação em dois toques; base cheia e ganhos offline com dados montados e enviados pelo
+servidor. No PC, Configurações pelo menu, ganhos offline depois do JOGAR, Laboratório, Loja e
+Catálogo pelas teclas L, B e K. Não testado: base cheia descarregando de verdade, fechar por
+puxão ou alarme, aparelho de verdade, servidor publicado, controle de videogame.
+
+Falta (passos 5 e 6): o minigame, os avisos de texto e os efeitos da mutação ainda são do visual
+antigo; menu, abertura e balão continuam em `UI/Widgets`; símbolos `▲ ★ ▼ ◀▶ ▶▶` que restam;
+transparência e tamanho de texto do jogador.
 
 ## Exemplos olhados e melhorias (aprovadas)
 
@@ -120,7 +140,7 @@ Menores
 Manter
 - Botões de caça agrupados no pulo (`Logic/TouchLayout`).
 - Teclado sem botões na tela, com a lista na tecla H.
-- Confirmação em dois toques (`Widgets.Confirmed`) e janela que fecha ao se afastar.
+- Confirmação em dois toques (hoje `Window.Confirmed`) e janela que fecha ao se afastar.
 
 ## Briefing
 
