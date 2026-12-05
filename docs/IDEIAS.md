@@ -5,6 +5,8 @@ design.
 
 ## Mapa vivo (anotado em 05/12/2026)
 
+Plano em `docs/MAPA.md`, esperando aprovação.
+
 - [ ] Estudar jogos do Roblox com os melhores mapas e design, para tirar ideias de organização
   (sem copiar arte nem layout).
 - [ ] Deserto inspirado no Arizona e no Grand Canyon, com montanhas.

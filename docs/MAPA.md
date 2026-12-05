@@ -1,0 +1,131 @@
+# Mapa vivo (plano)
+
+Plano escrito em 05/12/2026, **ainda sem aprovação**: nada daqui foi construído. Parte das ideias de
+`docs/IDEIAS.md`. O GDD continua sendo a fonte do design.
+
+## Como o mapa é hoje
+
+| Peça | Estado |
+|---|---|
+| Zonas | Discos no centro: Cratera (raio 0–110), Cânion (130–230), Deserto (380–700) |
+| Bases | 8 terrenos no raio 300, de frente para o centro |
+| Cenário | Só rochas de esconderijo, cercas, bases e aliens em greybox |
+| Chão | Plano na altura 0; esconderijos, fuga, eventos, cercas e abertura contam com isso |
+| Céu | Nenhum ajuste pelo código |
+| Andar | 16 studs/s: da base à Cratera ~12 s; atravessar o mapa inteiro ~88 s |
+
+O GDD pede: laboratório de desenho animado no deserto da Área 51, céu roxo e laranja sempre claro,
+areia alaranjada, rochas vermelhas, SmoothPlastic e Neon. Deserto com cactos de cristal e carcaças
+de carro; Cânion com destroços e gêiseres de gosma; Cratera com a nave cravada e névoa roxa.
+
+## O que as referências ensinam
+
+Estudo feito por artigos e fórum, **sem jogar** os jogos citados.
+
+| Fonte | Lição | Como entra aqui |
+|---|---|---|
+| [Tutorial de mundo aberto (DevForum)](https://devforum.roblox.com/t/ruskis-tutorial-5-how-to-design-an-open-world-map/3554962) | Cada local com um marco alto e uma cor própria; pelo menos três à vista; uns 40 s entre um e outro; coisas pequenas no caminho; mapa compacto e cheio vale mais que grande e repetido | Nave no centro + 5 marcos no deserto; não aumentar o mapa agora |
+| [Arte de ambiente (documentação do Roblox)](https://create.roblox.com/docs/tutorials/curriculums/environmental-art) | Greybox primeiro, depois peças reaproveitáveis, depois montar e otimizar | Mesma ordem nas etapas |
+| [Streaming (documentação do Roblox)](https://create.roblox.com/docs/workspace/streaming) | Modelo `Persistent` ocupa memória para sempre: só para pouca peça | Só as montanhas do horizonte, com poucas peças grandes |
+| [Posse de rede (documentação do Roblox)](https://create.roblox.com/docs/scripting/security/network-ownership) | O servidor não confere a física de quem tem a posse de um veículo | Começar sem veículo de física |
+| Lumber Tycoon 2 (wikis de fãs, fontes fracas) | Regiões bem diferentes e lugares escondidos alcançados por um caminho | Um segredo por marco, mais tarde |
+
+Do Arizona e do Grand Canyon: paredes em camadas (creme, vermelhão, roxo, chocolate), mesas e
+colunas de topo chato porque a camada dura protege a mole, arco de pedra, cacto grande de braços,
+posto de beira de estrada, cratera de impacto. Tudo redesenhado no nosso low-poly; nenhuma arte,
+nome ou layout copiado.
+
+## Proposta
+
+### Desenho geral
+
+- **Centro:** a nave cravada, alta, com um facho roxo. É o marco que se vê de qualquer lugar.
+- **Cratera:** borda de pedra levantada, com quatro entradas.
+- **Cânion:** colunas e paredes em camadas, gêiseres de gosma, destroços da nave.
+- **Bases:** ficam onde estão; ganham uma trilha de cada porta até o centro e outra até o deserto.
+- **Deserto, cinco marcos a uns 40 s a pé um do outro:**
+
+| Marco | Cor que o identifica | O que se vê de longe |
+|---|---|---|
+| Posto da Estrada | turquesa | caixa d'água e letreiro apagado |
+| Arco Vermelho | vermelho | arco de pedra |
+| Antena da Área 51 | branco e amarelo | prato girando |
+| Ferro-velho | ferrugem | pilha de carcaças e um guindaste |
+| Mesas Gêmeas | roxo | duas mesas altas com aves em volta |
+
+- **Rastro de destroços** do deserto até a Cratera: guia o novato sem seta (história "A Queda da
+  Nave-Mãe").
+- **Horizonte:** anel de montanhas e mesas depois do raio 700, que também fecha o mapa.
+
+### Regras de jogo que o cenário respeita
+
+- O chão de caça continua **plano**. Relevo dentro das zonas obrigaria a mudar esconderijos, fuga,
+  eventos e cercas; fica para depois, se fizer falta.
+- Cada marco tem um círculo sem esconderijos (raio do marco + 30 studs, a folga da fuga) em
+  `Config/Map`; `Logic/SpotPlacement` ganha essa regra e teste no Lune.
+- Nada do cenário treme, solta partícula ou parece rocha de esconderijo: esses são os sinais da
+  caça.
+- Orçamento para celular: até 1.500 peças ancoradas no mapa inteiro; enfeite sem colisão de raio,
+  sem toque e, se pequeno, sem sombra.
+- Conferir de novo a abertura, a câmera do menu e a Chuva de OVNIs.
+
+### Onde o mapa mora
+
+Hoje o CLAUDE.md diz que o mapa vive no place publicado, fora do Git.
+
+| Opção | Ganha | Perde |
+|---|---|---|
+| **A. Montado pelo código** a partir de `Config/Map` (recomendada) | versionado, testável, eu consigo construir e revisar; combina com o low-poly | ajuste fino é por número, não arrastando peça |
+| B. Montado à mão no Studio | liberdade total de escultura | fora do Git, sem teste, quem monta é você |
+| C. Terrain do Roblox gerado uma vez | relevo bonito | textura realista foge do estilo; precisa salvar o place |
+
+Com a A, o CLAUDE.md muda. Não sei o que existe hoje no place publicado: antes de publicar, olhar se
+há chão ou cenário que fique por baixo do novo.
+
+### Mapa vivo (só no cliente, sem rede)
+
+Bolas de mato rolando, gêiseres de gosma, fumaça e névoa na nave, prato da antena girando, holofote
+e drone de patrulha, um OVNI passando longe, aves sobre as mesas, redemoinhos de areia, cactos de
+cristal pulsando. Tudo perto da câmera, com limite de quantidade, parado com "reduzir movimento"
+quando for efeito de tela. Som ambiente depois, pelo `State/Audio`.
+
+### Locomoção
+
+1. **Prancha flutuante** (primeiro): um botão; o servidor aumenta a velocidade (16 → 26) e mostra a
+   prancha. É andar normal: sem física nova, bom no celular. Não vale carregando alien roubado,
+   atordoado, no puxão nem dentro de base. Comprada em Gosma, como o Radar (mudança no GDD).
+2. **Gêiseres que lançam** no Cânion, longe das cercas: diversão barata.
+3. **Jipe** de dois lugares, estilo carro de verdade: só depois do teste fechado. Precisa de posse de
+   rede com conferência no servidor, tratar capotagem e controles de toque.
+4. O Jetpack continua onde o GDD pôs: atualização.
+
+### Animações próprias
+
+Aliens com amassa-e-estica feito por código (respirar, piscar, pular), uma base para cada uma das 3
+famílias do GDD. Animações do personagem (montar, carregar, arpoar) precisam ser publicadas na sua
+conta; ficam por último.
+
+## Etapas
+
+Uma branch por etapa, teste no Studio (PC e celular simulado), merge só com o seu OK.
+
+| Etapa | Entrega | Mexe no jogo? |
+|---|---|---|
+| M1 | céu, chão, montanhas do horizonte, nave e borda da Cratera | não |
+| M2 | cinco marcos, trilhas, rastro de destroços, Cânion | só onde nascem esconderijos |
+| M3 | mapa vivo | não |
+| M4 | prancha flutuante e gêiseres | sim |
+| M5 | animações dos aliens | não |
+
+## Custo de fazer agora
+
+No GDD, o próximo passo é o **teste fechado** (passo 10) e o acabamento vem depois. Fazer o mapa
+antes adia a primeira prova com jogadores de verdade. Meio-termo sugerido: M1 e M2, teste fechado,
+e então M3 a M5.
+
+## Em aberto
+
+- Aprovar o desenho e onde o mapa mora (A, B ou C).
+- Ordem: meio-termo ou as cinco etapas direto.
+- Nomes dos marcos (provisórios).
+- Relevo dentro das zonas, mapa maior e jipe: depois do teste.
