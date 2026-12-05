@@ -133,8 +133,9 @@ Não visto: a lista de controles alargada com o ajuste de verdade (conferida pon
 tamanho do teto), os níveis Grande e Maior na tela, PC no texto máximo além do menu, da HUD e da
 lista, confete, estrelas do atordoado, aparelho de verdade, servidor publicado.
 
-Fora da ordem de trabalho, ainda no visual antigo: a janela do puxão, os avisos de texto, os
-efeitos da mutação, o menu, a abertura e o balão (`UI/Widgets`).
+Fora da ordem de trabalho, ainda no visual antigo: os avisos de texto, os efeitos da mutação, a
+legenda da abertura e o balão (`UI/Widgets`). As janelas, o puxão e a tela inicial passaram depois
+ao desenho da carta (`UI/Plate`), que substitui a placa clara do passo 4.
 
 ## Exemplos olhados e melhorias (aprovadas)
 

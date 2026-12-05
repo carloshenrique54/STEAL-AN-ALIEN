@@ -29,6 +29,7 @@ local IntroState = require(script.Parent.Parent.State.Intro)
 local Typing = require(script.Parent.Parent.Effects.Typing)
 local Icons = require(script.Parent.Parent.UI.Icons)
 local Kit = require(script.Parent.Parent.UI.Kit)
+local Logo = require(script.Parent.Parent.UI.Logo)
 local Theme = require(script.Parent.Parent.UI.Theme)
 local Widgets = require(script.Parent.Parent.UI.Widgets)
 
@@ -113,7 +114,7 @@ type Hud = {
 	Caption: TextLabel,
 	Skip: TextButton,
 	Flash: Frame,
-	Title: TextLabel,
+	Title: Frame,
 }
 
 -- Um quadro: chamado a cada frame com os segundos passados nele; devolve a câmera.
@@ -232,16 +233,11 @@ local function buildHud(): Hud
 	forward.AnchorPoint = Vector2.new(1, 0.5)
 	forward.Position = UDim2.new(1, -8, 0.5, 0)
 
-	local title = Widgets.FitLabel(gui, Config.Title, 64, Colors.Yellow)
+	local title = Logo.new(gui)
 	title.AnchorPoint = Vector2.new(0.5, 0)
 	title.Position = UDim2.fromScale(0.5, BAR + 0.01)
-	title.Size = UDim2.fromScale(0.8, 0.14)
-	title.TextXAlignment = Enum.TextXAlignment.Center
+	title.Size = UDim2.fromScale(0.8, 0.34)
 	title.Visible = false
-	local stroke = Instance.new("UIStroke")
-	stroke.Color = Colors.Panel
-	stroke.Thickness = 3
-	stroke.Parent = title
 
 	local flash = Instance.new("Frame")
 	flash.Size = UDim2.fromScale(1, 1)
