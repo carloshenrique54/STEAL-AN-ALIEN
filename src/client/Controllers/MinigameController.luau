@@ -20,6 +20,7 @@ local Format = require(ReplicatedStorage.Shared.Util.Format)
 local Cable = require(script.Parent.Parent.Effects.Cable)
 local Views = require(script.Parent.Parent.Minigames.Views)
 local NetClient = require(script.Parent.Parent.Net.NetClient)
+local Accessibility = require(script.Parent.Parent.State.Accessibility)
 local AlienPose = require(script.Parent.Parent.State.AlienPose)
 local InputMode = require(script.Parent.Parent.State.InputMode)
 local PullState = require(script.Parent.Parent.State.PullState)
@@ -175,10 +176,12 @@ local function popup(
 	new.RichText = true
 	new.Text = content
 	new.Parent = parent
-	local scale = Instance.new("UIScale")
-	scale.Scale = 0.4
-	scale.Parent = new
-	TweenService:Create(scale, TweenInfo.new(0.2, Enum.EasingStyle.Back), { Scale = 1 }):Play()
+	if not Accessibility.ReducedMotion() then
+		local scale = Instance.new("UIScale")
+		scale.Scale = 0.4
+		scale.Parent = new
+		TweenService:Create(scale, TweenInfo.new(0.2, Enum.EasingStyle.Back), { Scale = 1 }):Play()
+	end
 	task.delay(seconds, function()
 		if new.Parent then
 			TweenService
@@ -324,7 +327,7 @@ function MinigameController:Start()
 		local rarityName = if rarity then rarity.DisplayName else ""
 
 		local panel = frame(root, "Panel", UDim2.new(), UDim2.new())
-		panel.BackgroundTransparency = 0.08
+		Accessibility.Backing(panel, 0.08)
 		panel.BackgroundColor3 = PANEL
 		round(panel, UDim.new(0, 14))
 		outline(panel, rarityColor, 2)
@@ -350,7 +353,7 @@ function MinigameController:Start()
 		local overlay = label(inner, "Ready", "PREPARE-SE!", 45, INDICATOR_HEIGHT)
 		overlay.ZIndex = 5
 		overlay.BackgroundColor3 = TRACK
-		overlay.BackgroundTransparency = 0.15
+		Accessibility.Backing(overlay, 0.15)
 		overlay.TextColor3 = YELLOW
 		round(overlay, UDim.new(0, 8))
 		local overlayLimit = overlay:FindFirstChildOfClass("UITextSizeConstraint") :: UITextSizeConstraint

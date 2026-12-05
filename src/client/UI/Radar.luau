@@ -8,6 +8,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TweenService = game:GetService("TweenService")
 
 local DetectorConfig = require(ReplicatedStorage.Shared.Config.Detector)
+local Accessibility = require(script.Parent.Parent.State.Accessibility)
 local Icons = require(script.Parent.Icons)
 local Kit = require(script.Parent.Kit)
 local Theme = require(script.Parent.Theme)
@@ -219,6 +220,12 @@ function Radar.new(playerGui: Instance, onTap: () -> ()): Radar
 				tween:Cancel()
 			end
 			local moving = body
+			if Accessibility.ReducedMotion() then
+				moving.Position = rest
+				moving.Visible = visible
+				tween = nil
+				return
+			end
 			local move = TweenService:Create(
 				moving,
 				if visible then SLIDE_IN else SLIDE_OUT,
@@ -240,7 +247,10 @@ function Radar.new(playerGui: Instance, onTap: () -> ()): Radar
 		SetTouch = setTouch,
 		Draw = function(blips: { Blip }, sweepAngle: number, text: string)
 			caption.Text = text
+			-- Com menos movimento não há varredura: os pontos ficam acesos.
+			local still = Accessibility.ReducedMotion()
 			for index, line in sweep do
+				line.Visible = not still
 				local angle = sweepAngle - TRAIL[index][1]
 				line.Position =
 					UDim2.fromScale(0.5 + math.sin(angle) * REACH / 2, 0.5 - math.cos(angle) * REACH / 2)
@@ -251,7 +261,7 @@ function Radar.new(playerGui: Instance, onTap: () -> ()): Radar
 				local size = if blip.Nearest then 0.14 else 0.09
 				dot.Size = UDim2.fromScale(size, size)
 				dot.Position = UDim2.fromScale(0.5 + blip.X * REACH, 0.5 - blip.Y * REACH)
-				dot.BackgroundTransparency = 0.65 * (1 - blip.Glow)
+				dot.BackgroundTransparency = if still then 0 else 0.65 * (1 - blip.Glow)
 				dot.Visible = true
 			end
 			for index = #blips + 1, #dots do

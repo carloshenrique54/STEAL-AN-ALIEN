@@ -18,6 +18,7 @@ local Guide = require(ReplicatedStorage.Shared.Logic.Guide)
 local TouchLayout = require(ReplicatedStorage.Shared.Logic.TouchLayout)
 local TutorialLogic = require(ReplicatedStorage.Shared.Logic.Tutorial)
 local NetClient = require(script.Parent.Parent.Net.NetClient)
+local Accessibility = require(script.Parent.Parent.State.Accessibility)
 local Audio = require(script.Parent.Parent.State.Audio)
 local InputMode = require(script.Parent.Parent.State.InputMode)
 local IntroState = require(script.Parent.Parent.State.Intro)
@@ -163,6 +164,9 @@ local function layArrows(arrows: { Arrow }, plot: Model?, base: Model?, points: 
 end
 
 local function confetti(parent: ScreenGui, color: Color3, from: UDim2, spread: number)
+	if Accessibility.ReducedMotion() then
+		return
+	end
 	for _ = 1, 40 do
 		local piece = Instance.new("Frame")
 		piece.AnchorPoint = Vector2.new(0.5, 0.5)
@@ -506,12 +510,14 @@ function TutorialController:Start()
 
 		if target and root and not pulling and not theft then
 			local distance = flat(target - root.Position).Magnitude
-			anchor.Position = target + Vector3.new(0, 6 + math.sin(clock * 5) * 0.7, 0)
+			-- Com menos movimento, a seta não balança e as do chão ficam paradas.
+			local moving = if Accessibility.ReducedMotion() then 0 else clock
+			anchor.Position = target + Vector3.new(0, 6 + math.sin(moving * 5) * 0.7, 0)
 			marker.Enabled = true
 			local points = if plot and base
 				then worldPath(plot, base, root.Position, target)
 				else { root.Position, target }
-			layArrows(arrows, plot, base, if distance > ARRIVED then points else {}, clock)
+			layArrows(arrows, plot, base, if distance > ARRIVED then points else {}, moving)
 		else
 			marker.Enabled = false
 			layArrows(arrows, nil, nil, {}, clock)

@@ -22,6 +22,8 @@ Theme.Colors = table.freeze({
 
 Theme.Font = Enum.Font.FredokaOne
 Theme.TextSize = table.freeze({ Tiny = 12, Small = 14, Body = 16, Title = 20, Number = 32 })
+-- Quanto um texto pode crescer com o "Tamanho do texto" do jogador (TextSizeController).
+Theme.TextRoom = 4
 Theme.Radius = table.freeze({ Small = UDim.new(0, 8), Large = UDim.new(0, 14), Round = UDim.new(0.5, 0) })
 Theme.Stroke = table.freeze({ Thick = 3, Thin = 2 })
 -- Altura do "lábio" preto embaixo dos botões: ao tocar, a face desce até ele.

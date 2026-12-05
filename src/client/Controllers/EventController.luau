@@ -19,6 +19,7 @@ local EventEffects = require(ReplicatedStorage.Shared.Logic.EventEffects)
 local TouchLayout = require(ReplicatedStorage.Shared.Logic.TouchLayout)
 local Format = require(ReplicatedStorage.Shared.Util.Format)
 local NetClient = require(script.Parent.Parent.Net.NetClient)
+local Accessibility = require(script.Parent.Parent.State.Accessibility)
 local Audio = require(script.Parent.Parent.State.Audio)
 local InputMode = require(script.Parent.Parent.State.InputMode)
 local PullState = require(script.Parent.Parent.State.PullState)
@@ -135,9 +136,11 @@ local function floatingText(position: Vector3, text: string, color: Color3)
 	content.TextColor3 = color
 	content.Text = text
 	gui.Parent = holder
-	TweenService:Create(holder, TweenInfo.new(2.2, Enum.EasingStyle.Quad), {
-		Position = holder.Position + Vector3.new(0, 6, 0),
-	}):Play()
+	if not Accessibility.ReducedMotion() then
+		TweenService:Create(holder, TweenInfo.new(2.2, Enum.EasingStyle.Quad), {
+			Position = holder.Position + Vector3.new(0, 6, 0),
+		}):Play()
+	end
 	Debris:AddItem(holder, 2.2)
 end
 

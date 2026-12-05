@@ -6,6 +6,7 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local UserInputService = game:GetService("UserInputService")
 
+local Accessibility = require(script.Parent.Parent.State.Accessibility)
 local InputMode = require(script.Parent.Parent.State.InputMode)
 local Kit = require(script.Parent.Parent.UI.Kit)
 local Theme = require(script.Parent.Parent.UI.Theme)
@@ -94,25 +95,27 @@ function ControlsController:Start()
 		)
 	end
 
+	local panel = scope:New("Frame")({
+		Name = "ControlsPanel",
+		AnchorPoint = Vector2.new(0, 1),
+		Position = UDim2.new(0, 16, 1, -68),
+		Size = UDim2.fromOffset(400, #CONTROLS * ROW_HEIGHT + 20),
+		BackgroundColor3 = PANEL,
+		Visible = scope:Computed(function(use)
+			return use(open) and not use(touchButtons)
+		end),
+		[Children] = rows :: any,
+	})
+	Accessibility.Backing(panel :: any, 0.15)
+	-- As duas colunas não aguentam a folga inteira de texto.
+	panel:SetAttribute("TextRoom", 2)
+
 	local gui = scope:New("ScreenGui")({
 		Name = "ControlsHud",
 		ResetOnSpawn = false,
 		ZIndexBehavior = Enum.ZIndexBehavior.Sibling,
 		Parent = Players.LocalPlayer:WaitForChild("PlayerGui"),
-		[Children] = {
-			scope:New("Frame")({
-				Name = "ControlsPanel",
-				AnchorPoint = Vector2.new(0, 1),
-				Position = UDim2.new(0, 16, 1, -68),
-				Size = UDim2.fromOffset(380, #CONTROLS * ROW_HEIGHT + 20),
-				BackgroundColor3 = PANEL,
-				BackgroundTransparency = 0.15,
-				Visible = scope:Computed(function(use)
-					return use(open) and not use(touchButtons)
-				end),
-				[Children] = rows :: any,
-			}),
-		},
+		[Children] = { panel },
 	})
 
 	local button = Kit.Button(gui, "ControlsButton", Theme.Colors.Surface, Theme.Radius.Large)

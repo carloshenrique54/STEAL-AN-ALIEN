@@ -21,6 +21,7 @@ local Intro = require(ReplicatedStorage.Shared.Logic.Intro)
 local Curtain = require(script.Parent.Curtain)
 local Props = require(script.Parent.Props)
 local Takeover = require(script.Parent.Takeover)
+local Accessibility = require(script.Parent.Parent.State.Accessibility)
 local Audio = require(script.Parent.Parent.State.Audio)
 local IntroState = require(script.Parent.Parent.State.Intro)
 local Icons = require(script.Parent.Parent.UI.Icons)
@@ -285,8 +286,11 @@ local function buildScenes(
 			Color3.new(1, 1, 1),
 			Enum.Material.Neon
 		)
-		hud.Flash.BackgroundTransparency = 0
-		TweenService:Create(hud.Flash, TweenInfo.new(0.9), { BackgroundTransparency = 1 }):Play()
+		-- Sem o clarão de tela cheia para quem pede menos movimento.
+		if not Accessibility.ReducedMotion() then
+			hud.Flash.BackgroundTransparency = 0
+			TweenService:Create(hud.Flash, TweenInfo.new(0.9), { BackgroundTransparency = 1 }):Play()
+		end
 		sound(0.12, 2)
 		sound(0.07, 2)
 	end
@@ -332,7 +336,7 @@ local function buildScenes(
 		impact()
 		local since = inside - IMPACT_AT
 		spread(since)
-		local shake = 4 * math.exp(-since * 2.5)
+		local shake = if Accessibility.ReducedMotion() then 0 else 4 * math.exp(-since * 2.5)
 		local offset =
 			Vector3.new(random:NextNumber(-1, 1), random:NextNumber(-1, 1), random:NextNumber(-1, 1))
 		return view(from + offset * shake, crater + Vector3.new(0, 12, 0) + offset * shake * 0.5)

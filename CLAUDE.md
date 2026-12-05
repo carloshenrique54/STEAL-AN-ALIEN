@@ -21,6 +21,7 @@ técnicas em `docs/`.
 - `src/shared` → ReplicatedStorage.Shared — `Config/` (tabelas de dados), `Logic/`
   (lógica pura, sem serviços do Roblox, testável com Lune), `Net/` (remotes), `Util/`
 - `assets/` modelos `.rbxm`; `tests/` specs Lune; `tools/` scripts (ex.: simulação de economia); `docs/` decisões
+  (ideias para depois em `docs/IDEIAS.md`)
 - O mapa/Terrain vive no place publicado, não no Git.
 
 Cada Service/Controller é um ModuleScript com `Init()` (sem yield) e `Start()`,
@@ -255,6 +256,11 @@ executados por `shared/Util/Loader`.
   Lune; `client/State/TouchSlots`); LAB, LOJA e CATÁLOGO ficam numa linha no alto à esquerda
   (`client/UI/MenuBar`), o radar abaixo dela (sem descer até o analógico), faixas de aviso no centro
   do alto com `TouchLayout.TopReserve`, e a barra do puxão vai para o topo.
+- Preferências do jogador (`client/State/Accessibility`): movimento novo na interface, na câmera ou
+  clarão de tela consulta `ReducedMotion()`; fundo translúcido atrás de texto usa `Backing`. O
+  "Tamanho do texto" ganha teto em `TextSizeController` (`Theme.TextRoom`, atributo `TextRoom` para
+  outra folga). Debug no Studio, pelo cliente: atributos `DebugReducedMotion` e
+  `DebugTransparency`.
 
 ## Dados salvos
 - ProfileStore oficial copiado em `src/server/Vendor/` (não editar; fora do lint).

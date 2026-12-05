@@ -7,6 +7,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Workspace = game:GetService("Workspace")
 
 local Minigames = require(ReplicatedStorage.Shared.Logic.Minigames)
+local Accessibility = require(script.Parent.Parent.State.Accessibility)
 local AlienPose = require(script.Parent.Parent.State.AlienPose)
 local Icons = require(script.Parent.Parent.UI.Icons)
 
@@ -249,7 +250,9 @@ local function brutamontes(context: Context): View
 			end
 			wasHeld = held
 			squeeze = math.max(0, squeeze - dt * 6)
-			local shake = if jerking then math.sin(os.clock() * 45) * 4 else 0
+			-- Com menos movimento o tranco aparece só na corda vermelha.
+			local shaking = jerking and not Accessibility.ReducedMotion()
+			local shake = if shaking then math.sin(os.clock() * 45) * 4 else 0
 			rope.Position = UDim2.new(0, 34, 0.5, shake)
 			rope.Size = UDim2.new(1, -76, 0, 6 + squeeze * 6)
 			rope.BackgroundColor3 = if jerking then RED else CYAN

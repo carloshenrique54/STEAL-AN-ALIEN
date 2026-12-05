@@ -1,6 +1,6 @@
 # Refino da HUD
 
-Situação (04/12/2026): rascunho e melhorias aprovados; os passos 1 a 5 da ordem de trabalho
+Situação (05/12/2026): rascunho e melhorias aprovados; os passos 1 a 6 da ordem de trabalho
 estão feitos (branch `refino-hud`). A nota abaixo é a de antes.
 
 ## Passo 1: janelas por cima da HUD (feito)
@@ -87,9 +87,44 @@ barra e dos botões) e os desenhos novos numa cópia montada para a foto. Não v
 tutorial e estrelas do atordoado no mundo 3D (as capturas não mostram letreiros do mundo), letreiro
 da mutação, PC, aparelho de verdade.
 
-Falta (passo 6): movimento reduzido, transparência e tamanho de texto do jogador. Fora da ordem de
-trabalho, ainda no visual antigo: a janela do puxão, os avisos de texto, os efeitos da mutação, o
-menu, a abertura e o balão (`UI/Widgets`).
+## Passo 6: preferências do jogador (feito)
+
+Ajustes do menu do Roblox, que o jogo só lê.
+
+**Reduzir movimento** (`client/State/Accessibility`). Sai o movimento da interface, da câmera e os
+clarões de tela: voo das gotas de Gosma, texto que pula no acerto e na mutação, texto que sobe no
+raio, confete, setas do tutorial paradas, estrelas do atordoado paradas, borda do alarme sem
+piscar, alien devolvido sem giro, corda do puxão sem tremer (continua vermelha), radar sem deslize
+e sem varredura, câmera do menu parada, abertura sem tremor e sem clarão. O que é sinal de jogo no
+mundo continua: alien, rocha, cabo, OVNI, cápsulas, raios, máquina de mutação.
+
+**Transparência do fundo**. A lista de controles, o quadro do puxão, a faixa da mutação e os avisos
+de roubo ficam opacos conforme o ajuste. Véus atrás das janelas não mudam: não há texto sobre eles.
+
+**Tamanho do texto**. O motor soma pontos a todo texto que não é `TextScaled` (medido: Grande +4,
+Maior +10, máximo +14), e no máximo o menu já se sobrepunha. `TextSizeController` dá a cada texto
+do `PlayerGui` um teto: o tamanho desenhado mais `Theme.TextRoom` (4), ou seja, Grande vale por
+inteiro e os dois maiores param ali. O atributo `TextRoom` no texto ou num pai muda a folga (2 no
+detalhe dos cartões, nos nomes dos menus e na lista de controles). Texto `TextScaled` (botões de
+preço, faixas de evento e roubo) e letreiros do mundo não mudam com o ajuste.
+
+Para testar sem mexer nos ajustes: atributos `DebugReducedMotion` e `DebugTransparency` no Player,
+postos pelo cliente no Studio. O tamanho do texto só muda no menu do Roblox.
+
+Testado no Studio:
+- Com o texto no máximo, no `samsung_galaxy_a06`: menu, HUD, Laboratório, Loja, Catálogo,
+  Configurações, Cabo de guerra, faixa de evento e, com dados montados, ganhos offline e base cheia.
+  O corte do detalhe dos cartões visto aí foi corrigido e conferido na Loja.
+- Menos movimento: câmera do menu parada, nenhum clarão na abertura, gotas, varredura do radar,
+  borda do alarme, faixa da mutação e texto do resultado.
+- Transparência: lista de controles (0 e de volta a 0,15), aviso de roubo e faixa da mutação.
+
+Não visto: a lista de controles alargada com o ajuste de verdade (conferida pondo o texto no
+tamanho do teto), os níveis Grande e Maior na tela, PC no texto máximo além do menu, da HUD e da
+lista, confete, estrelas do atordoado, aparelho de verdade, servidor publicado.
+
+Fora da ordem de trabalho, ainda no visual antigo: a janela do puxão, os avisos de texto, os
+efeitos da mutação, o menu, a abertura e o balão (`UI/Widgets`).
 
 ## Exemplos olhados e melhorias (aprovadas)
 

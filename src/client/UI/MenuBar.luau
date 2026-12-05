@@ -77,6 +77,8 @@ function MenuBar.Add(item: Item)
 	label.AnchorPoint = Vector2.new(0.5, 1)
 	label.Position = UDim2.new(0.5, 0, 1, -1)
 	label.Size = UDim2.new(1, 0, 0, 14)
+	-- O botão tem a largura contada: com a folga inteira, CATÁLOGO encosta nas bordas.
+	label:SetAttribute("TextRoom", 2)
 
 	button.Root.Activated:Connect(item.Activated)
 end

@@ -3,13 +3,13 @@
 -- grande e, embaixo, Gosma/s e o que está pronto para coletar. Quando a Gosma entra, gotas voam
 -- do boneco até o contador. Tudo lido dos atributos que o servidor replica no Player.
 
-local GuiService = game:GetService("GuiService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TweenService = game:GetService("TweenService")
 local Workspace = game:GetService("Workspace")
 
 local Format = require(ReplicatedStorage.Shared.Util.Format)
+local Accessibility = require(script.Parent.Parent.State.Accessibility)
 local IntroState = require(script.Parent.Parent.State.Intro)
 local Icons = require(script.Parent.Parent.UI.Icons)
 local Kit = require(script.Parent.Parent.UI.Kit)
@@ -176,7 +176,7 @@ function GosmaHudController:Start()
 		if not previous or value <= previous then
 			return
 		end
-		if IntroState.IsActive() or GuiService.ReducedMotionEnabled then
+		if IntroState.IsActive() or Accessibility.ReducedMotion() then
 			return
 		end
 		if os.clock() - lastFlight >= MIN_SECONDS_BETWEEN then

@@ -191,6 +191,8 @@ function Window.Lines(card: Frame, title: string, detail: string, reserved: numb
 	note.Size = UDim2.new(1, -(24 + reserved), 0, 32)
 	note.TextWrapped = true
 	note.TextYAlignment = Enum.TextYAlignment.Top
+	-- Duas linhas têm de continuar cabendo no cartão.
+	note:SetAttribute("TextRoom", 2)
 	return name, note
 end
 

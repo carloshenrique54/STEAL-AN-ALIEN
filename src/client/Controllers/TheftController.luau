@@ -19,6 +19,7 @@ local Steal = require(ReplicatedStorage.Shared.Logic.Steal)
 local TouchLayout = require(ReplicatedStorage.Shared.Logic.TouchLayout)
 local Format = require(ReplicatedStorage.Shared.Util.Format)
 local NetClient = require(script.Parent.Parent.Net.NetClient)
+local Accessibility = require(script.Parent.Parent.State.Accessibility)
 local Audio = require(script.Parent.Parent.State.Audio)
 local InputMode = require(script.Parent.Parent.State.InputMode)
 local PullState = require(script.Parent.Parent.State.PullState)
@@ -132,9 +133,11 @@ local function flyHome(from: Vector3, to: Vector3, color: Color3)
 	local connection: RBXScriptConnection
 	connection = RunService.RenderStepped:Connect(function()
 		local alpha = math.min(1, (os.clock() - started) / FLIGHT_SECONDS)
-		local arc = Vector3.new(0, math.sin(alpha * math.pi) * 18, 0)
-		ball.CFrame = CFrame.new(from:Lerp(to + Vector3.new(0, 3, 0), alpha) + arc)
-			* CFrame.Angles(alpha * 14, 0, alpha * 9)
+		ball.CFrame = CFrame.new(from:Lerp(to + Vector3.new(0, 3, 0), alpha))
+		if not Accessibility.ReducedMotion() then
+			local arc = Vector3.new(0, math.sin(alpha * math.pi) * 18, 0)
+			ball.CFrame = (ball.CFrame + arc) * CFrame.Angles(alpha * 14, 0, alpha * 9)
+		end
 		if alpha >= 1 then
 			connection:Disconnect()
 			ball:Destroy()
@@ -251,7 +254,7 @@ function TheftController:Start()
 		new.Size = UDim2.fromScale(1, 0)
 		new.AutomaticSize = Enum.AutomaticSize.Y
 		new.BackgroundColor3 = PANEL
-		new.BackgroundTransparency = 0.2
+		Accessibility.Backing(new, 0.2)
 		new.Text = text
 		corner(new, UDim.new(0, 8))
 		local padding = Instance.new("UIPadding")
@@ -371,9 +374,10 @@ function TheftController:Start()
 		end
 		if current then
 			local index = 0
+			local turn = if Accessibility.ReducedMotion() then 0 else clock * 6
 			for _, star in current:GetChildren() do
 				if star:IsA("Frame") then
-					local angle = clock * 6 + index * math.pi * 2 / 3
+					local angle = turn + index * math.pi * 2 / 3
 					star.Position = UDim2.new(0.5, math.cos(angle) * 32, 0.5, math.sin(angle) * 10)
 					index += 1
 				end
@@ -430,7 +434,9 @@ function TheftController:Start()
 		-- Alarme da vítima.
 		border.Visible = robber ~= nil
 		if robber then
-			stroke.Transparency = if math.floor(clock * 4) % 2 == 0 then 0 else 0.75
+			-- Com menos movimento a borda fica acesa, sem piscar.
+			local lit = Accessibility.ReducedMotion() or math.floor(clock * 4) % 2 == 0
+			stroke.Transparency = if lit then 0 else 0.75
 			if clock >= nextSiren then
 				nextSiren = clock + SIREN_SECONDS
 				sirenHigh = not sirenHigh

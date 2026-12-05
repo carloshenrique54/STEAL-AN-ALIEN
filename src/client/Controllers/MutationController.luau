@@ -13,6 +13,7 @@ local Species = require(ReplicatedStorage.Shared.Config.Species)
 local Tutorial = require(ReplicatedStorage.Shared.Config.Tutorial)
 local Format = require(ReplicatedStorage.Shared.Util.Format)
 local NetClient = require(script.Parent.Parent.Net.NetClient)
+local Accessibility = require(script.Parent.Parent.State.Accessibility)
 local Theme = require(script.Parent.Parent.UI.Theme)
 local Widgets = require(script.Parent.Parent.UI.Widgets)
 local Window = require(script.Parent.Parent.UI.Window)
@@ -135,10 +136,12 @@ function MutationController:Start()
 			0.42,
 			24
 		)
-		local scale = Instance.new("UIScale")
-		scale.Scale = 0.3
-		scale.Parent = name
-		TweenService:Create(scale, TweenInfo.new(0.35, Enum.EasingStyle.Back), { Scale = 1 }):Play()
+		if not Accessibility.ReducedMotion() then
+			local scale = Instance.new("UIScale")
+			scale.Scale = 0.3
+			scale.Parent = name
+			TweenService:Create(scale, TweenInfo.new(0.35, Enum.EasingStyle.Back), { Scale = 1 }):Play()
+		end
 	end)
 
 	NetClient.On("MutationAnnounce", function(content: string, mutationId: string, position: Vector3)
@@ -149,7 +152,7 @@ function MutationController:Start()
 		local frame = holder("Banner", BANNER_SECONDS)
 		local band = Instance.new("Frame")
 		band.BackgroundColor3 = Colors.Panel
-		band.BackgroundTransparency = 0.15
+		Accessibility.Backing(band, 0.15)
 		band.BorderSizePixel = 0
 		band.AnchorPoint = Vector2.new(0, 0.5)
 		band.Position = UDim2.fromScale(0, 0.18)
@@ -159,7 +162,11 @@ function MutationController:Start()
 
 		local character = player.Character
 		local root = character and character:FindFirstChild("HumanoidRootPart")
-		if root and root:IsA("BasePart") and (root.Position - position).Magnitude <= Config.FlashRadius then
+		local near = root ~= nil
+			and root:IsA("BasePart")
+			and (root.Position - position).Magnitude <= Config.FlashRadius
+		-- O clarão de tela cheia fica de fora com menos movimento.
+		if near and not Accessibility.ReducedMotion() then
 			local flash = Instance.new("Frame")
 			flash.BackgroundColor3 = Color3.new(1, 1, 1)
 			flash.BackgroundTransparency = 0.25

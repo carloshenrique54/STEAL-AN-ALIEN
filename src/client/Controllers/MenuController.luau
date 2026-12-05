@@ -14,6 +14,7 @@ local Curtain = require(script.Parent.Parent.Intro.Curtain)
 local Cutscene = require(script.Parent.Parent.Intro.Cutscene)
 local Takeover = require(script.Parent.Parent.Intro.Takeover)
 local NetClient = require(script.Parent.Parent.Net.NetClient)
+local Accessibility = require(script.Parent.Parent.State.Accessibility)
 local IntroState = require(script.Parent.Parent.State.Intro)
 local Widgets = require(script.Parent.Parent.UI.Widgets)
 local SettingsController = require(script.Parent.SettingsController)
@@ -34,7 +35,9 @@ local function orbit(): () -> ()
 		if not camera then
 			return
 		end
-		local angle = (os.clock() - started) / ORBIT_TURN_SECONDS * 2 * math.pi
+		-- Com menos movimento a vista do mapa fica parada.
+		local elapsed = if Accessibility.ReducedMotion() then 0 else os.clock() - started
+		local angle = elapsed / ORBIT_TURN_SECONDS * 2 * math.pi
 		local from = Vector3.new(math.cos(angle) * ORBIT_RADIUS, ORBIT_HEIGHT, math.sin(angle) * ORBIT_RADIUS)
 		camera.CameraType = Enum.CameraType.Scriptable
 		camera.CFrame = CFrame.lookAt(from, Vector3.zero)
