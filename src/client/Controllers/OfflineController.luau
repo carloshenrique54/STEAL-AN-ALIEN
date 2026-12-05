@@ -1,23 +1,29 @@
 --!strict
--- "Enquanto você estava fora...": o que as câmaras renderam e a bagunça que os aliens fizeram. O
--- servidor já pagou; a janela só conta.
+-- "Enquanto você estava fora...": o que as câmaras renderam e a bagunça que os aliens fizeram,
+-- no desenho da carta. O servidor já pagou; a janela só conta.
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Economy = require(ReplicatedStorage.Shared.Config.Economy)
+local Rarities = require(ReplicatedStorage.Shared.Config.Rarities)
 local Species = require(ReplicatedStorage.Shared.Config.Species)
 local Format = require(ReplicatedStorage.Shared.Util.Format)
 local NetClient = require(script.Parent.Parent.Net.NetClient)
 local Icons = require(script.Parent.Parent.UI.Icons)
 local Kit = require(script.Parent.Parent.UI.Kit)
 local Modal = require(script.Parent.Parent.UI.Modal)
+local Plate = require(script.Parent.Parent.UI.Plate)
+local Portrait = require(script.Parent.Parent.UI.Portrait)
 local Theme = require(script.Parent.Parent.UI.Theme)
 local Window = require(script.Parent.Parent.UI.Window)
 
 local Colors = Theme.Colors
-local MAX_LINES = 3
-local LINE_HEIGHT = 20
+local MAX_CARDS = 3
+local CARD_HEIGHT = 96
+local ART = 52
+local DONE_WIDTH = 120
+local GAP = 8
 
 -- Uma travessura por comportamento de fuga.
 local MISCHIEF: { [string]: string } = {
@@ -41,37 +47,71 @@ local function awayText(seconds: number): string
 	return if rest == 0 then `{minutes // 60} h` else `{minutes // 60} h {rest} min`
 end
 
-local function line(parent: Instance, name: string, y: number, color: Color3): TextLabel
-	local label = Window.Text(parent, name, "", Theme.TextSize.Small, color)
-	label.Position = UDim2.fromOffset(16, y)
-	label.Size = UDim2.new(1, -32, 0, LINE_HEIGHT)
-	label.TextXAlignment = Enum.TextXAlignment.Center
-	return label
+-- A travessura de um alien: a figura dele em cima e o que aprontou embaixo.
+local function mischiefCard(parent: Instance, order: number, species: Species.Species)
+	local color = Color3.fromHex(Rarities.ById[species.Rarity].Color)
+	local card = Instance.new("Frame")
+	card.Name = species.Id
+	card.LayoutOrder = order
+	card.Size = UDim2.new(1 / MAX_CARDS, -GAP, 1, 0)
+	Plate.Paint(card, Plate.Sheet, 10, nil, Theme.Stroke.Thin)
+	card.Parent = parent
+	local art = Plate.Art(card, "Art", color:Lerp(Plate.Background, 0.5), 10)
+	art.AnchorPoint = Vector2.new(0.5, 0)
+	art.Position = UDim2.new(0.5, 0, 0, 5)
+	art.Size = UDim2.fromOffset(ART, ART)
+	Portrait.new(art, species.Id, false)
+	local words = Plate.Words(
+		card,
+		"Deed",
+		`{species.DisplayName} {MISCHIEF[species.Behavior]}.`,
+		Theme.TextSize.Small,
+		Plate.Soft
+	)
+	words.Position = UDim2.fromOffset(5, ART + 8)
+	words.Size = UDim2.new(1, -10, 1, -(ART + 11))
 end
 
 function OfflineController:Start()
 	local modal = Modal.new("OfflineHud", Players.LocalPlayer:WaitForChild("PlayerGui"))
-	local panel = Window.new(modal.Gui, "Window", "Enquanto você estava fora...", UDim2.fromOffset(400, 264))
+	local panel = Plate.Window(modal.Gui, {
+		Name = "Window",
+		Title = "BEM-VINDO DE VOLTA!",
+		Icon = "Flask",
+		Size = UDim2.new(1, -16, 0, 262),
+		MaxSize = Vector2.new(480, 262),
+		Accent = Colors.Positive,
+		Tip = false,
+	})
 	panel.Close.Activated:Connect(modal.Close)
 
-	local away = line(panel.Root, "Away", Window.ContentTop - 4, Colors.TextMuted)
-	local lines: { TextLabel } = {}
-	for index = 1, MAX_LINES do
-		table.insert(lines, line(panel.Root, `Mischief{index}`, 58 + index * LINE_HEIGHT, Colors.Text))
-	end
+	local away = Plate.Words(panel.Body, "Away", "", Theme.TextSize.Small, Plate.Soft)
+	away.Size = UDim2.new(1, 0, 0, 18)
 
-	local earned = Kit.Panel(panel.Root, "Earned", Colors.Light, Theme.Radius.Small)
-	earned.Position = UDim2.fromOffset(16, 144)
-	earned.Size = UDim2.new(1, -32, 0, 48)
-	local drop = Icons.new(earned, "Drop", UDim2.fromOffset(36, 36))
-	drop.Position = UDim2.fromOffset(12, 6)
-	local amountLabel = Kit.Label(earned, "Amount", "", Theme.TextSize.Number, Colors.Text)
-	amountLabel.Size = UDim2.fromScale(1, 1)
+	local cards = Plate.Box(panel.Body, "Mischief", 0, 22, 0, CARD_HEIGHT)
+	cards.Size = UDim2.new(1, 0, 0, CARD_HEIGHT)
+	local row = Instance.new("UIListLayout")
+	row.FillDirection = Enum.FillDirection.Horizontal
+	row.HorizontalAlignment = Enum.HorizontalAlignment.Center
+	row.SortOrder = Enum.SortOrder.LayoutOrder
+	row.Padding = UDim.new(0, GAP)
+	row.Parent = cards
 
-	local done = Window.Action(panel.Root, "Done", "OBA!", Colors.Warning)
-	done.Root.AnchorPoint = Vector2.new(0.5, 1)
-	done.Root.Position = UDim2.new(0.5, 0, 1, -8)
-	done.Root.Size = UDim2.fromOffset(160, Window.ActionHeight)
+	local earned = Kit.Panel(panel.Body, "Earned", Plate.Slot, Theme.Radius.Small)
+	earned.AnchorPoint = Vector2.new(0, 1)
+	earned.Position = UDim2.new(0, 2, 1, -2)
+	earned.Size = UDim2.new(1, -(DONE_WIDTH + GAP + 4), 0, 50)
+	local drop = Icons.new(earned, "Drop", UDim2.fromOffset(34, 34))
+	drop.Position = UDim2.fromOffset(10, 8)
+	local amountLabel = Plate.Words(earned, "Amount", "", Theme.TextSize.Number, Colors.Light)
+	amountLabel.Position = UDim2.fromOffset(50, 6)
+	amountLabel.Size = UDim2.new(1, -58, 1, -12)
+	Kit.Inked(amountLabel)
+
+	local done = Window.Action(panel.Body, "Done", "OBA!", Colors.Warning)
+	done.Root.AnchorPoint = Vector2.new(1, 1)
+	done.Root.Position = UDim2.fromScale(1, 1)
+	done.Root.Size = UDim2.fromOffset(DONE_WIDTH, Window.ActionHeight)
 	done.Root.Activated:Connect(modal.Close)
 
 	NetClient.On("OfflineReport", function(amount: any, seconds: any, species: any)
@@ -80,24 +120,29 @@ function OfflineController:Start()
 		end
 		local limit = Economy.OfflineEarningsCapSeconds
 		local capped = if seconds > limit then ` (conta até {limit // 3600} h)` else ""
-		away.Text = `Você sumiu por {awayText(seconds)}{capped}`
+		away.Text = `Você sumiu por {awayText(seconds)}{capped}. Olha o que aprontaram:`
 
+		for _, child in cards:GetChildren() do
+			if child:IsA("GuiObject") then
+				child:Destroy()
+			end
+		end
 		local shown = 0
 		local seen: { [string]: boolean } = {}
-		for _, label in lines do
-			label.Text = ""
-		end
 		for _, id in species do
 			local info = if type(id) == "string" then Species.ById[id] else nil
-			if info and not seen[info.Id] and shown < MAX_LINES then
+			if info and not seen[info.Id] and shown < MAX_CARDS then
 				seen[info.Id] = true
 				shown += 1
-				lines[shown].Text = `{info.DisplayName} {MISCHIEF[info.Behavior]}.`
+				mischiefCard(cards, shown, info)
 			end
 		end
 
 		amountLabel.Text = `+{Format.Number(amount)} Gosma`
 		modal.Open()
+		if modal.Gui.Enabled then
+			Plate.Pop(earned)
+		end
 	end)
 end
 

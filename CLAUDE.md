@@ -251,12 +251,13 @@ executados por `shared/Util/Loader`.
 - Roleta no tubo: o servidor troca o visual do `TubeAlien` e o letreiro seguindo o roteiro de
   `Logic/Mutation.Reel` (puro, testado; tempos em `MutationChamber.Reel`), que desacelera e para
   no resultado `HoldSeconds` antes do fim.
-- Janelas de lista usam `client/UI/Window` (`Window.ListPanel`). Detalhes em `docs/MUTACAO.md`. Debug:
+- Janelas de lista abertas por um console do mundo usam `client/UI/PlateList`. Detalhes em `docs/MUTACAO.md`. Debug:
   `/mutacoes [n]`.
 - Toda janela fica dentro de um `client/UI/Modal` (véu, acima do HUD, uma por vez). O desenho
   novo é o da carta (`client/UI/Plate`: placa azul-escura, aba do nome, molduras, dica do BIP),
-  usado pelo menu, Laboratório e Aparência; loja, mercadores, mutação e as demais ainda usam
-  `client/UI/Window` (faixa de segurança), do qual `Window.Action` e `Window.Price` valem nas duas.
+  usado pelo menu, Laboratório, Aparência, LOJA, mercadores, mutação, base cheia e ganhos offline;
+  o que sobra no visual antigo (faixa de segurança) é `client/UI/Window`, do qual `Window.Action`,
+  `Window.Price` e `Window.List` valem nas duas.
   Refino da HUD em `docs/HUD.md`.
 
 ## Roubo e defesa (Etapa 7)

@@ -2,9 +2,7 @@
 -- Peça única das janelas (docs/HUD.md): placa clara de contorno grosso, faixa de segurança
 -- amarela e preta no topo, fechar de 44 px, linhas em cartões e um botão por ação.
 
-local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
-local RunService = game:GetService("RunService")
 
 local Format = require(ReplicatedStorage.Shared.Util.Format)
 local Icons = require(script.Parent.Icons)
@@ -38,22 +36,6 @@ export type Action = {
 	Label: TextLabel,
 	-- Desligado fica cinza, com o texto apagado; o motivo vai escrito nele.
 	Paint: (text: string, color: Color3, enabled: boolean) -> (),
-}
-
-export type ListSpec = {
-	-- Nome do ScreenGui.
-	Name: string,
-	Title: string,
-	Subtitle: string,
-	Footer: string,
-	-- Quanto dá para andar, a partir de onde a janela abriu, antes de ela fechar.
-	CloseDistance: number,
-}
-
-export type ListPanel = {
-	-- Abre (ou reaproveita) a janela, esvazia a lista e devolve onde pôr os cartões.
-	Open: () -> ScrollingFrame,
-	Close: () -> (),
 }
 
 local function block(parent: Instance, y: number, height: number, color: Color3): Frame
@@ -190,46 +172,6 @@ function Window.Card(parent: Instance, name: string, order: number, height: numb
 	return card
 end
 
--- Nome e detalhe à esquerda do cartão; `reserved` é a largura que os botões ocupam à direita.
-function Window.Lines(card: Frame, title: string, detail: string, reserved: number): (TextLabel, TextLabel)
-	local name = Window.Text(card, "Title", title, Theme.TextSize.Body, Colors.Text)
-	name.Position = UDim2.fromOffset(24, 8)
-	name.Size = UDim2.new(1, -(24 + reserved), 0, 20)
-
-	local note = Window.Text(card, "Detail", detail, Theme.TextSize.Small, Colors.TextMuted)
-	note.Position = UDim2.fromOffset(24, 29)
-	note.Size = UDim2.new(1, -(24 + reserved), 0, 32)
-	note.TextWrapped = true
-	note.TextYAlignment = Enum.TextYAlignment.Top
-	-- Duas linhas têm de continuar cabendo no cartão.
-	note:SetAttribute("TextRoom", 2)
-	return name, note
-end
-
--- Linha no pé de um cartão alto, na largura toda; com `warn`, ganha o fundo amarelo de atenção.
-function Window.Note(card: Frame, content: string, warn: boolean): TextLabel
-	local note = Window.Text(card, "Note", content, Theme.TextSize.Small, Colors.TextMuted)
-	note.Position = UDim2.new(0, 20, 1, -28)
-	note.Size = UDim2.new(1, -28, 0, 20)
-	note.TextScaled = true
-	local fit = Instance.new("UITextSizeConstraint")
-	fit.MaxTextSize = Theme.TextSize.Small
-	fit.MinTextSize = Theme.TextSize.Tiny
-	fit.Parent = note
-	local padding = Instance.new("UIPadding")
-	padding.PaddingLeft = UDim.new(0, 4)
-	padding.PaddingRight = UDim.new(0, 4)
-	padding.Parent = note
-	if warn then
-		note.BackgroundTransparency = 0
-		note.BackgroundColor3 = Colors.Warning
-		note.BorderSizePixel = 0
-		note.TextColor3 = Colors.Text
-		Kit.Corner(note, Theme.Radius.Small)
-	end
-	return note
-end
-
 -- Encosta o botão no canto de cima à direita de um cartão com nota embaixo.
 function Window.AtTopRight(action: Action, offset: number, width: number)
 	action.Root.AnchorPoint = Vector2.new(1, 0)
@@ -314,62 +256,6 @@ function Window.Confirmed(action: Action, run: () -> ())
 			end
 		end)
 	end)
-end
-
--- Janela de lista aberta por um console do mundo: some quando o jogador se afasta.
-function Window.ListPanel(spec: ListSpec): ListPanel
-	local player = Players.LocalPlayer
-	local modal = Modal.new(spec.Name, player:WaitForChild("PlayerGui"))
-	local panel = Window.new(modal.Gui, "Window", spec.Title, UDim2.new(0, 460, 1, -8), Vector2.new(460, 420))
-	panel.Close.Activated:Connect(modal.Close)
-
-	local subtitle = Window.Text(panel.Root, "Subtitle", spec.Subtitle, Theme.TextSize.Small, Colors.Text)
-	subtitle.Position = UDim2.fromOffset(16, Window.ContentTop)
-	subtitle.Size = UDim2.new(1, -32, 0, 18)
-	subtitle.TextScaled = true
-	local fit = Instance.new("UITextSizeConstraint")
-	fit.MaxTextSize = Theme.TextSize.Small
-	fit.Parent = subtitle
-
-	local list = Window.List(panel.Root, Window.ContentTop + 22, 30)
-
-	local footer = Window.Text(panel.Root, "Footer", spec.Footer, Theme.TextSize.Tiny, Colors.TextMuted)
-	footer.Position = UDim2.new(0, 16, 1, -26)
-	footer.Size = UDim2.new(1, -32, 0, 18)
-
-	local openedAt: Vector3? = nil
-	local function rootPosition(): Vector3?
-		local character = player.Character
-		local root = character and character:FindFirstChild("HumanoidRootPart")
-		return if root and root:IsA("BasePart") then root.Position else nil
-	end
-
-	-- Saiu de perto de onde abriu: a janela some.
-	RunService.Heartbeat:Connect(function()
-		if not modal.Gui.Enabled then
-			return
-		end
-		local from, now = openedAt, rootPosition()
-		if from and now and (now - from).Magnitude > spec.CloseDistance then
-			modal.Close()
-		end
-	end)
-
-	return {
-		Open = function()
-			for _, child in list:GetChildren() do
-				if child:IsA("GuiObject") then
-					child:Destroy()
-				end
-			end
-			if not modal.Gui.Enabled then
-				openedAt = rootPosition()
-				modal.Open()
-			end
-			return list
-		end,
-		Close = modal.Close,
-	}
 end
 
 return Window
