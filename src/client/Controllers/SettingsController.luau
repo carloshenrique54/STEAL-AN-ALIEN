@@ -13,12 +13,13 @@ local Watch = require(script.Parent.Parent.UI.Watch)
 local Window = require(script.Parent.Parent.UI.Window)
 
 local Colors = Theme.Colors
-local ROW_HEIGHT = 60
-local TAB_ROW_HEIGHT = 56
+local ROW_HEIGHT = 56
 local STEP_WIDTH = 52
 local VALUE_WIDTH = 60
 local TOGGLE_WIDTH = STEP_WIDTH * 2 + VALUE_WIDTH
-local FOOTER_HEIGHT = 28
+-- A janela da tela inicial no tamanho que mostra os três ajustes; em tela baixa a lista rola.
+local WINDOW_SIZE = Vector2.new(440, 320)
+local TIP = "Ajuste do seu jeito, chefe. Fica salvo no seu perfil."
 
 local SettingsController = {}
 
@@ -30,8 +31,8 @@ function SettingsController.Open()
 	end
 end
 
-local function title(card: Frame, content: string, color: Color3)
-	local label = Window.Text(card, "Title", content, Theme.TextSize.Body, color)
+local function title(card: Frame, content: string)
+	local label = Window.Text(card, "Title", content, Theme.TextSize.Body, Colors.Light)
 	label.Position = UDim2.fromOffset(14, 0)
 	label.Size = UDim2.new(1, -(TOGGLE_WIDTH + 30), 1, 0)
 end
@@ -45,12 +46,27 @@ local function step(card: Frame, name: string, icon: string, offset: number): Wi
 	return button
 end
 
--- Os três ajustes, cada um no cartão que `row` fizer, com o texto na cor `color`.
-local function controls(row: (name: string, index: number) -> Frame, color: Color3)
+-- Os três ajustes, numa lista de cartões dentro de `content`.
+local function controls(content: Instance)
+	local list = Window.List(content, 0, 0)
+	list.Position = UDim2.fromOffset(0, 0)
+	list.Size = UDim2.fromScale(1, 1)
+	list.ScrollBarImageColor3 = Plate.Soft
+
+	local function row(name: string, index: number): Frame
+		local card = Instance.new("Frame")
+		card.Name = name
+		card.LayoutOrder = index
+		card.Size = UDim2.new(1, 0, 0, ROW_HEIGHT)
+		Plate.Paint(card, Plate.Sheet, 12, nil, Theme.Stroke.Thin)
+		card.Parent = list
+		return card
+	end
+
 	local sound = row("Sound", 1)
-	title(sound, "Som do jogo", color)
+	title(sound, "Som do jogo")
 	local less = step(sound, "Less", "Minus", 8 + STEP_WIDTH + VALUE_WIDTH)
-	local value = Window.Text(sound, "Volume", "", Theme.TextSize.Body, color)
+	local value = Window.Text(sound, "Volume", "", Theme.TextSize.Body, Colors.Light)
 	value.TextXAlignment = Enum.TextXAlignment.Center
 	value.AnchorPoint = Vector2.new(1, 0)
 	value.Position = UDim2.new(1, -(8 + STEP_WIDTH), 0, 0)
@@ -58,12 +74,12 @@ local function controls(row: (name: string, index: number) -> Frame, color: Colo
 	local more = step(sound, "More", "Plus", 8)
 
 	local beep = row("Beep", 2)
-	title(beep, "Bipe do Detector", color)
+	title(beep, "Bipe do Detector")
 	local detector = Window.Action(beep, "Detector", "", Colors.Positive)
 	Window.AtRight(detector, 8, TOGGLE_WIDTH)
 
 	local scenes = row("Scenes", 3)
-	title(scenes, "Cenas animadas", color)
+	title(scenes, "Cenas animadas")
 	local animations = Window.Action(scenes, "Animations", "", Colors.Positive)
 	Window.AtRight(animations, 8, TOGGLE_WIDTH)
 
@@ -85,22 +101,10 @@ local function controls(row: (name: string, index: number) -> Frame, color: Colo
 end
 
 local function buildTab(content: Frame): Watch.View
-	local list = Window.List(content, 0, 0)
-	list.Position = UDim2.fromOffset(0, 0)
-	list.Size = UDim2.fromScale(1, 1)
-	list.ScrollBarImageColor3 = Plate.Soft
-	controls(function(name, index)
-		local card = Instance.new("Frame")
-		card.Name = name
-		card.LayoutOrder = index
-		card.Size = UDim2.new(1, 0, 0, TAB_ROW_HEIGHT)
-		Plate.Paint(card, Plate.Sheet, 12, nil, Theme.Stroke.Thin)
-		card.Parent = list
-		return card
-	end, Colors.Light)
+	controls(content)
 	return {
 		Bip = function()
-			return "Ajuste do seu jeito, chefe. Fica salvo no seu perfil."
+			return TIP
 		end,
 	}
 end
@@ -127,27 +131,18 @@ local function buildWindow(playerGui: Instance): ScreenGui
 	shade.BorderSizePixel = 0
 	shade.Parent = gui
 
-	local height = Window.ContentTop + 3 * (ROW_HEIGHT + 8) + FOOTER_HEIGHT
-	local panel = Window.new(gui, "Window", "Configurações", UDim2.fromOffset(400, height))
+	local panel = Plate.Window(gui, {
+		Name = "Window",
+		Title = "Configurações",
+		Icon = "Gear",
+		Size = UDim2.new(1, -16, 1, -8),
+		MaxSize = WINDOW_SIZE,
+		Accent = Colors.Accent,
+		Tip = true,
+	})
 	panel.Root.ZIndex = 2
-
-	controls(function(name, index)
-		local card = Window.Card(panel.Root, name, index, ROW_HEIGHT)
-		card.Position = UDim2.fromOffset(12, Window.ContentTop + (index - 1) * (ROW_HEIGHT + 8))
-		card.Size = UDim2.new(1, -24, 0, ROW_HEIGHT)
-		return card
-	end, Colors.Text)
-
-	local footer = Window.Text(
-		panel.Root,
-		"Footer",
-		"As escolhas ficam salvas no seu perfil.",
-		Theme.TextSize.Tiny,
-		Colors.TextMuted
-	)
-	footer.TextXAlignment = Enum.TextXAlignment.Center
-	footer.Position = UDim2.new(0, 16, 1, -FOOTER_HEIGHT)
-	footer.Size = UDim2.new(1, -32, 0, 18)
+	panel.Say(TIP)
+	controls(panel.Body)
 
 	local function close()
 		gui.Enabled = false

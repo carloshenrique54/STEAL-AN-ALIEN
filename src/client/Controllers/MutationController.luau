@@ -14,12 +14,16 @@ local Tutorial = require(ReplicatedStorage.Shared.Config.Tutorial)
 local Format = require(ReplicatedStorage.Shared.Util.Format)
 local NetClient = require(script.Parent.Parent.Net.NetClient)
 local Accessibility = require(script.Parent.Parent.State.Accessibility)
+local PlateList = require(script.Parent.Parent.UI.PlateList)
+local Plate = require(script.Parent.Parent.UI.Plate)
+local Portrait = require(script.Parent.Parent.UI.Portrait)
 local Theme = require(script.Parent.Parent.UI.Theme)
 local Widgets = require(script.Parent.Parent.UI.Widgets)
 local Window = require(script.Parent.Parent.UI.Window)
 
 local Colors = Widgets.Colors
-local ACTION_WIDTH = 132
+local ACTION_WIDTH = 124
+local NOTE_HEIGHT = 28
 local REVEAL_SECONDS = 3
 local BANNER_SECONDS = 4
 local FLASH_SECONDS = 0.7
@@ -30,21 +34,25 @@ local function times(multiplier: number): string
 	return "×" .. (string.gsub(tostring(multiplier), "%.", ","))
 end
 
-local function row(parent: Instance, order: number, alien: any, gosma: number)
+local function row(list: Instance, order: number, alien: any, gosma: number)
 	local species = Species.ById[alien.Species]
 	local rarity = Rarities.ById[species.Rarity]
+	local color = Color3.fromHex(rarity.Color)
 	local mutation = if alien.Mutation then Mutations.ById[alien.Mutation] else nil
-	local card =
-		Window.Card(parent, `Alien{alien.Id}`, order, Window.TallRowHeight, Color3.fromHex(rarity.Color))
-	Window.Lines(
-		card,
-		species.DisplayName,
-		`{rarity.DisplayName}\n{Format.Number(alien.GosmaPerSecond)} Gosma/s`,
-		ACTION_WIDTH + 24
-	)
+
+	local card = PlateList.Card(list, `Alien{alien.Id}`, order, PlateList.RowHeight + NOTE_HEIGHT)
+	Portrait.new(PlateList.Picture(card, color), species.Id, false)
+	local reserved = ACTION_WIDTH + 16
+	local function line(name: string, content: string, y: number, size: number, tint: Color3)
+		PlateList.Words(card, name, content, y, size, tint, reserved)
+	end
+	line("Title", species.DisplayName, 14, Theme.TextSize.Body, Theme.Colors.Light)
+	line("Rarity", rarity.DisplayName, 36, Theme.TextSize.Small, color:Lerp(Theme.Colors.Light, 0.4))
+	line("Rate", `{Format.Number(alien.GosmaPerSecond)} Gosma/s`, 56, Theme.TextSize.Small, Plate.Soft)
 
 	local mutate = Window.Action(card, "Mutate", "", Theme.Colors.Warning)
 	Window.AtTopRight(mutate, 8, ACTION_WIDTH)
+	mutate.Root.Position = UDim2.new(1, -8, 0, 22)
 	local affordable, text = Window.Price("MUTAR", alien.Cost, gosma)
 	if alien.Free then
 		affordable, text = true, "MUTAR\nGRÁTIS"
@@ -62,7 +70,7 @@ local function row(parent: Instance, order: number, alien: any, gosma: number)
 			mutation
 		then `Já é {mutation.DisplayName} ({times(mutation.Multiplier)}). A nova substitui esta.`
 		else "Sem mutação: qualquer resultado aumenta a produção."
-	Window.Note(card, detail, mutation ~= nil)
+	PlateList.Note(card, detail, mutation ~= nil)
 end
 
 local function bigText(parent: Instance, content: string, color: Color3, y: number, height: number): TextLabel
@@ -78,11 +86,12 @@ end
 
 function MutationController:Start()
 	local player = Players.LocalPlayer
-	local panel = Window.ListPanel({
+	local panel = PlateList.new({
 		Name = "MutationHud",
-		Title = "Câmara de Mutação",
-		Subtitle = `A mutação é sorteada e leva {Config.DurationSeconds} s, sem produzir.`,
-		Footer = "Mutar de novo troca a mutação atual, até por uma pior.",
+		Title = "MUTAÇÃO",
+		Icon = "Flask",
+		Accent = Theme.Colors.Positive,
+		Tip = `Sorteio de {Config.DurationSeconds} s, sem produzir. Mutar de novo troca a atual, até por pior.`,
 		CloseDistance = Config.UseDistance / 2,
 	})
 

@@ -96,7 +96,10 @@ executados por `shared/Util/Loader`.
   (`spot.Occupied` / atributo `Occupied`, `Logic/SpotPlacement.OccupiedQuota`). Rocha vazia não
   solta alien, não dá sinal no Detector e recusa isca sem consumi-la. O atributo vai ao cliente
   (o Detector precisa), então um trapaceiro consegue lê-lo.
-- `server/Aliens/AlienModel` é o visual provisório do alien (câmara e caçada).
+- `server/Aliens/AlienModel` é o visual provisório do alien (câmara e caçada). O letreiro dele é o
+  `Label` (desenho da carta); quem o altera usa o próprio AlienModel (`MarkStolen`).
+- Faixas de aviso no desenho da carta: evento em `EventController`; alarmes (roubo, invasão) com
+  `Plate.Alarm`.
 - Debug: `/esconderijos`, `/ir`, `/sair [Especie]`. Respostas dos comandos vão ao chat do jogador.
 - Arpão (`HarpoonService`): cliente manda só `HarpoonFire(direção)` e `PullInput(0..3)`.
   Servidor: mira assistida (`Logic/Aim`), alcance, linha de visão, recarga, reserva do alien
@@ -251,12 +254,13 @@ executados por `shared/Util/Loader`.
 - Roleta no tubo: o servidor troca o visual do `TubeAlien` e o letreiro seguindo o roteiro de
   `Logic/Mutation.Reel` (puro, testado; tempos em `MutationChamber.Reel`), que desacelera e para
   no resultado `HoldSeconds` antes do fim.
-- Janelas de lista usam `client/UI/Window` (`Window.ListPanel`). Detalhes em `docs/MUTACAO.md`. Debug:
+- Janelas de lista abertas por um console do mundo usam `client/UI/PlateList`. Detalhes em `docs/MUTACAO.md`. Debug:
   `/mutacoes [n]`.
 - Toda janela fica dentro de um `client/UI/Modal` (véu, acima do HUD, uma por vez). O desenho
   novo é o da carta (`client/UI/Plate`: placa azul-escura, aba do nome, molduras, dica do BIP),
-  usado pelo menu, Laboratório e Aparência; loja, mercadores, mutação e as demais ainda usam
-  `client/UI/Window` (faixa de segurança), do qual `Window.Action` e `Window.Price` valem nas duas.
+  usado pelo menu, Laboratório, Aparência, LOJA, mercadores, mutação, base cheia, ganhos offline e
+  tela inicial. De `client/UI/Window` vêm as peças de dentro delas (`Window.Action`, `Window.Price`,
+  `Window.List`, `Window.Confirmed`).
   Refino da HUD em `docs/HUD.md`.
 
 ## Roubo e defesa (Etapa 7)
@@ -311,6 +315,10 @@ executados por `shared/Util/Loader`.
 - `MenuController` (uma vez por sessão) e `client/Intro` (Cutscene, Props, Takeover, Curtain).
   Roteiro em `Config/Intro` + `Logic/Intro`. Na primeira vez (`data.IntroSeen`), JOGAR passa pela
   abertura.
+- Logo (`client/UI/Logo`, na tela inicial e no fim da abertura): imagem 2:1 de `Config/Intro.Logo`
+  (arte em `assets/logo`), balançando na frente de luzes verdes (paradas com menos movimento); sem o
+  id, o nome numa placa. Na tela inicial só a logo muda de altura:
+  o resto da coluna tem medidas fixas e cabe num celular deitado.
 - Enquanto `State/Intro.IsActive()`, o jogo está escondido. Interface que precisa aparecer por
   cima do menu leva o atributo `Takeover.Attribute`; quem redesenha a cada quadro confere o estado.
 - Proteção contra roubo no menu: `IntroService:GetMenuProtection` (acaba no `IntroFinished` ou em
@@ -334,7 +342,7 @@ executados por `shared/Util/Loader`.
 ## HUD
 - Refino em `docs/HUD.md`. Peças da HUD usam o tema: `client/UI/Theme` (cores, textos, cantos,
   traços), `Kit` (placa, texto, botão que afunda) e `Icons` (desenhos feitos de retângulos, no lugar
-  de emoji ou símbolo). `Widgets` (visual antigo) ficou só no menu, na abertura e no balão do tutorial.
+  de emoji ou símbolo). `Widgets` (visual antigo) ficou só na legenda da abertura e no balão do tutorial.
 - Layout: Gosma no topo à direita (`GosmaHudController`: total animado, Gosma/s, o que está pronto
   e gotas voando a cada ganho), Mochila em espaços logo abaixo, botões de caça no canto inferior
   direito.

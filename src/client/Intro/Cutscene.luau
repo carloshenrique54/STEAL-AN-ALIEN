@@ -29,6 +29,7 @@ local IntroState = require(script.Parent.Parent.State.Intro)
 local Typing = require(script.Parent.Parent.Effects.Typing)
 local Icons = require(script.Parent.Parent.UI.Icons)
 local Kit = require(script.Parent.Parent.UI.Kit)
+local Logo = require(script.Parent.Parent.UI.Logo)
 local Theme = require(script.Parent.Parent.UI.Theme)
 local Widgets = require(script.Parent.Parent.UI.Widgets)
 
@@ -113,7 +114,7 @@ type Hud = {
 	Caption: TextLabel,
 	Skip: TextButton,
 	Flash: Frame,
-	Title: TextLabel,
+	Title: Frame,
 }
 
 -- Um quadro: chamado a cada frame com os segundos passados nele; devolve a câmera.
@@ -232,16 +233,12 @@ local function buildHud(): Hud
 	forward.AnchorPoint = Vector2.new(1, 0.5)
 	forward.Position = UDim2.new(1, -8, 0.5, 0)
 
-	local title = Widgets.FitLabel(gui, Config.Title, 64, Colors.Yellow)
-	title.AnchorPoint = Vector2.new(0.5, 0)
-	title.Position = UDim2.fromScale(0.5, BAR + 0.01)
-	title.Size = UDim2.fromScale(0.8, 0.14)
-	title.TextXAlignment = Enum.TextXAlignment.Center
+	local title = Logo.new(gui)
+	-- Ancorada no meio: é de lá que ela cresce ao aparecer.
+	title.AnchorPoint = Vector2.new(0.5, 0.5)
+	title.Position = UDim2.fromScale(0.5, BAR + 0.15)
+	title.Size = UDim2.fromScale(0.8, 0.28)
 	title.Visible = false
-	local stroke = Instance.new("UIStroke")
-	stroke.Color = Colors.Panel
-	stroke.Thickness = 3
-	stroke.Parent = title
 
 	local flash = Instance.new("Frame")
 	flash.Size = UDim2.fromScale(1, 1)
@@ -551,7 +548,11 @@ local function buildScenes(
 		end
 		-- O BIP fica ao lado da câmara vazia, sem tapar.
 		placeBip(localPoint(first.X + 11, 6.5, first.Z - 5), from, 1, inside)
-		hud.Title.Visible = inside >= 3.2
+		local reveal = inside >= 3.2
+		if reveal and not hud.Title.Visible then
+			Logo.Enter(hud.Title)
+		end
+		hud.Title.Visible = reveal
 		-- Os olhos do Null no canto escuro: aparecem, piscam uma vez e somem.
 		if #eyes == 0 then
 			local corner = home.Pivot * CFrame.new(-home.Width / 2 + 4, 11.5, home.Depth / 2 - 0.5)

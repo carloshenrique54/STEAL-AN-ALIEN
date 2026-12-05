@@ -58,6 +58,21 @@ function Plate.Paint(
 	return stroke
 end
 
+-- Faixa de alarme no desenho da carta: o fundo escurecido na cor do aviso e o contorno nela. A
+-- função devolvida troca a cor. Posição e tamanho ficam com quem chama.
+function Plate.Alarm(parent: Instance, name: string, color: Color3): (Frame, (color: Color3) -> ())
+	local frame = Instance.new("Frame")
+	frame.Name = name
+	local stroke = Plate.Paint(frame, Plate.Background, 14)
+	local function tint(shade: Color3)
+		frame.BackgroundColor3 = shade:Lerp(Plate.Background, 0.55)
+		stroke.Color = shade
+	end
+	tint(color)
+	frame.Parent = parent
+	return frame, tint
+end
+
 -- Enfeite sem contorno (bolinha, losango ou barra), centrado em (x, y).
 function Plate.Shape(
 	parent: Instance,

@@ -17,6 +17,7 @@ local Accessibility = require(script.Parent.Parent.State.Accessibility)
 local Audio = require(script.Parent.Parent.State.Audio)
 local IntroState = require(script.Parent.Parent.State.Intro)
 local Kit = require(script.Parent.Parent.UI.Kit)
+local Plate = require(script.Parent.Parent.UI.Plate)
 local Theme = require(script.Parent.Parent.UI.Theme)
 
 local RED = Color3.fromRGB(255, 45, 45)
@@ -212,7 +213,7 @@ local function buildHud(): (ScreenGui, Frame, UIStroke, Frame, TextLabel)
 	rounded.CornerRadius = UDim.new(0, 14)
 	rounded.Parent = border
 
-	local banner = Kit.Panel(gui, "Banner", RED, Theme.Radius.Large)
+	local banner = Plate.Alarm(gui, "Banner", RED)
 	banner.AnchorPoint = Vector2.new(0.5, 0)
 	banner.Position = UDim2.fromScale(0.5, 0.25)
 	banner.Size = UDim2.new(0.5, 0, 0, 40)

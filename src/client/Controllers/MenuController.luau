@@ -17,11 +17,27 @@ local Takeover = require(script.Parent.Parent.Intro.Takeover)
 local NetClient = require(script.Parent.Parent.Net.NetClient)
 local Accessibility = require(script.Parent.Parent.State.Accessibility)
 local IntroState = require(script.Parent.Parent.State.Intro)
-local Widgets = require(script.Parent.Parent.UI.Widgets)
+local Icons = require(script.Parent.Parent.UI.Icons)
+local Kit = require(script.Parent.Parent.UI.Kit)
+local Logo = require(script.Parent.Parent.UI.Logo)
+local Plate = require(script.Parent.Parent.UI.Plate)
+local Theme = require(script.Parent.Parent.UI.Theme)
 local SettingsController = require(script.Parent.SettingsController)
 local WardrobeController = require(script.Parent.WardrobeController)
 
-local Colors = Widgets.Colors
+local Colors = Theme.Colors
+-- Medidas da coluna do menu. O que fica abaixo da logo cabe num celular deitado.
+local GAP = 10
+local MARGIN = 8
+local SUBTITLE = 30
+local PLAY = 68
+local SMALL = 52
+local SMALL_WIDTHS = { 164, 150, 198 }
+local SMALL_ROW = SMALL_WIDTHS[1] + SMALL_WIDTHS[2] + SMALL_WIDTHS[3] + GAP * 2
+local BELOW = GAP * 3 + SUBTITLE + PLAY + SMALL
+local LOGO_MAX = 270
+-- A logo usa esta parte da altura que sobra, para as luzes terem folga em volta.
+local LOGO_ROOM = 0.86
 local ORBIT_STEP = "MenuCamera"
 local ORBIT_RADIUS = 590
 local ORBIT_HEIGHT = 300
@@ -67,45 +83,42 @@ local function followCharacter(player: Player)
 	camera.CFrame = CFrame.lookAt(focus - root.CFrame.LookVector * 10 + Vector3.new(0, 4, 0), focus)
 end
 
-local function outline(parent: Instance, thickness: number)
-	local stroke = Instance.new("UIStroke")
-	stroke.Color = Colors.Panel
-	stroke.Thickness = thickness
-	stroke.Parent = parent
-end
-
-local function menuButton(parent: Instance, name: string, color: Color3, size: number): TextButton
-	local new = Widgets.Button(parent, name, "", color)
-	new.AnchorPoint = Vector2.new(0.5, 0.5)
-	new.TextSize = size
-	local stroke = Instance.new("UIStroke")
-	stroke.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
-	stroke.Color = Colors.Panel
-	stroke.Thickness = 3
-	stroke.Parent = new
-	return new
-end
-
-local function title(
+-- Um botão do menu: ícone (opcional) e palavra, juntos no meio da face.
+local function menuButton(
 	parent: Instance,
-	content: string,
-	y: number,
-	height: number,
-	size: number,
-	color: Color3
-)
-	local new = Widgets.FitLabel(parent, content, size, color)
-	new.AnchorPoint = Vector2.new(0.5, 0.5)
-	new.Position = UDim2.fromScale(0.5, y)
-	new.Size = UDim2.fromScale(0.9, height)
-	new.TextXAlignment = Enum.TextXAlignment.Center
-	new.TextTruncate = Enum.TextTruncate.None
-	outline(new, 3)
+	name: string,
+	color: Color3,
+	icon: string?,
+	word: string,
+	size: number
+): (Kit.Button, TextLabel)
+	local button = Kit.Button(parent, name, color, Theme.Radius.Large)
+	local row = Instance.new("Frame")
+	row.Name = "Row"
+	row.BackgroundTransparency = 1
+	row.Size = UDim2.fromScale(1, 1)
+	row.Parent = button.Face
+	local list = Instance.new("UIListLayout")
+	list.FillDirection = Enum.FillDirection.Horizontal
+	list.HorizontalAlignment = Enum.HorizontalAlignment.Center
+	list.VerticalAlignment = Enum.VerticalAlignment.Center
+	list.SortOrder = Enum.SortOrder.LayoutOrder
+	list.Padding = UDim.new(0, 8)
+	list.Parent = row
+	if icon then
+		Icons.new(row, icon, UDim2.fromOffset(24, 24)).LayoutOrder = 1
+	end
+	local label = Kit.Label(row, "Word", word, size, Colors.Text)
+	label.LayoutOrder = 2
+	label.AutomaticSize = Enum.AutomaticSize.X
+	label.Size = UDim2.fromScale(0, 1)
+	return button, label
 end
 
 type Menu = {
 	Gui: ScreenGui,
-	Play: TextButton,
+	Play: Kit.Button,
+	PlayWord: TextLabel,
 	Wardrobe: TextButton,
 	Story: TextButton,
 	Settings: TextButton,
@@ -126,7 +139,7 @@ local function build(playerGui: Instance): Menu
 	shade.AutoButtonColor = false
 	shade.Text = ""
 	shade.Size = UDim2.fromScale(1, 1)
-	shade.BackgroundColor3 = Colors.Panel
+	shade.BackgroundColor3 = Plate.Background
 	shade.BorderSizePixel = 0
 	shade.BackgroundTransparency = 0.15
 	local gradient = Instance.new("UIGradient")
@@ -146,26 +159,67 @@ local function build(playerGui: Instance): Menu
 	content.ZIndex = 2
 	content.Parent = gui
 
-	title(content, Config.Title, 0.24, 0.2, 84, Colors.Yellow)
-	title(content, "A Queda da Nave-Mãe", 0.38, 0.07, 26, Colors.Cyan)
+	-- Logo, subtítulo e botões numa coluna no meio da tela; só a logo muda de altura.
+	local column = Plate.Box(content, "Column", 0, 0, SMALL_ROW, 0)
+	column.AnchorPoint = Vector2.new(0.5, 0.5)
+	column.Position = UDim2.fromScale(0.5, 0.5)
 
-	local play = menuButton(content, "Play", Colors.Green, 30)
-	play.Position = UDim2.fromScale(0.5, 0.58)
-	play.Size = UDim2.fromOffset(280, 64)
+	local logo = Logo.new(column)
 
-	local function small(name: string, label: string, offset: number): TextButton
-		local new = menuButton(content, name, Colors.Cyan, 16)
-		new.Position = UDim2.new(0.5, offset, 0.58, 70)
-		new.Size = UDim2.fromOffset(160, 44)
-		new.Text = label
-		return new
+	local subtitle = Plate.Box(column, "Subtitle", 0, 0, 260, SUBTITLE)
+	subtitle.AnchorPoint = Vector2.new(0.5, 0)
+	Plate.Paint(subtitle, Plate.Slot, 10, Colors.Accent, Theme.Stroke.Thin)
+	local words = Plate.Words(subtitle, "Words", Config.Subtitle, Theme.TextSize.Title, Colors.Light)
+	words.Position = UDim2.fromOffset(8, 2)
+	words.Size = UDim2.new(1, -16, 1, -4)
+
+	local play, playWord = menuButton(column, "Play", Colors.Positive, nil, "JOGAR", Theme.TextSize.Number)
+	play.Root.AnchorPoint = Vector2.new(0.5, 0)
+	play.Root.Size = UDim2.fromOffset(300, PLAY)
+
+	local x = 0
+	local function small(name: string, icon: string, word: string, width: number): Kit.Button
+		local button = menuButton(column, name, Colors.Accent, icon, word, Theme.TextSize.Body)
+		button.Root.Position = UDim2.new(0, x, 1, -SMALL)
+		button.Root.Size = UDim2.fromOffset(width, SMALL)
+		x += width + GAP
+		return button
 	end
-	local wardrobe = small("Wardrobe", "APARÊNCIA", -170)
-	local story = small("Story", "HISTÓRIA", 0)
-	local settings = small("Settings", "CONFIGURAÇÕES", 170)
+	local wardrobe = small("Wardrobe", "Shirt", "APARÊNCIA", SMALL_WIDTHS[1])
+	local story = small("Story", "Book", "HISTÓRIA", SMALL_WIDTHS[2])
+	local settings = small("Settings", "Gear", "CONFIGURAÇÕES", SMALL_WIDTHS[3])
+	-- Na frente das luzes da logo.
+	local front: { GuiObject } = { subtitle :: GuiObject }
+	for _, button in { play, wardrobe, story, settings } do
+		table.insert(front, button.Root)
+	end
+	for _, item in front do
+		item.ZIndex = 2
+	end
+
+	local function layout()
+		local screen = content.AbsoluteSize
+		local free = math.min(screen.Y - BELOW - MARGIN * 2, (screen.X - 32) / 2)
+		local height = math.clamp(free * LOGO_ROOM, 80, LOGO_MAX)
+		column.Size = UDim2.fromOffset(SMALL_ROW, height + BELOW)
+		logo.AnchorPoint = Vector2.new(0.5, 0)
+		logo.Position = UDim2.fromScale(0.5, 0)
+		logo.Size = UDim2.fromOffset(height * 2, height)
+		subtitle.Position = UDim2.new(0.5, 0, 0, height + GAP)
+		play.Root.Position = UDim2.new(0.5, 0, 0, height + GAP * 2 + SUBTITLE)
+	end
+	content:GetPropertyChangedSignal("AbsoluteSize"):Connect(layout)
 
 	gui.Parent = playerGui
-	return { Gui = gui, Play = play, Wardrobe = wardrobe, Story = story, Settings = settings }
+	layout()
+	return {
+		Gui = gui,
+		Play = play,
+		PlayWord = playWord,
+		Wardrobe = wardrobe.Root,
+		Story = story.Root,
+		Settings = settings.Root,
+	}
 end
 
 function MenuController:Init()
@@ -182,8 +236,8 @@ function MenuController:Start()
 
 	local function refresh()
 		local loaded = player:GetAttribute("IntroSeen") ~= nil
-		menu.Play.Text = if loaded then "JOGAR" else "CARREGANDO..."
-		menu.Play.BackgroundColor3 = if loaded then Colors.Green else Colors.Disabled
+		menu.PlayWord.Text = if loaded then "JOGAR" else "CARREGANDO..."
+		menu.Play.Face.BackgroundColor3 = if loaded then Colors.Positive else Colors.SurfaceRaised
 	end
 	local loading = player:GetAttributeChangedSignal("IntroSeen"):Connect(refresh)
 	refresh()
@@ -251,7 +305,7 @@ function MenuController:Start()
 		dress(nil)
 	end)
 
-	menu.Play.Activated:Connect(function()
+	menu.Play.Root.Activated:Connect(function()
 		if player:GetAttribute("GearChosen") == true then
 			enter()
 			return

@@ -46,7 +46,6 @@ moderno e fofo, com o personagem olhando para ele e a tela saindo como holograma
 
 Nesta ordem:
 
-- Mutação, base cheia e ganhos offline no desenho novo.
 - Tela inicial (JOGAR) e a janela de Configurações dela.
 - Depois: VFX e animações.
 
@@ -56,6 +55,9 @@ desafios, selos de acerto e erro e cartaz do resultado (`client/Minigames/Board`
 do toque não mudaram). Depois do teste do usuário, o cartaz do resultado virou a tela inteira verde
 (capturado) ou vermelha (fugiu), com som (`Effects/CaptureSounds`). Mercadores no desenho novo e
 botões de teleporte (base, Zé Sucata e Dona Cometa).
+
+Também no desenho novo: mercadores, mutação e base cheia (`client/UI/PlateList`) e os ganhos offline,
+com a figura de quem aprontou.
 
 ## Roteiro de teste
 
@@ -78,3 +80,5 @@ Ainda não testado:
     alien nos desafios, selos e o cartaz do fim.
 11. Tela verde na captura e vermelha na fuga, com os sons. Mercadores: vender e comprar.
 12. Botões BASE, SUCATA e COMETA, no teclado e no simulador de celular (radar mais abaixo).
+13. Câmara de Mutação (`/gosma 100000`), base cheia (descarregar com as câmaras ocupadas) e ganhos
+    offline (`/fora 90`).

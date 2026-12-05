@@ -39,13 +39,18 @@ do tutorial. Fala pouco, em frases curtas, sem voz gravada. Os textos dos balõe
 
 ```
 +--------------------------------------------------+
-|                 STEAL AN ALIEN!                  |
+|                     (logo)                       |
 |              A Queda da Nave-Mãe                 |
 |      (ao fundo, a câmera girando pelo mapa)      |
 |                  [   JOGAR   ]                   |
-|        [ HISTÓRIA ]    [ CONFIGURAÇÕES ]         |
+|   [ APARÊNCIA ] [ HISTÓRIA ] [ CONFIGURAÇÕES ]   |
 +--------------------------------------------------+
 ```
+
+- Desenho da carta (05/12/2026). A logo (`client/UI/Logo`) é a imagem 2:1 de `Config/Intro.Logo`,
+  desenhada no ChatGPT e recortada em `assets/logo/logo.png`; enquanto o id está vazio, aparece o
+  nome numa placa. A mesma logo fecha a abertura. A janela de Configurações da tela inicial tem a
+  placa e a fala do BIP das outras janelas.
 
 - Aparece uma vez por sessão, nunca ao renascer. JOGAR fica em "CARREGANDO..." até o perfil
   chegar.
