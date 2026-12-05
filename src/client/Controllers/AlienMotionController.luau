@@ -11,6 +11,7 @@ local Zones = require(ReplicatedStorage.Shared.Config.Zones)
 local Flee = require(ReplicatedStorage.Shared.Logic.Flee)
 local Shape = require(ReplicatedStorage.Shared.Logic.Shape)
 local Ground = require(ReplicatedStorage.Shared.Util.Ground)
+local AlienAct = require(script.Parent.Parent.State.AlienAct)
 local AlienPose = require(script.Parent.Parent.State.AlienPose)
 
 local VANISH_TRANSPARENCY = 0.85
@@ -84,6 +85,11 @@ function AlienMotionController:Start()
 					local vanishing = motion.ClaimedAt == nil
 						and Flee.IsVanishing(FleeConfig, motion.Behavior, now - motion.EmergedAt)
 					local transparency = if vanishing then VANISH_TRANSPARENCY else 0
+					local act = AlienAct.Get(alien)
+					if act then
+						position += Vector3.new(0, act.Rise * alien.Size.Y, 0)
+						transparency = math.max(transparency, act.Hidden)
+					end
 					local pose = AlienPose.Get(alien)
 					if pose then
 						local posed, hidden = pose(position)

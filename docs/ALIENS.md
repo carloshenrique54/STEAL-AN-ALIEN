@@ -112,6 +112,26 @@ gravado no servidor), captura, fuga e "Cenas animadas" desligada. Falta: Cósmic
 as outras mutações lado a lado depois do ajuste, o novo enquadramento do cartão, celular, tubo,
 roubo e jogo publicado.
 
+## Aparição e cartinha
+
+- Aparição própria por espécie em `client/Effects/Appearances` (tocada pelo `AppearanceController`;
+  `State/AlienAct` passa altura, olhos e bolha às animações). Só o Zorp tem: a areia treme, a bolha
+  sai primeiro, ele brota dormindo, se espreguiça, a bolha estoura, pisca e volta a cochilar (2,35 s).
+  O Arpão interrompe. Cápsulas de evento não têm.
+- Cartinha: `Config/AlienCards` (imagem, família e descrição) montada por `client/UI/AlienCard`,
+  mostrada pelo `AlienCardController` na primeira captura da espécie.
+- Ilustração: gerador de imagens do Canva (só o que a conta já dá), a partir de renders do modelo
+  (`tools/blender/zorp_carta.py`). O Zorp escolhido é a opção 4, "bolha de manhã". Pedido usado,
+  para repetir o estilo nos outros aliens (trocar a descrição do corpo e a cena):
+
+  > Illustration for an original collectible creature card. Keep the creature in the reference
+  > exactly: [corpo]. Scene: [cena]. Style: premium hand-painted cartoon game art, bold clean
+  > outlines, soft cel shading, rich colors, dramatic light, cute and friendly for kids. Single
+  > creature, centered. No card frame, no border, no text, no logos, no existing franchise
+  > characters.
+
+- Ainda não testado no Studio: a aparição e a carta.
+
 ## Cinco opções por alien (procedimento padrão)
 
 Pedido do usuário (05/12/2026), vale para o Zorp e para cada um dos outros: antes de pôr um visual no

@@ -2,6 +2,7 @@
 
 local Check = require("./lib/Check")
 local Species = require("../src/shared/Config/Species")
+local AlienCards = require("../src/shared/Config/AlienCards")
 local AlienMeshes = require("../src/shared/Config/AlienMeshes")
 local AlienAnimation = require("../src/shared/Logic/AlienAnimation")
 local AlienRig = require("../src/shared/Logic/AlienRig")
@@ -9,6 +10,11 @@ local AlienRig = require("../src/shared/Logic/AlienRig")
 local MAX_PIECES = 18
 
 return function()
+	for id, card in AlienCards do
+		Check.that(Species.ById[id] ~= nil, `{id}: carta de uma espécie que existe`)
+		Check.that(card.Description ~= "" and card.Family ~= "", `{id}: carta com texto`)
+	end
+
 	local families: { [string]: boolean } = {}
 	for _, species in Species.List do
 		local id = species.Id

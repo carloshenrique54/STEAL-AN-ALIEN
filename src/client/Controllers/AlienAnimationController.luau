@@ -8,6 +8,7 @@ local RunService = game:GetService("RunService")
 local Workspace = game:GetService("Workspace")
 
 local AlienAnimation = require(ReplicatedStorage.Shared.Logic.AlienAnimation)
+local AlienAct = require(script.Parent.Parent.State.AlienAct)
 
 local TAG = "AlienRig"
 local MAX_DISTANCE = 110
@@ -159,13 +160,15 @@ local function animate(body: BasePart, rig: Rig, now: number, dt: number)
 	local time = now + rig.Phase
 	local radius = body.Size.Y / 2
 	local pose = AlienAnimation.Body(family, mood, time)
-	local stretch = Vector3.new(pose.ScaleX, pose.ScaleY, pose.ScaleZ)
+	local act = AlienAct.Get(body)
+	local extra = if act then act.Stretch else 0
+	local stretch = Vector3.new(pose.ScaleX - extra / 2, pose.ScaleY + extra, pose.ScaleZ - extra / 2)
 	local center = Vector3.zero
 	local rise = Vector3.new(0, pose.Rise * radius, 0)
 	local sway = CFrame.identity
 	if meshed then
 		-- Malha não achata sem trocar de tamanho: em vez disso o alien inteiro balança nos pés.
-		local lean = pose.ScaleY - 1
+		local lean = stretch.Y - 1
 		local foot = CFrame.new(0, -radius, 0)
 		sway = CFrame.new(rise) * foot * CFrame.Angles(lean * 0.7, 0, lean * 0.5) * foot:Inverse()
 	elseif mesh then
@@ -181,6 +184,20 @@ local function animate(body: BasePart, rig: Rig, now: number, dt: number)
 	local level: number? = if type(noise) == "number" then noise else nil
 	local awake = sleeper and AlienAnimation.Awake(mood, harpooned, level)
 	local bubble = AlienAnimation.Bubble(time, harpooned, level)
+	local blown = not awake
+	if act then
+		if act.Awake ~= nil then
+			awake = act.Awake
+			blown = not awake
+		end
+		if act.Eyes then
+			open = act.Eyes
+		end
+		if act.Bubble then
+			blown = act.Bubble > 0
+			bubble = { Scale = math.max(act.Bubble, 0.05), Shake = 0 }
+		end
+	end
 	for _, limb in rig.Limbs do
 		local part = limb.Part
 		local kind = part.Name
@@ -199,7 +216,7 @@ local function animate(body: BasePart, rig: Rig, now: number, dt: number)
 			elseif kind == "Shut" then
 				show(part, not awake)
 			elseif kind == "Bubble" then
-				show(part, not awake)
+				show(part, blown)
 				resize(part, Vector3.one * bubble.Scale)
 				-- Cresce para fora do rosto, em volta do centro da bolha.
 				local offset = joint.C1:Inverse().Position

@@ -18,6 +18,7 @@ local Species = require(ReplicatedStorage.Shared.Config.Species)
 local AlienPuppet = require(script.Parent.Parent.Effects.AlienPuppet)
 local NetClient = require(script.Parent.Parent.Net.NetClient)
 local Accessibility = require(script.Parent.Parent.State.Accessibility)
+local AlienAct = require(script.Parent.Parent.State.AlienAct)
 local IntroState = require(script.Parent.Parent.State.Intro)
 local PullState = require(script.Parent.Parent.State.PullState)
 local SettingsState = require(script.Parent.Parent.State.Settings)
@@ -168,7 +169,8 @@ local function clearSide(alien: BasePart, distance: number, height: number): Vec
 		for _, lean in { -18, 0, 18 } do
 			local offset = CFrame.Angles(0, math.rad(lean), 0):VectorToWorldSpace(side) * distance
 			local eye = offset + Vector3.new(0, height, 0)
-			if Workspace:Raycast(alien.Position + eye, -eye, params) then
+			local focus = alien.Position - AlienAct.Offset(alien)
+			if Workspace:Raycast(focus + eye, -eye, params) then
 				open = false
 				break
 			end
@@ -200,7 +202,9 @@ local function run(alien: BasePart)
 	local sleeper = alien:GetAttribute("Sleeper") == true
 	local size = alien.Size.Y
 	local started = os.clock()
-	local startled, dozed, skip = false, false, false
+	-- Se ele ainda está aparecendo, a própria aparição é o susto.
+	local appearing = AlienAct.Get(alien) ~= nil
+	local startled, dozed, skip = appearing, appearing, false
 	local distance, height = size * 3.1, size * 1.2
 	local side = clearSide(alien, distance, height)
 	-- O AlienMotionController vira o alien para a lente enquanto a cena dura.
@@ -250,9 +254,10 @@ local function run(alien: BasePart)
 		end
 		if moveCamera then
 			local orbit = CFrame.Angles(0, math.rad(16 - 26 * time / Config.Seconds), 0)
-			local eye = alien.Position + orbit:VectorToWorldSpace(side) * distance + Vector3.new(0, height, 0)
+			local focus = alien.Position - AlienAct.Offset(alien)
+			local eye = focus + orbit:VectorToWorldSpace(side) * distance + Vector3.new(0, height, 0)
 			-- Mira abaixo do alien para ele ficar acima do cartão.
-			local goal = CFrame.lookAt(eye, alien.Position - Vector3.new(0, size * 0.35, 0))
+			local goal = CFrame.lookAt(eye, focus - Vector3.new(0, size * 0.35, 0))
 			local part = math.min(time / ARRIVE_SECONDS, 1)
 			camera.CFrame = from:Lerp(goal, part * part * (3 - 2 * part))
 		end
