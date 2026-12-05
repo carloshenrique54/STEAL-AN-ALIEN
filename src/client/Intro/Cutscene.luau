@@ -62,7 +62,7 @@ local RUNAWAYS: { Runaway } = {
 	},
 	{ Species = "Ozzo", Delay = 1, Travel = 1.8, Pause = 0, Angle = 14, Distance = 48, Hop = 0.6, Hops = 12 },
 	{
-		Species = "Blib",
+		Species = "Glub",
 		Delay = 1.8,
 		Travel = 2.6,
 		Pause = 0.3,
@@ -72,7 +72,7 @@ local RUNAWAYS: { Runaway } = {
 		Hops = 3,
 	},
 	{
-		Species = "Pipoco",
+		Species = "Sputnik",
 		Delay = 2.8,
 		Travel = 2.2,
 		Pause = 0.2,
@@ -197,8 +197,8 @@ local function buildHud(): Hud
 
 	local title = Widgets.FitLabel(gui, Config.Title, 64, Colors.Yellow)
 	title.AnchorPoint = Vector2.new(0.5, 0)
-	title.Position = UDim2.fromScale(0.5, BAR + 0.03)
-	title.Size = UDim2.fromScale(0.8, 0.17)
+	title.Position = UDim2.fromScale(0.5, BAR + 0.01)
+	title.Size = UDim2.fromScale(0.8, 0.14)
 	title.TextXAlignment = Enum.TextXAlignment.Center
 	title.Visible = false
 	local stroke = Instance.new("UIStroke")
@@ -489,33 +489,41 @@ local function buildScenes(
 	end
 
 	local eyes: { Part } = {}
+	local shadows: { Part } = {}
 
 	local function chamber(inside: number): CFrame
 		for _, beam in beams do
 			beam.Transparency = 1
 		end
 		local first = home.Chambers[1]
-		local focus = localPoint(first.X + 5, 6, first.Z)
+		local focus = localPoint(first.X + 3, 4.5, first.Z)
 		local p = ease(inside / 2.8)
-		local from = localPoint(6, 40, front - 14):Lerp(localPoint(5, 10, front + 11), p)
+		local from = localPoint(6, 40, front - 14):Lerp(localPoint(4, 9, front + 13), p)
 		local light = chamberLight(home, 1)
 		if light then
 			local on = inside % 0.8 < 0.4
 			light.Color = if on then Colors.Yellow else LIGHT_OFF
 		end
-		placeBip(localPoint(first.X + 10, 6.5, first.Z - 6), from, 1, inside)
+		-- O BIP fica ao lado da câmara vazia, sem tapar.
+		placeBip(localPoint(first.X + 11, 6.5, first.Z - 5), from, 1, inside)
 		hud.Title.Visible = inside >= 3.2
 		-- Os olhos do Null no canto escuro: aparecem, piscam uma vez e somem.
 		if #eyes == 0 then
-			local corner = home.Pivot * CFrame.new(-home.Width / 2 + 3, 12.5, home.Depth / 2 - 1.5)
-			local shadow = Props.Ball(folder, 5, corner * CFrame.new(0, 0, 1.2), Color3.new(0, 0, 0))
-			shadow.Transparency = 1
-			table.insert(eyes, shadow)
+			local corner = home.Pivot * CFrame.new(-home.Width / 2 + 4, 11.5, home.Depth / 2 - 0.5)
+			-- A sombra: manchas chapadas na parede do fundo, uma dentro da outra.
+			for _, diameter in { 8, 5.5, 3.5 } do
+				local shadow = Props.Ball(folder, 1, corner, Color3.new(0, 0, 0))
+				shadow.Shape = Enum.PartType.Cylinder
+				shadow.Size = Vector3.new(0.05 + (8 - diameter) * 0.02, diameter, diameter)
+				shadow.CFrame = corner * CFrame.Angles(0, math.pi / 2, 0)
+				shadow.Transparency = 1
+				table.insert(shadows, shadow)
+			end
 			for _, side in { -1, 1 } do
 				local eye = Props.Ball(
 					folder,
-					0.8,
-					corner * CFrame.new(side * 0.8, 0, -1.4),
+					0.7,
+					corner * CFrame.new(side * 0.75, 0, -0.5),
 					Color3.new(1, 1, 1),
 					Enum.Material.Neon
 				)
@@ -525,12 +533,11 @@ local function buildScenes(
 		end
 		local lurking = inside >= 3.8 and inside < 5.4
 		local open = lurking and not (inside >= 4.6 and inside < 4.78)
-		for index, eye in eyes do
-			if index == 1 then
-				eye.Transparency = if lurking then 0.25 else 1
-			else
-				eye.Transparency = if open then 0 else 1
-			end
+		for _, shadow in shadows do
+			shadow.Transparency = if lurking then 0.55 else 1
+		end
+		for _, eye in eyes do
+			eye.Transparency = if open then 0 else 1
 		end
 		return view(from, focus)
 	end
@@ -596,6 +603,39 @@ local function run(hud: Hud, scenes: { [string]: Scene })
 	end
 end
 
+-- Os bonecos (o do jogador parado no laboratório e os dos outros) não entram em cena. A
+-- câmera do Roblox repõe a transparência local, então isto se repete a cada quadro.
+local function hideCharacters(): () -> ()
+	local names: { [Humanoid]: Enum.HumanoidDisplayDistanceType } = {}
+	local function apply(transparency: number)
+		for _, other in Players:GetPlayers() do
+			local character = other.Character
+			if not character then
+				continue
+			end
+			for _, piece in character:GetDescendants() do
+				if piece:IsA("BasePart") or piece:IsA("Decal") then
+					(piece :: any).LocalTransparencyModifier = transparency
+				elseif piece:IsA("Humanoid") and transparency > 0 and not names[piece] then
+					names[piece] = piece.DisplayDistanceType
+					piece.DisplayDistanceType = Enum.HumanoidDisplayDistanceType.None
+				end
+			end
+		end
+	end
+	local hiding = RunService.RenderStepped:Connect(function()
+		apply(1)
+	end)
+	apply(1)
+	return function()
+		hiding:Disconnect()
+		apply(0)
+		for humanoid, kind in names do
+			humanoid.DisplayDistanceType = kind
+		end
+	end
+end
+
 -- Toca a abertura inteira (ou até o jogador pular). Espera terminar.
 function Cutscene.Play()
 	local undo: { () -> () } = {}
@@ -611,6 +651,7 @@ function Cutscene.Play()
 	dim.Parent = Lighting
 	local hud: Hud? = nil
 	IntroState.SetPlaying(true)
+	table.insert(undo, hideCharacters())
 
 	local ok, problem = pcall(function()
 		local new = buildHud()
