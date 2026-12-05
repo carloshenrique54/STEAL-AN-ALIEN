@@ -1,5 +1,6 @@
 --!strict
--- Menu inicial (docs/HISTORIA.md): título, câmera girando sobre o mapa, JOGAR, HISTÓRIA e SOM.
+-- Menu inicial (docs/HISTORIA.md): título, câmera girando sobre o mapa, JOGAR, HISTÓRIA e
+-- CONFIGURAÇÕES.
 -- Aparece uma vez por sessão. Na primeira vez, JOGAR passa pela abertura antes do jogo; o
 -- servidor fica sabendo por IntroFinished (que encerra a proteção contra roubo do menu).
 
@@ -13,9 +14,9 @@ local Curtain = require(script.Parent.Parent.Intro.Curtain)
 local Cutscene = require(script.Parent.Parent.Intro.Cutscene)
 local Takeover = require(script.Parent.Parent.Intro.Takeover)
 local NetClient = require(script.Parent.Parent.Net.NetClient)
-local Audio = require(script.Parent.Parent.State.Audio)
 local IntroState = require(script.Parent.Parent.State.Intro)
 local Widgets = require(script.Parent.Parent.UI.Widgets)
+local SettingsController = require(script.Parent.SettingsController)
 
 local Colors = Widgets.Colors
 local ORBIT_STEP = "MenuCamera"
@@ -101,7 +102,7 @@ type Menu = {
 	Gui: ScreenGui,
 	Play: TextButton,
 	Story: TextButton,
-	Sound: TextButton,
+	Settings: TextButton,
 }
 
 local function build(playerGui: Instance): Menu
@@ -136,6 +137,7 @@ local function build(playerGui: Instance): Menu
 	content.Name = "Content"
 	content.Size = UDim2.fromScale(1, 1)
 	content.BackgroundTransparency = 1
+	content.ZIndex = 2
 	content.Parent = gui
 
 	title(content, Config.Title, 0.24, 0.2, 84, Colors.Yellow)
@@ -150,12 +152,13 @@ local function build(playerGui: Instance): Menu
 	story.Size = UDim2.fromOffset(160, 44)
 	story.Text = "HISTÓRIA"
 
-	local sound = menuButton(content, "Sound", Colors.Cyan, 18)
-	sound.Position = UDim2.new(0.5, 86, 0.58, 70)
-	sound.Size = UDim2.fromOffset(160, 44)
+	local settings = menuButton(content, "Settings", Colors.Cyan, 16)
+	settings.Position = UDim2.new(0.5, 86, 0.58, 70)
+	settings.Size = UDim2.fromOffset(160, 44)
+	settings.Text = "CONFIGURAÇÕES"
 
 	gui.Parent = playerGui
-	return { Gui = gui, Play = play, Story = story, Sound = sound }
+	return { Gui = gui, Play = play, Story = story, Settings = settings }
 end
 
 function MenuController:Init()
@@ -169,22 +172,19 @@ function MenuController:Start()
 	local menu = build(player:WaitForChild("PlayerGui"))
 
 	local busy = false
-	-- Já assistiu nesta sessão pelo botão HISTÓRIA: JOGAR não repete.
-	local watched = false
 
 	local function refresh()
 		local loaded = player:GetAttribute("IntroSeen") ~= nil
 		menu.Play.Text = if loaded then "JOGAR" else "CARREGANDO..."
 		menu.Play.BackgroundColor3 = if loaded then Colors.Green else Colors.Disabled
-		menu.Sound.Text = if Audio.IsOn() then "SOM: SIM" else "SOM: NÃO"
-		menu.Sound.BackgroundColor3 = if Audio.IsOn() then Colors.Cyan else Colors.Disabled
 	end
 	local loading = player:GetAttributeChangedSignal("IntroSeen"):Connect(refresh)
 	refresh()
 
-	menu.Sound.Activated:Connect(function()
-		Audio.SetOn(not Audio.IsOn())
-		refresh()
+	menu.Settings.Activated:Connect(function()
+		if not busy then
+			SettingsController.Open()
+		end
 	end)
 
 	menu.Story.Activated:Connect(function()
@@ -196,7 +196,6 @@ function MenuController:Start()
 		stopOrbit()
 		menu.Gui.Enabled = false
 		Cutscene.Play()
-		watched = true
 		stopOrbit = orbit()
 		menu.Gui.Enabled = true
 		Curtain.Open(0.5)
@@ -212,7 +211,8 @@ function MenuController:Start()
 		Curtain.Close(0.4)
 		stopOrbit()
 		menu.Gui.Enabled = false
-		if seen ~= true and not watched then
+		-- Na primeira vez a abertura sempre passa, mesmo para quem já a viu pelo botão HISTÓRIA.
+		if seen ~= true then
 			Cutscene.Play()
 		end
 		loading:Disconnect()

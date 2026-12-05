@@ -1,6 +1,6 @@
 --!strict
--- O "SOM: SIM/NÃO" do menu: todo som criado pelo jogo entra no mesmo SoundGroup. Os sons do
--- próprio Roblox (passos, etc.) seguem o volume das configurações dele. Vale só na sessão.
+-- Volume do jogo: todo som criado pelo jogo entra no mesmo SoundGroup. Os sons do próprio
+-- Roblox (passos, etc.) seguem o volume das configurações dele.
 
 local SoundService = game:GetService("SoundService")
 
@@ -15,12 +15,9 @@ function Audio.Add(sound: Sound)
 	sound.SoundGroup = group
 end
 
-function Audio.IsOn(): boolean
-	return group.Volume > 0
-end
-
-function Audio.SetOn(on: boolean)
-	group.Volume = if on then 1 else 0
+-- De 0 (mudo) a 1.
+function Audio.SetVolume(volume: number)
+	group.Volume = math.clamp(volume, 0, 1)
 end
 
 return Audio

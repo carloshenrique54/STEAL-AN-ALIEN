@@ -6,6 +6,7 @@ local Players = game:GetService("Players")
 local Workspace = game:GetService("Workspace")
 
 local Credentials = require(script.Parent.Parent.State.Credentials)
+local IntroState = require(script.Parent.Parent.State.Intro)
 
 local REFRESH_SECONDS = 1
 local OPEN_TRANSPARENCY = 0.85
@@ -13,6 +14,8 @@ local OPEN_TRANSPARENCY = 0.85
 local ZoneFenceController = {}
 
 local function refresh(folder: Instance)
+	-- Na cutscene o mundo é o de antes das cercas.
+	local gone = IntroState.IsPlaying()
 	for _, fence in folder:GetChildren() do
 		-- Open: derrubada por um evento, para todo mundo.
 		local open = Credentials.CanEnter(fence.Name) or fence:GetAttribute("Open") == true
@@ -22,10 +25,10 @@ local function refresh(folder: Instance)
 				if part.Name == "Segment" then
 					part.CanCollide = not open
 				end
-				part.LocalTransparencyModifier = if open then OPEN_TRANSPARENCY else 0
+				part.LocalTransparencyModifier = if gone then 1 elseif open then OPEN_TRANSPARENCY else 0
 				local sign = part:FindFirstChild("Sign")
 				if sign and sign:IsA("BillboardGui") then
-					sign.Enabled = not open
+					sign.Enabled = not open and not gone
 				end
 			end
 		end
@@ -39,6 +42,9 @@ function ZoneFenceController:Start()
 		if string.sub(name, 1, 11) == "Credential_" then
 			refresh(folder)
 		end
+	end)
+	IntroState.ObservePlaying(function()
+		refresh(folder)
 	end)
 	while true do
 		refresh(folder)

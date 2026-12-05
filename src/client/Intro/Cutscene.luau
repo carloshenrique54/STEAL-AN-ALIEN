@@ -22,6 +22,7 @@ local Curtain = require(script.Parent.Curtain)
 local Props = require(script.Parent.Props)
 local Takeover = require(script.Parent.Takeover)
 local Audio = require(script.Parent.Parent.State.Audio)
+local IntroState = require(script.Parent.Parent.State.Intro)
 local Widgets = require(script.Parent.Parent.UI.Widgets)
 
 local Colors = Widgets.Colors
@@ -609,6 +610,7 @@ function Cutscene.Play()
 	dim.Name = "IntroDim"
 	dim.Parent = Lighting
 	local hud: Hud? = nil
+	IntroState.SetPlaying(true)
 
 	local ok, problem = pcall(function()
 		local new = buildHud()
@@ -630,6 +632,7 @@ function Cutscene.Play()
 	dim:Destroy()
 	folder:Destroy()
 	Lighting.ClockTime = clockTime
+	IntroState.SetPlaying(false)
 end
 
 return Cutscene

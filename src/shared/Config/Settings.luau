@@ -1,0 +1,12 @@
+--!strict
+-- Configurações do jogador (só o básico). Volume em porcentagem.
+
+return table.freeze({
+	VolumeStep = 25,
+	Defaults = table.freeze({
+		Volume = 100,
+		DetectorSound = true,
+	}),
+	-- O cliente junta os toques seguidos e grava uma vez só.
+	SendDelaySeconds = 0.5,
+})

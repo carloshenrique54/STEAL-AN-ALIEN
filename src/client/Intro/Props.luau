@@ -6,6 +6,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Rarities = require(ReplicatedStorage.Shared.Config.Rarities)
 local Species = require(ReplicatedStorage.Shared.Config.Species)
+local Takeover = require(script.Parent.Takeover)
 local Widgets = require(script.Parent.Parent.UI.Widgets)
 
 local Colors = Widgets.Colors
@@ -121,6 +122,7 @@ local function bubble(parent: BasePart, content: string, offset: number): Billbo
 	text.TextXAlignment = Enum.TextXAlignment.Center
 	text.TextStrokeTransparency = 0
 	gui.Enabled = false
+	gui:SetAttribute(Takeover.Attribute, true)
 	gui.Parent = parent
 	return gui
 end

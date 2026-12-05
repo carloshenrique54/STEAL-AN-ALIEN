@@ -1,12 +1,13 @@
 --!strict
--- Toma a tela para o menu e a abertura: esconde o resto da interface (inclusive a do Roblox),
--- desliga os prompts, os controles do boneco e os atalhos do jogo. A função devolvida desfaz.
--- As telas do próprio menu levam o atributo IntroGui antes de entrarem na PlayerGui.
+-- Toma a tela para o menu e a abertura: esconde o resto da interface (inclusive a do Roblox e
+-- os letreiros do mundo), desliga os prompts, os controles do boneco e os atalhos do jogo. A
+-- função devolvida desfaz. O que é do próprio menu leva o atributo IntroGui antes de entrar.
 
 local ContextActionService = game:GetService("ContextActionService")
 local Players = game:GetService("Players")
 local ProximityPromptService = game:GetService("ProximityPromptService")
 local StarterGui = game:GetService("StarterGui")
+local Workspace = game:GetService("Workspace")
 
 local SINK_ACTION = "IntroSink"
 local GAME_KEYS = {
@@ -19,6 +20,7 @@ local GAME_KEYS = {
 	Enum.KeyCode.H,
 	Enum.KeyCode.V,
 	Enum.KeyCode.M,
+	Enum.KeyCode.P,
 	Enum.KeyCode.R,
 	Enum.KeyCode.E,
 	Enum.KeyCode.Q,
@@ -35,13 +37,15 @@ local Takeover = {}
 
 Takeover.Attribute = "IntroGui"
 
-local function hideScreens(playerGui: Instance): () -> ()
-	local hidden: { [ScreenGui]: Hidden } = {}
+-- Desliga as telas (ou letreiros) de uma classe: as que já existem e as que chegarem.
+local function hideLayers(class: string, existing: { Instance }, arriving: RBXScriptSignal): () -> ()
+	local hidden: { [any]: Hidden } = {}
 
-	local function hide(child: Instance)
-		if not child:IsA("ScreenGui") or child:GetAttribute(Takeover.Attribute) or hidden[child] then
+	local function hide(instance: Instance)
+		if not instance:IsA(class) or instance:GetAttribute(Takeover.Attribute) or hidden[instance] then
 			return
 		end
+		local child = instance :: LayerCollector
 		local entry: Hidden
 		entry = {
 			Wanted = child.Enabled,
@@ -57,16 +61,16 @@ local function hideScreens(playerGui: Instance): () -> ()
 		child.Enabled = false
 	end
 
-	local added = playerGui.ChildAdded:Connect(hide)
-	for _, child in playerGui:GetChildren() do
-		hide(child)
+	local added = arriving:Connect(hide)
+	for _, instance in existing do
+		hide(instance)
 	end
 
 	return function()
 		added:Disconnect()
-		for screen, entry in hidden do
+		for layer, entry in hidden do
 			entry.Watch:Disconnect()
-			screen.Enabled = entry.Wanted
+			layer.Enabled = entry.Wanted
 		end
 		table.clear(hidden)
 	end
@@ -120,7 +124,9 @@ end
 
 function Takeover.Begin(): () -> ()
 	local player = Players.LocalPlayer
-	local showScreens = hideScreens(player:WaitForChild("PlayerGui"))
+	local playerGui = player:WaitForChild("PlayerGui")
+	local showScreens = hideLayers("ScreenGui", playerGui:GetChildren(), playerGui.ChildAdded)
+	local showSigns = hideLayers("BillboardGui", Workspace:GetDescendants(), Workspace.DescendantAdded)
 	local showCoreGui = hideCoreGui()
 	local unfreeze = freezeControls(player)
 	local prompts = ProximityPromptService.Enabled
@@ -134,6 +140,7 @@ function Takeover.Begin(): () -> ()
 		ProximityPromptService.Enabled = prompts
 		unfreeze()
 		showCoreGui()
+		showSigns()
 		showScreens()
 	end
 end

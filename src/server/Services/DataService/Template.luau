@@ -32,6 +32,10 @@ function Template.Create()
 			MutationUsed = false,
 		},
 		IntroSeen = false,
+		Settings = {
+			Volume = 100,
+			DetectorSound = true,
+		},
 		PlaytimeSeconds = 0,
 		LastSeen = 0,
 		Stats = {

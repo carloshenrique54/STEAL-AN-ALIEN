@@ -49,6 +49,11 @@ export type PlayerData = {
 	},
 	-- Já saiu do menu alguma vez (a abertura não toca de novo sozinha).
 	IntroSeen: boolean,
+	-- Tela de configurações (Config/Settings).
+	Settings: {
+		Volume: number,
+		DetectorSound: boolean,
+	},
 	PlaytimeSeconds: number,
 	LastSeen: number,
 	Stats: {

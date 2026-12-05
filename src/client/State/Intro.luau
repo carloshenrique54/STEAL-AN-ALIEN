@@ -8,6 +8,8 @@ local Signal = require(ReplicatedStorage.Shared.Util.Signal)
 
 local changed = Signal.new() :: Signal.Signal<boolean>
 local active = false
+local playingChanged = Signal.new() :: Signal.Signal<boolean>
+local playing = false
 
 local IntroState = {}
 
@@ -26,6 +28,23 @@ end
 function IntroState.Observe(callback: (active: boolean) -> ())
 	changed:Connect(callback)
 	callback(active)
+end
+
+-- Dentro do menu, a cutscene está tocando? (Ela esconde mais do mundo que o menu.)
+function IntroState.IsPlaying(): boolean
+	return playing
+end
+
+function IntroState.SetPlaying(value: boolean)
+	if playing ~= value then
+		playing = value
+		playingChanged:Fire(value)
+	end
+end
+
+function IntroState.ObservePlaying(callback: (playing: boolean) -> ())
+	playingChanged:Connect(callback)
+	callback(playing)
 end
 
 return IntroState

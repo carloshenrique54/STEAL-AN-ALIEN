@@ -112,6 +112,12 @@ local definitions: { [string]: Definition } = {
 		Validators = {},
 		MaxPerSecond = 2,
 	},
+	-- Gravar as configurações: (volume em %, bipe do Detector).
+	SettingsSet = {
+		Direction = "ToServer",
+		Validators = { Validators.Integer(0, 100), Validators.Boolean },
+		MaxPerSecond = 4,
+	},
 	-- Primeira experiência: pular o tutorial (o passo atual vai no atributo TutorialStep).
 	TutorialSkip = {
 		Direction = "ToServer",

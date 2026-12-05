@@ -1,7 +1,8 @@
 --!strict
 -- Detector: perto de uma rocha com alien, ela treme e solta faíscas e o bipe fica mais rápido e
 -- agudo. Quem comprou o Radar de Bolso (atributo Gadget_Radar) pode tirar o celular (tecla V),
--- que mostra a direção dos sinais no lugar do bipe. O som desliga à parte (tecla M). Só
+-- que mostra a direção dos sinais no lugar do bipe. O som desliga à parte (tecla M ou
+-- Configurações). Só
 -- feedback local; o alcance vem do atributo DetectorRange e rocha vazia não dá sinal.
 
 local Players = game:GetService("Players")
@@ -19,13 +20,13 @@ local Credentials = require(script.Parent.Parent.State.Credentials)
 local IntroState = require(script.Parent.Parent.State.Intro)
 local InputMode = require(script.Parent.Parent.State.InputMode)
 local PullState = require(script.Parent.Parent.State.PullState)
+local SettingsState = require(script.Parent.Parent.State.Settings)
 local TheftState = require(script.Parent.Parent.State.TheftState)
 local Radar = require(script.Parent.Parent.UI.Radar)
 
 local SHAKE_STUDS = 0.35
 local BEEP_ID = "rbxasset://sounds/electronicpingshort.wav"
 local CYAN = Color3.fromRGB(0, 229, 255)
-local GRAY = Color3.fromRGB(120, 126, 140)
 local PANEL = Color3.fromRGB(20, 24, 36)
 
 type Signal = { Rock: BasePart, Position: Vector3, Distance: number }
@@ -40,7 +41,6 @@ function DetectorController:Start()
 	local hasRadar = false
 	-- O celular está na tela? Só vale para quem tem o radar.
 	local radarOut = false
-	local soundOn = true
 	local touch = false
 
 	local beep = Instance.new("Sound")
@@ -73,36 +73,28 @@ function DetectorController:Start()
 
 	local radar = Radar.new(playerGui)
 
-	-- Botões de toque, na coluna da esquerda abaixo do CATÁLOGO.
+	-- Botão de toque, na coluna da esquerda abaixo do CATÁLOGO (o CONFIG fica ao lado).
 	local buttons = Instance.new("ScreenGui")
 	buttons.Name = "DetectorHud"
 	buttons.ResetOnSpawn = false
 	buttons.Parent = playerGui
 
-	local function button(name: string, x: number): TextButton
-		local new = Instance.new("TextButton")
-		new.Name = name
-		new.Position = UDim2.fromOffset(x, 150)
-		new.Size = UDim2.fromOffset(72, 36)
-		new.Font = Enum.Font.FredokaOne
-		new.TextSize = 15
-		new.TextColor3 = PANEL
-		local corner = Instance.new("UICorner")
-		corner.CornerRadius = UDim.new(0, 10)
-		corner.Parent = new
-		new.Parent = buttons
-		return new
-	end
-	local radarButton = button("RadarButton", 16)
-	local soundButton = button("SoundButton", 94)
+	local radarButton = Instance.new("TextButton")
+	radarButton.Name = "RadarButton"
+	radarButton.Position = UDim2.fromOffset(16, 150)
+	radarButton.Size = UDim2.fromOffset(72, 36)
+	radarButton.BackgroundColor3 = CYAN
+	radarButton.Font = Enum.Font.FredokaOne
+	radarButton.TextSize = 15
+	radarButton.TextColor3 = PANEL
+	local corner = Instance.new("UICorner")
+	corner.CornerRadius = UDim.new(0, 10)
+	corner.Parent = radarButton
+	radarButton.Parent = buttons
 
 	local function refresh()
 		radarButton.Visible = hasRadar
 		radarButton.Text = if radarOut then "RADAR" else "BIPE"
-		radarButton.BackgroundColor3 = CYAN
-		soundButton.Position = UDim2.fromOffset(if hasRadar then 94 else 16, 150)
-		soundButton.Text = if soundOn then "SOM" else "MUDO"
-		soundButton.BackgroundColor3 = if soundOn then CYAN else GRAY
 		buttons.Enabled = touch
 		radar.SetTouch(touch)
 	end
@@ -126,13 +118,7 @@ function DetectorController:Start()
 		refresh()
 	end
 
-	local function toggleSound()
-		soundOn = not soundOn
-		refresh()
-	end
-
 	radarButton.Activated:Connect(toggleRadar)
-	soundButton.Activated:Connect(toggleSound)
 	UserInputService.InputBegan:Connect(function(input, processed)
 		if processed then
 			return
@@ -140,7 +126,7 @@ function DetectorController:Start()
 		if input.KeyCode == Enum.KeyCode.V then
 			toggleRadar()
 		elseif input.KeyCode == Enum.KeyCode.M then
-			toggleSound()
+			SettingsState.ToggleDetectorSound()
 		end
 	end)
 	InputMode.Observe(function(value)
@@ -219,13 +205,13 @@ function DetectorController:Start()
 
 		local caption = if nearest then `SINAL A {math.floor(nearest.Distance)} m` else "SEM SINAL"
 		if not touch then
-			caption ..= `\nV guardar · M {if soundOn then "tirar o som" else "som"}`
+			caption ..= `\nV guardar · M {if SettingsState.DetectorSound() then "tirar o som" else "som"}`
 		end
 		radar.Draw(blips, sweep, caption)
 
 		-- Ping quando a varredura passa pelo sinal mais perto (o brilho volta ao máximo).
 		if nearestGlow then
-			if soundOn and nearestGlow > lastGlow + 0.5 then
+			if SettingsState.DetectorSound() and nearestGlow > lastGlow + 0.5 then
 				ping:Play()
 			end
 			lastGlow = nearestGlow
@@ -277,7 +263,7 @@ function DetectorController:Start()
 
 		local intensity = Detector.Intensity(nearest.Distance, range)
 		local now = os.clock()
-		if soundOn and not radarOut and now >= nextBeep then
+		if SettingsState.DetectorSound() and not radarOut and now >= nextBeep then
 			beep.PlaybackSpeed = 0.8 + intensity * 1.2
 			beep:Play()
 			nextBeep = now + interval
