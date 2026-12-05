@@ -55,6 +55,13 @@ function BaseService:IsInside(player: Player, position: Vector3, margin: number)
 	return point.Y > -2 and point.Y < 30 and BaseLayout.Contains(room, point.X, point.Z, margin)
 end
 
+-- Onde o dono aparece na própria base, ou nil sem base montada.
+function BaseService:GetSpawn(player: Player): CFrame?
+	local base = bases[player]
+	local spawn = base and base:FindFirstChild("Spawn")
+	return if spawn and spawn:IsA("BasePart") then spawn.CFrame + Vector3.new(0, 3, 0) else nil
+end
+
 local function moveToBase(player: Player, character: Model)
 	local base = bases[player]
 	local spawn = base and base:FindFirstChild("Spawn")

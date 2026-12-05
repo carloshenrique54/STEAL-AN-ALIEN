@@ -203,38 +203,143 @@ export type Result = {
 	Name: string,
 	Color: Color3,
 	Headline: string,
-	HeadlineColor: Color3,
 	Detail: string,
 	Captured: boolean,
+	-- Captura sem erro: a faixa do nome vem dourada.
+	Perfect: boolean,
 }
 
--- O cartaz do fim do puxão: o alien (em sombra, se fugiu), o que aconteceu e o bônus.
-function Board.Result(parent: Instance, result: Result, position: UDim2, seconds: number)
-	local card = Kit.Panel(parent, "Result", Plate.Background, Theme.Radius.Large)
-	card.AnchorPoint = Vector2.new(0.5, 0.5)
-	card.Position = position
-	card.Size = UDim2.fromOffset(360, 108)
-	local art = figure(card, result.SpeciesId, result.Color, not result.Captured)
-	art.Position = UDim2.fromOffset(10, 10)
-	art.Size = UDim2.fromOffset(88, 88)
+local WIN = Color3.fromRGB(34, 190, 84)
+local LOSE = Color3.fromRGB(214, 48, 56)
+local FADE_SECONDS = 0.25
+local BAND = 150
+local ART = 176
+local RAYS = 12
+local SPARKS = 22
+
+local function sheet(parent: Instance, name: string, color: Color3, transparency: number): Frame
+	local frame = Instance.new("Frame")
+	frame.Name = name
+	frame.Size = UDim2.fromScale(1, 1)
+	frame.BackgroundColor3 = color
+	frame.BackgroundTransparency = transparency
+	frame.BorderSizePixel = 0
+	frame.Parent = parent
+	return frame
+end
+
+local function fade(target: GuiObject, to: number, seconds: number)
+	TweenService:Create(target, TweenInfo.new(seconds), { BackgroundTransparency = to }):Play()
+end
+
+-- Papel picado saindo de trás do alien capturado.
+local function sparks(parent: Instance, origin: UDim2)
+	local palette = { Colors.Warning, Colors.Light, Colors.Accent, Color3.fromRGB(140, 255, 140) }
+	for index = 1, SPARKS do
+		local angle = (index / SPARKS) * math.pi * 2
+		local reach = 150 + (index % 4) * 55
+		local piece = sheet(parent, "Spark", palette[index % #palette + 1], 0)
+		piece.AnchorPoint = Vector2.new(0.5, 0.5)
+		piece.Position = origin
+		piece.Size = UDim2.fromOffset(10 + index % 3 * 4, 14)
+		piece.Rotation = index * 37
+		piece.ZIndex = 3
+		TweenService:Create(piece, TweenInfo.new(0.8, Enum.EasingStyle.Quad), {
+			Position = origin + UDim2.fromOffset(math.cos(angle) * reach, math.sin(angle) * reach * 0.8),
+			Rotation = index * 37 + 220,
+			BackgroundTransparency = 1,
+		}):Play()
+	end
+end
+
+-- O fim do puxão: a tela fica verde (capturado) ou vermelha (fugiu), com o alien parado no meio
+-- (em sombra, se fugiu), o que aconteceu e o bônus. Não segura toques.
+function Board.Result(playerGui: Instance, result: Result, seconds: number)
+	local gui = Instance.new("ScreenGui")
+	gui.Name = "CaptureResult"
+	gui.ResetOnSpawn = false
+	gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
+	gui.DisplayOrder = 3
+	gui.ScreenInsets = Enum.ScreenInsets.None
+	gui.Parent = playerGui
+
+	local still = Accessibility.ReducedMotion()
+	local color = if result.Captured then WIN else LOSE
+	local deep = color:Lerp(Colors.Line, 0.45)
+	local wash = sheet(gui, "Wash", color, 0.45)
+
+	local center = UDim2.fromScale(0.5, 0.45)
+	-- Raios parados atrás do alien, só na vitória.
+	if result.Captured then
+		for index = 1, RAYS do
+			local ray = sheet(gui, "Ray", Colors.Light, 0.82)
+			ray.AnchorPoint = Vector2.new(0.5, 0.5)
+			ray.Position = center
+			ray.Size = UDim2.new(0, 26, 1.6, 0)
+			ray.Rotation = index * (180 / RAYS)
+		end
+	end
+
+	local band = sheet(gui, "Band", deep, 0)
+	band.AnchorPoint = Vector2.new(0.5, 0)
+	band.Position = center + UDim2.fromOffset(0, 36)
+	band.Size = UDim2.new(1, 0, 0, BAND)
+	Accessibility.Backing(band, 0.08)
+	band.ZIndex = 2
+
+	local art = figure(gui, result.SpeciesId, result.Color, not result.Captured)
+	art.AnchorPoint = Vector2.new(0.5, 1)
+	art.Position = center + UDim2.fromOffset(0, 52)
+	art.Size = UDim2.fromOffset(ART, ART)
+	art.ZIndex = 4
 
 	local function line(name: string, content: string, y: number, height: number, tint: Color3): TextLabel
-		local label = Plate.Words(card, name, content, height, tint)
-		label.Position = UDim2.fromOffset(110, y)
-		label.Size = UDim2.new(1, -120, 0, height)
-		label.TextXAlignment = Enum.TextXAlignment.Left
+		local label = Plate.Words(band, name, content, height, tint)
+		label.AnchorPoint = Vector2.new(0.5, 0)
+		label.Position = UDim2.new(0.5, 0, 0, y)
+		label.Size = UDim2.new(1, -32, 0, height)
 		return label
 	end
-	local headline = line("Headline", result.Headline, 14, 30, result.HeadlineColor)
+	local headline = line("Headline", result.Headline, 20, 54, Colors.Light)
 	Kit.Inked(headline)
-	-- Inked clareia a letra; a cor do resultado volta por cima do contorno.
-	headline.TextColor3 = result.HeadlineColor
-	line("Name", result.Name, 48, 22, result.Color:Lerp(Colors.Light, 0.35))
-	line("Detail", result.Detail, 74, 18, Plate.Soft)
-	fleeting(card, seconds)
-	if result.Captured then
-		Plate.Pop(art)
+	if result.Perfect then
+		headline.TextColor3 = Colors.Warning
 	end
+	Kit.Inked(line("Name", result.Name, 78, 30, result.Color:Lerp(Colors.Light, 0.5)))
+	line("Detail", result.Detail, 114, 22, Colors.Light)
+
+	if not still then
+		-- Clarão na entrada, o alien chega de um salto e o papel picado estoura.
+		wash.BackgroundColor3 = Colors.Light
+		wash.BackgroundTransparency = 0.1
+		TweenService:Create(wash, TweenInfo.new(FADE_SECONDS), {
+			BackgroundColor3 = color,
+			BackgroundTransparency = 0.45,
+		}):Play()
+		Plate.Pop(art)
+		if result.Captured then
+			sparks(gui, center + UDim2.fromOffset(0, -36))
+		end
+	end
+
+	task.delay(seconds, function()
+		if not still then
+			fade(wash, 1, FADE_SECONDS)
+			TweenService:Create(
+				band,
+				TweenInfo.new(FADE_SECONDS, Enum.EasingStyle.Quad, Enum.EasingDirection.In),
+				{ Position = center + UDim2.new(1, 0, 0, 36) }
+			):Play()
+			art.Visible = false
+			for _, child in gui:GetChildren() do
+				if child.Name == "Ray" then
+					child:Destroy()
+				end
+			end
+			task.wait(FADE_SECONDS)
+		end
+		gui:Destroy()
+	end)
 end
 
 return Board

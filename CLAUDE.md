@@ -214,6 +214,12 @@ executados por `shared/Util/Loader`.
 - Toda ferramenta nova mantém o aviso de tranco: o cabo (`client/Effects/Cable`, estilo em
   `Config/Loadout`) fica vermelho e treme, e nenhum estilo usa vermelho fora disso.
 
+## Teleporte
+- Botões na tela (`TravelController`; `Config/Travel`): base e mercadores fixos. O cliente manda só
+  `Travel(destino)`; o `TravelService` recusa quem carrega um alien roubado, puxa ou está atordoado
+  (`Logic/Travel`, testado), aplica a recarga e move o personagem. No toque ficam numa linha abaixo
+  dos menus (`TouchLayout.Travel`), com o radar abaixo deles (`TouchLayout.RadarTop`).
+
 ## Economia (Etapa 5)
 - Venda: `AlienService:Sell` paga `Logic/Upgrades.SellValue` (valor base = Gosma/s × `ValueSeconds`
   da raridade; `Economy.SellFraction`). Na base, ProximityPrompt "Vender" (segurar 1,5 s, tecla X,

@@ -46,14 +46,16 @@ moderno e fofo, com o personagem olhando para ele e a tela saindo como holograma
 
 Nesta ordem:
 
-- Mercadores, mutação, base cheia e ganhos offline no desenho novo.
+- Mutação, base cheia e ganhos offline no desenho novo.
 - Tela inicial (JOGAR) e a janela de Configurações dela.
 - Depois: VFX e animações.
 
 Feito depois: a LOJA virou prateleira (abas ISCAS e APARELHOS, figuras 3D) e as raridades passaram
 a aparecer em português. A captura também: quadro com a figura do alien, o alien dentro dos
 desafios, selos de acerto e erro e cartaz do resultado (`client/Minigames/Board`; os botões redondos
-do toque não mudaram).
+do toque não mudaram). Depois do teste do usuário, o cartaz do resultado virou a tela inteira verde
+(capturado) ou vermelha (fugiu), com som (`Effects/CaptureSounds`). Mercadores no desenho novo e
+botões de teleporte (base, Zé Sucata e Dona Cometa).
 
 ## Roteiro de teste
 
@@ -74,3 +76,5 @@ Ainda não testado:
 8. Simulador de celular: botões LOJA e RELÓGIO, altura das janelas e rolagem.
 10. Capturar um alien de cada comportamento, no teclado e no simulador de celular: quadro, figura do
     alien nos desafios, selos e o cartaz do fim.
+11. Tela verde na captura e vermelha na fuga, com os sons. Mercadores: vender e comprar.
+12. Botões BASE, SUCATA e COMETA, no teclado e no simulador de celular (radar mais abaixo).

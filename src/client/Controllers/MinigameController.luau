@@ -18,6 +18,7 @@ local Format = require(ReplicatedStorage.Shared.Util.Format)
 local Gear = require(ReplicatedStorage.Shared.Visual.Gear)
 
 local Cable = require(script.Parent.Parent.Effects.Cable)
+local CaptureSounds = require(script.Parent.Parent.Effects.CaptureSounds)
 local Board = require(script.Parent.Parent.Minigames.Board)
 local Views = require(script.Parent.Parent.Minigames.Views)
 local NetClient = require(script.Parent.Parent.Net.NetClient)
@@ -376,28 +377,27 @@ function MinigameController:Start()
 	NetClient.On("PullEnded", function(result: any, perfect: any, bonus: any)
 		local current = session
 		if current then
-			local headline, color = "ESCAPOU!", RED
-			if result == "Captured" then
-				headline, color = "CAPTURADO!", GREEN
-				if perfect == true then
-					headline, color = "CAPTURA PERFEITA!", YELLOW
-				end
-			elseif result == "Broken" then
-				headline = "O CABO ARREBENTOU!"
-			end
+			local captured = result == "Captured"
+			local flawless = captured and perfect == true
+			local headline = if flawless
+				then "CAPTURA PERFEITA!"
+				elseif captured then "CAPTURADO!"
+				elseif result == "Broken" then "O CABO ARREBENTOU!"
+				else "ESCAPOU!"
 			local detail = if type(bonus) == "number" and bonus > 0
 				then `+{Format.Number(bonus)} Gosma`
-				elseif result == "Captured" then "Foi para a mochila."
+				elseif captured then "Foi para a mochila."
 				else "Fica para a próxima."
-			Board.Result(gui, {
+			Board.Result(gui.Parent :: Instance, {
 				SpeciesId = current.Species,
 				Name = current.Name,
 				Color = current.Color,
 				Headline = headline,
-				HeadlineColor = color,
 				Detail = detail,
-				Captured = result == "Captured",
-			}, UDim2.fromScale(0.5, 0.3), RESULT_SECONDS)
+				Captured = captured,
+				Perfect = flawless,
+			}, RESULT_SECONDS)
+			CaptureSounds.Play(captured, flawless)
 		end
 		stop()
 	end)

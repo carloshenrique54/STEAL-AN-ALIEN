@@ -177,6 +177,13 @@ local definitions: { [string]: Definition } = {
 	-- Um soldado atirou num invasor de zona restrita: (UserId do alvo).
 	GuardShot = { Direction = "ToClient" },
 
+	-- Teleporte pelos botões da tela (id de Config/Travel). O servidor confere e move.
+	Travel = {
+		Direction = "ToServer",
+		Validators = { Validators.String(16) },
+		MaxPerSecond = 3,
+	},
+
 	-- Mercadores. Abrir (pelo ProximityPrompt ou depois de um negócio): (id do mercador, ofertas).
 	MerchantOpen = { Direction = "ToClient" },
 	-- Vender ao mercador um alien da mochila: (id do mercador, id do alien).

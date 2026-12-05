@@ -156,6 +156,20 @@ function MerchantService:Open(player: Player, merchantId: string)
 	end
 end
 
+-- Em frente à barraca de um mercador fixo, virado para ela; nil para os outros.
+function MerchantService:GetArrival(merchantId: string, distance: number): CFrame?
+	for _, fixed in Config.Fixed do
+		local entry = present[merchantId]
+		if fixed.Merchant.Id == merchantId and entry then
+			local stall = entry.Position
+			local inward = Vector3.new(-stall.X, 0, -stall.Z).Unit
+			local lift = Vector3.new(0, 4, 0)
+			return CFrame.lookAt(stall + inward * distance + lift, stall + lift)
+		end
+	end
+	return nil
+end
+
 local function onSell(player: Player, ...: any)
 	local merchantId, alienId = ...
 	local entry = reach(player, merchantId :: string)

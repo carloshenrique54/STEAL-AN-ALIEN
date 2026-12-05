@@ -40,12 +40,14 @@ local KEYBOARD: { { string } } = {
 	{ "E (segurar, na rival)", "Roubar um alien" },
 	{ "E (câmara livre)", "Colocar o alien roubado" },
 	{ "R", "Bastão Atordoante" },
+	{ "Botões à esquerda", "Teleporte: base e mercadores" },
 }
 
 local TOUCH: { { string } } = {
 	{ "RELÓGIO", "Este menu" },
 	{ "Computador da base", "Laboratório e aparência" },
 	{ "LOJA", "Iscas e radar" },
+	{ "BASE, SUCATA, COMETA", "Teleporte" },
 	{ "Botão do Arpão", "Capturar o alien" },
 	{ "Botões do puxão", "Puxar conforme o desafio" },
 	{ "Botão da Isca", "Jogar; o menor troca de isca" },

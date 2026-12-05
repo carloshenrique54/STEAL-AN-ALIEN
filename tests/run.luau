@@ -4,6 +4,7 @@ local process = require("@lune/process")
 local Check = require("./lib/Check")
 
 local specs = {
+	"travel",
 	"config",
 	"data",
 	"layout",

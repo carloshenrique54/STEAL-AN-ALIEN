@@ -1,5 +1,8 @@
 # Mercadores
 
+A janela dos mercadores usa o desenho da carta (`client/UI/MerchantWindow`), e os botões SUCATA e
+COMETA da tela teleportam para os fixos (`Config/Travel`).
+
 Pedido do usuário em 05/12/2026: dois mercadores fixos e alguns especiais que vão aparecendo. Não
 está no GDD. Tudo em Gosma, sem Robux. Valores preliminares em `Config/Merchants`.
 
