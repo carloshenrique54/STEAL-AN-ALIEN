@@ -45,7 +45,8 @@ Testado pelo usuário: as poses aparecem. Faltam os itens abaixo depois dos ajus
   perfeita); ombros caídos quando o alien foge.
 - Sem pose com a ferramenta guardada ou o relógio aberto. Andando, as pernas seguem o passo.
 
-### Roteiro de teste (ainda não testado no jogo)
+### Roteiro de teste
+O usuário testou as poses no jogo e aprovou; a lista não foi confirmada item a item.
 1. Disparar no vazio: coice.
 2. `/sair` e arpoar: vira para o alien, duas mãos na ferramenta, o cabo sai do bocal.
 3. Brutamontes: no tranco o corpo treme.
