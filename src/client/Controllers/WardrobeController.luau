@@ -1,7 +1,7 @@
 --!strict
--- Tela de aparência, como a criação de um personagem: prévia do avatar de um lado; ferramenta ou
--- mochila, modelo e cor do outro. Abre antes do primeiro jogo, pelo menu ou pelo Laboratório. Só
--- manda a escolha (LoadoutSet); o servidor valida e grava.
+-- Tela de aparência, no desenho da carta, como a criação de um personagem: prévia do avatar de um
+-- lado; ferramenta ou mochila, modelo e cor do outro. Abre antes do primeiro jogo, pelo menu ou
+-- pelo Laboratório. Só manda a escolha (LoadoutSet); o servidor valida e grava.
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -13,6 +13,7 @@ local GearPreview = require(script.Parent.Parent.UI.GearPreview)
 local Icons = require(script.Parent.Parent.UI.Icons)
 local Kit = require(script.Parent.Parent.UI.Kit)
 local Modal = require(script.Parent.Parent.UI.Modal)
+local Plate = require(script.Parent.Parent.UI.Plate)
 local Theme = require(script.Parent.Parent.UI.Theme)
 local Window = require(script.Parent.Parent.UI.Window)
 
@@ -58,9 +59,16 @@ local function build(): Screen
 		gui.DisplayOrder = DISPLAY_ORDER
 		gui:SetAttribute(Takeover.Attribute, true)
 	end)
-	local panel =
-		Window.new(modal.Gui, "Window", "Aparência", UDim2.new(1, -16, 1, -8), Vector2.new(760, 440))
-	panel.Title.Size = UDim2.fromOffset(TITLE_WIDTH - 16, Modal.CloseSize)
+	local panel = Plate.Window(modal.Gui, {
+		Name = "Window",
+		Title = "APARÊNCIA",
+		Icon = "Shirt",
+		Size = UDim2.new(1, -16, 1, -8),
+		MaxSize = Vector2.new(760, 440),
+		Accent = Theme.Colors.Accent,
+		HeaderWidth = TITLE_WIDTH,
+		Tip = false,
+	})
 
 	local draft: GearPreview.Choice = {
 		Tool = Loadout.Default.Tool,
@@ -74,27 +82,23 @@ local function build(): Screen
 	local tabs = frame(
 		panel.Root,
 		"Tabs",
-		UDim2.fromOffset(TITLE_WIDTH, panel.Title.Position.Y.Offset),
-		UDim2.new(1, -(TITLE_WIDTH + Modal.CloseSize + 20), 0, Modal.CloseSize)
+		UDim2.fromOffset(TITLE_WIDTH + 18, 10),
+		UDim2.new(1, -(TITLE_WIDTH + Modal.CloseSize + 34), 0, Modal.CloseSize)
 	)
 
-	local stage = Kit.Panel(panel.Root, "Stage", Colors.SurfaceRaised, Theme.Radius.Small)
-	stage.Position = UDim2.fromOffset(12, Window.ContentTop)
-	stage.Size = UDim2.new(PREVIEW_SHARE, -12, 1, -(Window.ContentTop + 10))
+	-- A moldura do boneco, na cor da peça que está sendo escolhida.
+	local stage = Plate.Art(panel.Body, "Stage", Plate.Sheet, 14)
+	stage.Size = UDim2.new(PREVIEW_SHARE, -4, 1, 0)
 	local preview = GearPreview.new(stage)
-	local tip = Kit.Label(stage, "Tip", "arraste para girar", Theme.TextSize.Tiny, Colors.TextMuted)
+	local tip = Kit.Label(stage, "Tip", "arraste para girar", Theme.TextSize.Tiny, Colors.Light)
 	tip.AnchorPoint = Vector2.new(0, 1)
 	tip.Position = UDim2.new(0, 0, 1, -2)
 	tip.Size = UDim2.new(1, 0, 0, 16)
 
-	local side = frame(
-		panel.Root,
-		"Side",
-		UDim2.new(PREVIEW_SHARE, 8, 0, Window.ContentTop),
-		UDim2.new(1 - PREVIEW_SHARE, -18, 1, -(Window.ContentTop + 8))
-	)
+	local side =
+		frame(panel.Body, "Side", UDim2.new(PREVIEW_SHARE, 6, 0, 0), UDim2.new(1 - PREVIEW_SHARE, -6, 1, 0))
 	local options = frame(side, "Options", UDim2.fromOffset(0, 0), UDim2.new(1, 0, 0, OPTION_HEIGHT))
-	local pitch = Window.Text(side, "Pitch", "", Theme.TextSize.Small, Colors.TextMuted)
+	local pitch = Window.Text(side, "Pitch", "", Theme.TextSize.Small, Plate.Soft)
 	pitch.Position = UDim2.fromOffset(4, OPTION_HEIGHT + 4)
 	pitch.Size = UDim2.new(1, -8, 0, 16)
 	pitch.TextScaled = true
@@ -170,6 +174,7 @@ local function build(): Screen
 		for id, check in checks do
 			check.Visible = id == colorId
 		end
+		Plate.Tint(stage, Color3.fromHex(Loadout.ColorById[colorId].Hex):Lerp(Plate.Background, 0.35))
 		preview.Show(draft)
 	end
 

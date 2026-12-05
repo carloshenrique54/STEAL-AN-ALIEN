@@ -1,22 +1,25 @@
 --!strict
--- Lista de controles do teclado e mouse: botão no canto inferior esquerdo (tecla H).
--- No toque não aparece, porque lá os botões já estão na tela.
+-- Controles, aba do menu do relógio (tecla H): no teclado e mouse, as teclas; no toque, o que cada
+-- botão da tela faz. Também é dono do botão MENU (M) no canto inferior esquerdo, que só aparece no
+-- teclado (no toque há o botão RELÓGIO no alto).
 
 local Players = game:GetService("Players")
-local ReplicatedStorage = game:GetService("ReplicatedStorage")
-local UserInputService = game:GetService("UserInputService")
 
-local Accessibility = require(script.Parent.Parent.State.Accessibility)
 local InputMode = require(script.Parent.Parent.State.InputMode)
+local IntroState = require(script.Parent.Parent.State.Intro)
 local Kit = require(script.Parent.Parent.UI.Kit)
+local Plate = require(script.Parent.Parent.UI.Plate)
 local Theme = require(script.Parent.Parent.UI.Theme)
+local Watch = require(script.Parent.Parent.UI.Watch)
+local Window = require(script.Parent.Parent.UI.Window)
 
-local CYAN = Color3.fromRGB(0, 229, 255)
-local PANEL = Color3.fromRGB(20, 24, 36)
-local ROW_HEIGHT = 20
+local Colors = Theme.Colors
+local ROW_HEIGHT = 30
+local KEY_SHARE = 0.44
 
 -- Manter em dia com os atalhos dos outros controllers e dos ProximityPrompts.
-local CONTROLS = {
+local KEYBOARD: { { string } } = {
+	{ "M", "Abrir e fechar o menu" },
 	{ "Clique no alien / F", "Capturar o alien" },
 	{ "E / mouse", "Puxar (segurar ou tocar)" },
 	{ "Q e E", "Cabo de guerra: os lados" },
@@ -25,10 +28,10 @@ local CONTROLS = {
 	{ "T", "Trocar de isca" },
 	{ "B", "Loja (iscas e radar)" },
 	{ "V", "Radar: tirar ou guardar" },
-	{ "M", "Detector: bipe ligado ou não" },
-	{ "P", "Configurações" },
 	{ "L", "Laboratório" },
-	{ "K", "Relógio (catálogo)" },
+	{ "K", "Menu: catálogo" },
+	{ "P", "Menu: configurações" },
+	{ "H", "Menu: controles" },
 	{ "E (perto do painel)", "Coletar e descarregar" },
 	{ "X (segurar)", "Vender alien da câmara" },
 	{ "C (segurar)", "Selar ou tirar o selo" },
@@ -37,105 +40,92 @@ local CONTROLS = {
 	{ "E (segurar, na rival)", "Roubar um alien" },
 	{ "E (câmara livre)", "Colocar o alien roubado" },
 	{ "R", "Bastão Atordoante" },
-	{ "H", "Abrir e fechar esta lista" },
 }
+
+local TOUCH: { { string } } = {
+	{ "RELÓGIO", "Este menu" },
+	{ "LAB", "Base, equipamento e credenciais" },
+	{ "LOJA", "Iscas e radar" },
+	{ "Botão do Arpão", "Capturar o alien" },
+	{ "Botões do puxão", "Puxar conforme o desafio" },
+	{ "Botão da Isca", "Jogar; o menor troca de isca" },
+	{ "Botão do Bastão", "Aparece com um ladrão perto" },
+	{ "Aviso na tela", "Tocar ou segurar: coletar, vender, mutar, roubar" },
+	{ "Radar", "Tocar guarda; o botão pequeno traz de volta" },
+}
+
+local player = Players.LocalPlayer
 
 local ControlsController = {}
 
-function ControlsController:Start()
-	local Fusion =
-		require(ReplicatedStorage:WaitForChild("Packages"):WaitForChild("Fusion") :: ModuleScript) :: any
-	local scope = Fusion.scoped(Fusion)
-	local Children, OnEvent, peek = Fusion.Children, Fusion.OnEvent, Fusion.peek
+local function build(content: Frame): Watch.View
+	local list = Window.List(content, 0, 0)
+	list.Position = UDim2.fromOffset(0, 0)
+	list.Size = UDim2.fromScale(1, 1)
+	list.ScrollBarImageColor3 = Plate.Soft
 
-	local open = scope:Value(false)
-	local touchButtons = scope:Value(false)
-	InputMode.Observe(function(value)
-		touchButtons:set(value)
-	end)
-
-	local function toggle()
-		open:set(not peek(open))
+	local function fill(touch: boolean)
+		for _, child in list:GetChildren() do
+			if child:IsA("GuiObject") then
+				child:Destroy()
+			end
+		end
+		local controls = KEYBOARD
+		if touch then
+			controls = TOUCH
+		end
+		for index, control in controls do
+			local row = Instance.new("Frame")
+			row.Name = `Control{index}`
+			row.LayoutOrder = index
+			row.Size = UDim2.new(1, 0, 0, ROW_HEIGHT)
+			Plate.Paint(row, Plate.Sheet, 8, nil, Theme.Stroke.Thin)
+			row.Parent = list
+			local key = Plate.Words(row, "Key", control[1], Theme.TextSize.Small, Colors.Accent)
+			key.Position = UDim2.fromOffset(10, 2)
+			key.Size = UDim2.new(KEY_SHARE, -14, 1, -4)
+			key.TextXAlignment = Enum.TextXAlignment.Left
+			local does = Plate.Words(row, "Does", control[2], Theme.TextSize.Small, Colors.Light)
+			does.Position = UDim2.new(KEY_SHARE, 0, 0, 2)
+			does.Size = UDim2.new(1 - KEY_SHARE, -8, 1, -4)
+			does.TextXAlignment = Enum.TextXAlignment.Left
+		end
 	end
+	InputMode.Observe(fill)
 
-	local function cell(text: string, position: number, width: number, color: Color3)
-		return scope:New("TextLabel")({
-			Position = UDim2.fromScale(position, 0),
-			Size = UDim2.fromScale(width, 1),
-			BackgroundTransparency = 1,
-			Font = Enum.Font.FredokaOne,
-			TextSize = 14,
-			TextXAlignment = Enum.TextXAlignment.Left,
-			TextColor3 = color,
-			Text = text,
-		})
-	end
-
-	local rows: { any } = {
-		scope:New("UICorner")({ CornerRadius = UDim.new(0, 12) }),
-		scope:New("UIListLayout")({ SortOrder = Enum.SortOrder.LayoutOrder }),
-		scope:New("UIPadding")({
-			PaddingTop = UDim.new(0, 10),
-			PaddingLeft = UDim.new(0, 12),
-			PaddingRight = UDim.new(0, 12),
-		}),
+	return {
+		Bip = function()
+			return "Esqueceu um botão? Está tudo anotado aqui, chefe."
+		end,
 	}
-	for index, control in CONTROLS do
-		table.insert(
-			rows,
-			scope:New("Frame")({
-				LayoutOrder = index,
-				Size = UDim2.new(1, 0, 0, ROW_HEIGHT),
-				BackgroundTransparency = 1,
-				[Children] = {
-					cell(control[1], 0, 0.48, CYAN),
-					cell(control[2], 0.5, 0.5, Color3.new(1, 1, 1)),
-				},
-			})
-		)
-	end
+end
 
-	local panel = scope:New("Frame")({
-		Name = "ControlsPanel",
-		AnchorPoint = Vector2.new(0, 1),
-		Position = UDim2.new(0, 16, 1, -68),
-		Size = UDim2.fromOffset(400, #CONTROLS * ROW_HEIGHT + 20),
-		BackgroundColor3 = PANEL,
-		Visible = scope:Computed(function(use)
-			return use(open) and not use(touchButtons)
-		end),
-		[Children] = rows :: any,
-	})
-	Accessibility.Backing(panel :: any, 0.15)
-	-- As duas colunas não aguentam a folga inteira de texto.
-	panel:SetAttribute("TextRoom", 2)
+local function menuButton()
+	local gui = Instance.new("ScreenGui")
+	gui.Name = "ControlsHud"
+	gui.ResetOnSpawn = false
+	gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
 
-	local gui = scope:New("ScreenGui")({
-		Name = "ControlsHud",
-		ResetOnSpawn = false,
-		ZIndexBehavior = Enum.ZIndexBehavior.Sibling,
-		Parent = Players.LocalPlayer:WaitForChild("PlayerGui"),
-		[Children] = { panel },
-	})
-
-	local button = Kit.Button(gui, "ControlsButton", Theme.Colors.Surface, Theme.Radius.Large)
-	scope:Hydrate(button.Root)({
-		AnchorPoint = Vector2.new(0, 1),
-		Position = UDim2.new(0, 16, 1, -16),
-		Size = UDim2.fromOffset(160, 44),
-		Visible = scope:Computed(function(use)
-			return not use(touchButtons)
-		end),
-		[OnEvent("Activated")] = toggle,
-	})
-	local words = Kit.Label(button.Face, "Label", "CONTROLES (H)", Theme.TextSize.Body, Theme.Colors.Text)
+	local button = Kit.Button(gui, "MenuButton", Colors.Surface, Theme.Radius.Large)
+	button.Root.AnchorPoint = Vector2.new(0, 1)
+	button.Root.Position = UDim2.new(0, 16, 1, -16)
+	button.Root.Size = UDim2.fromOffset(160, 44)
+	local words = Kit.Label(button.Face, "Label", "MENU (M)", Theme.TextSize.Body, Colors.Text)
 	words.Size = UDim2.fromScale(1, 1)
-
-	UserInputService.InputBegan:Connect(function(input, processed)
-		if not processed and input.KeyCode == Enum.KeyCode.H then
-			toggle()
+	button.Root.Activated:Connect(function()
+		if not IntroState.IsActive() then
+			Watch.Toggle(nil)
 		end
 	end)
+	InputMode.Observe(function(touch)
+		button.Root.Visible = not touch
+	end)
+	gui.Parent = player:WaitForChild("PlayerGui")
+end
+
+function ControlsController:Start()
+	Watch.Add({ Id = "Controls", Label = "CONTROLES", Order = 3, Build = build })
+	menuButton()
 end
 
 return ControlsController

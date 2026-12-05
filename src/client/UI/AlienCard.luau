@@ -16,16 +16,17 @@ local Catalog = require(ReplicatedStorage.Shared.Logic.Catalog)
 local Format = require(ReplicatedStorage.Shared.Util.Format)
 local Icons = require(script.Parent.Icons)
 local Kit = require(script.Parent.Kit)
+local Plate = require(script.Parent.Plate)
 local Portrait = require(script.Parent.Portrait)
 local Theme = require(script.Parent.Theme)
 
 local Colors = Theme.Colors
 
-local BACKGROUND = Color3.fromRGB(30, 33, 62)
-local SHEET = Color3.fromRGB(56, 58, 82)
-local SLOT = Color3.fromRGB(38, 40, 62)
-local SOFT = Color3.fromRGB(214, 220, 238)
-local FAINT = Color3.fromRGB(128, 136, 168)
+local BACKGROUND = Plate.Background
+local SHEET = Plate.Sheet
+local SLOT = Plate.Slot
+local SOFT = Plate.Soft
+local FAINT = Plate.Faint
 local WORD = "#7FD4FF"
 
 -- Tamanho do desenho; a escala o ajusta à tela.
@@ -68,65 +69,10 @@ function AlienCard.ColorOf(speciesId: string): Color3
 	return if value < 0.3 then Color3.fromRGB(150, 110, 255) else color
 end
 
-local function box(parent: Instance, name: string, x: number, y: number, width: number, height: number): Frame
-	local frame = Instance.new("Frame")
-	frame.Name = name
-	frame.BackgroundTransparency = 1
-	frame.BorderSizePixel = 0
-	frame.Position = UDim2.fromOffset(x, y)
-	frame.Size = UDim2.fromOffset(width, height)
-	frame.Parent = parent
-	return frame
-end
-
-local function plate(frame: Frame, color: Color3, radius: number, edge: Color3?, thickness: number?)
-	frame.BackgroundTransparency = 0
-	frame.BackgroundColor3 = color
-	Kit.Corner(frame, UDim.new(0, radius))
-	local stroke = Kit.Outline(frame, thickness or Theme.Stroke.Thick)
-	if edge then
-		stroke.Color = edge
-	end
-end
-
--- Enfeite sem contorno: bolinha, losango ou barra.
-local function shape(
-	parent: Instance,
-	x: number,
-	y: number,
-	width: number,
-	height: number,
-	color: Color3,
-	transparency: number,
-	round: number,
-	turn: number?
-): Frame
-	local frame = Instance.new("Frame")
-	frame.AnchorPoint = Vector2.new(0.5, 0.5)
-	frame.Position = UDim2.fromOffset(x, y)
-	frame.Size = UDim2.fromOffset(width, height)
-	frame.BackgroundColor3 = color
-	frame.BackgroundTransparency = transparency
-	frame.BorderSizePixel = 0
-	frame.Rotation = turn or 0
-	if round > 0 then
-		Kit.Corner(frame, UDim.new(round, 0))
-	end
-	frame.Parent = parent
-	return frame
-end
-
--- Texto que encolhe para caber, até o piso do celular.
-local function words(parent: Instance, name: string, content: string, size: number, color: Color3): TextLabel
-	local label = Kit.Label(parent, name, content, size, color)
-	label.TextWrapped = true
-	label.TextScaled = true
-	local fit = Instance.new("UITextSizeConstraint")
-	fit.MaxTextSize = size
-	fit.MinTextSize = Theme.TextSize.Tiny
-	fit.Parent = label
-	return label
-end
+local box = Plate.Box
+local plate = Plate.Paint
+local shape = Plate.Shape
+local words = Plate.Words
 
 local function placed(label: TextLabel, x: number, y: number, width: number, height: number): TextLabel
 	label.Position = UDim2.fromOffset(x, y)
@@ -153,23 +99,6 @@ function AlienCard.Picture(frame: GuiObject, speciesId: string)
 	picture.Parent = frame
 end
 
--- Faixas inclinadas, rochas e luzes atrás de tudo. O CanvasGroup recorta no canto da placa.
-local function backdrop(root: Frame, color: Color3)
-	local group = Instance.new("CanvasGroup")
-	group.Name = "Backdrop"
-	group.BackgroundTransparency = 1
-	group.Size = UDim2.fromScale(1, 1)
-	Kit.Corner(group, Theme.Radius.Large)
-	shape(group, 395, 30, 26, 200, color, 0.88, 0, 40)
-	shape(group, 440, 30, 14, 200, color, 0.92, 0, 40)
-	shape(group, 150, 380, 40, 220, color, 0.93, 0, 40)
-	shape(group, 320, 30, 46, 24, Colors.Line, 0.6, 0.5)
-	shape(group, 362, 18, 8, 8, color, 0.5, 0.5)
-	shape(group, 500, 44, 12, 12, SOFT, 0.85, 0.5)
-	shape(group, 520, 22, 7, 7, SOFT, 0.8, 0.5)
-	group.Parent = root
-end
-
 local function header(root: Frame, speciesId: string, color: Color3)
 	local tab = box(root, "Header", MARGIN, 8, 340, 62)
 	plate(tab, SLOT, 16, color)
@@ -187,13 +116,9 @@ local function header(root: Frame, speciesId: string, color: Color3)
 end
 
 local function illustration(root: Frame, speciesId: string, color: Color3): Frame
-	local frame = box(root, "Art", ART_X, ART_Y, ART_WIDTH, ART_HEIGHT)
-	plate(frame, color, 18)
-	-- Um segundo traço claro por dentro dá o brilho da moldura.
-	local glow = box(frame, "Glow", 3, 3, ART_WIDTH - 6, ART_HEIGHT - 6)
-	Kit.Corner(glow, UDim.new(0, 15))
-	local stroke = Kit.Outline(glow, Theme.Stroke.Thin)
-	stroke.Color = color:Lerp(Colors.Light, 0.6)
+	local frame = Plate.Art(root, "Art", color, 18)
+	frame.Position = UDim2.fromOffset(ART_X, ART_Y)
+	frame.Size = UDim2.fromOffset(ART_WIDTH, ART_HEIGHT)
 	AlienCard.Picture(frame, speciesId)
 	return frame
 end
@@ -353,7 +278,7 @@ function AlienCard.new(parent: GuiBase2d, speciesId: string, mask: number): Card
 	catcher.ZIndex = 0
 	catcher.Parent = root
 
-	backdrop(root, color)
+	Plate.Backdrop(root, color)
 	header(root, speciesId, color)
 	local art = illustration(root, speciesId, color)
 

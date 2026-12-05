@@ -3,6 +3,7 @@
 local Check = require("./lib/Check")
 local Backpack = require("../src/shared/Config/Backpack")
 local Config = require("../src/shared/Config/Loadout")
+local Upgrades = require("../src/shared/Config/Upgrades")
 local GearLayout = require("../src/shared/Logic/GearLayout")
 local Logic = require("../src/shared/Logic/Loadout")
 
@@ -52,6 +53,26 @@ return function()
 		local r = tonumber(string.sub(tool.Cable.Color, 2, 3), 16) :: number
 		local g = tonumber(string.sub(tool.Cable.Color, 4, 5), 16) :: number
 		Check.that(g > r * 0.9, `{tool.Id}: cabo sem tom de vermelho`)
+	end
+
+	-- Figuras do relógio: toda melhoria tem a sua (Arpão e Mochila usam o modelo do jogador).
+	local needed = { "Base", "Credential" }
+	for _, kind in Upgrades.List do
+		if kind.Id ~= "Harpoon" and kind.Id ~= "Backpack" then
+			table.insert(needed, kind.Id)
+		end
+	end
+	for _, id in needed do
+		Check.that(GearLayout.Figures[id] ~= nil, `{id}: tem figura`)
+	end
+	for id, figure in GearLayout.Figures do
+		Check.that(string.match(figure.Color, "^#%x%x%x%x%x%x$") ~= nil, `{id}: cor válida`)
+		Check.that(#figure.Parts >= 4 and #figure.Parts <= 16, `{id}: número de peças`)
+		for _, part in figure.Parts do
+			for _, edge in { bounds(part) } do
+				Check.that(math.abs(edge) <= 1.7, `{id}/{part.Name}: cabe na moldura`)
+			end
+		end
 	end
 
 	-- Caixa das bolinhas com a capacidade máxima.

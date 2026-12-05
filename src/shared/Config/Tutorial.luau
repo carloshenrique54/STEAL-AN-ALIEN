@@ -49,6 +49,11 @@ return table.freeze({
 		RunnerWalk = same("Esse sinal corre! Atrás dele!"),
 		PullRunner = split("Puxe pro lado contrário! Use Q e E.", "Puxe pro lado contrário!"),
 		Done = same("Muito bem, chefe. O laboratório é seu."),
+		-- Logo depois: o BIP apresenta o menu, com um botão para abrir.
+		Watch = split(
+			"Tudo o que é nosso fica aqui no relógio, chefe. Aperte M.",
+			"Tudo o que é nosso fica aqui no relógio, chefe."
+		),
 		FreeMutation = same("A máquina acordou. A primeira é grátis!"),
 	}),
 })

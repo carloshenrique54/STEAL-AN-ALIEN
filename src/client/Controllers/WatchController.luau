@@ -2,7 +2,7 @@
 -- O relógio no mundo: ao abrir a tela (UI/Watch), avisa o servidor (para os outros verem a pose),
 -- leva a câmera para a frente do personagem, que fica à esquerda, e liga o pulso ao holograma com
 -- um feixe. Fecha ao andar, ao ser derrubado ou atordoado e ao morrer; puxão e alarme de roubo
--- fecham pelo Modal. Também é dono do botão RELÓGIO e da tecla K.
+-- fecham pelo Modal. Também é dono do botão RELÓGIO e das teclas M (menu), K, P e H.
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -28,8 +28,13 @@ local EYE = 1.6
 local FOCUS = 0.5
 -- Andou isto desde que abriu: fecha.
 local MOVED = 1.5
--- A primeira aba, aberta pelo botão.
-local HOME = "Catalog"
+-- M abre o menu na última aba; as outras teclas vão direto a uma.
+local MENU_KEY = Enum.KeyCode.M
+local KEYS: { [Enum.KeyCode]: string } = {
+	[Enum.KeyCode.K] = "Catalog",
+	[Enum.KeyCode.P] = "Settings",
+	[Enum.KeyCode.H] = "Controls",
+}
 
 local player = Players.LocalPlayer
 
@@ -181,23 +186,26 @@ function WatchController:Start()
 	player:GetAttributeChangedSignal("StunnedUntil"):Connect(Watch.Close)
 	player.CharacterRemoving:Connect(Watch.Close)
 
-	local function toggle()
+	local function toggle(tab: string?)
 		if not IntroState.IsActive() then
-			Watch.Toggle(HOME)
+			Watch.Toggle(tab)
 		end
 	end
 	MenuBar.Add({
 		Name = "WatchButton",
-		Id = "Catalog",
+		Id = "Watch",
 		Order = 3,
 		Label = "RELÓGIO",
 		Color = Theme.Colors.Surface,
 		Icon = "Watch",
-		Activated = toggle,
+		Activated = function()
+			toggle(nil)
+		end,
 	})
 	UserInputService.InputBegan:Connect(function(input, processed)
-		if not processed and input.KeyCode == Enum.KeyCode.K then
-			toggle()
+		local tab = KEYS[input.KeyCode]
+		if not processed and (tab or input.KeyCode == MENU_KEY) then
+			toggle(tab)
 		end
 	end)
 end

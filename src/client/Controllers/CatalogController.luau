@@ -11,6 +11,7 @@ local Species = require(ReplicatedStorage.Shared.Config.Species)
 local Catalog = require(ReplicatedStorage.Shared.Logic.Catalog)
 local AlienCard = require(script.Parent.Parent.UI.AlienCard)
 local Kit = require(script.Parent.Parent.UI.Kit)
+local Plate = require(script.Parent.Parent.UI.Plate)
 local Portrait = require(script.Parent.Parent.UI.Portrait)
 local Theme = require(script.Parent.Parent.UI.Theme)
 local Watch = require(script.Parent.Parent.UI.Watch)
@@ -76,10 +77,7 @@ local function fill(button: Kit.Button, species: Species.Species)
 	local mask = maskOf(species.Id)
 	local found = mask > 0
 
-	local art = Kit.Panel(face, "Art", Colors.SurfaceRaised, Theme.Radius.Small)
-	if found then
-		art.BackgroundColor3 = AlienCard.ColorOf(species.Id)
-	end
+	local art = Plate.Art(face, "Art", if found then AlienCard.ColorOf(species.Id) else Plate.Faint, 8)
 	art.Position = UDim2.fromOffset(5, 5)
 	art.Size = UDim2.new(1, -10, 0, ART_HEIGHT - 10)
 	Portrait.new(art, species.Id, not found)
@@ -89,7 +87,7 @@ local function fill(button: Kit.Button, species: Species.Species)
 		"Name",
 		if found then species.DisplayName else "???",
 		Theme.TextSize.Small,
-		Colors.Text
+		Colors.Light
 	)
 	name.Position = UDim2.fromOffset(4, ART_HEIGHT - 3)
 	name.Size = UDim2.new(1, -8, 0, 18)
@@ -116,7 +114,7 @@ local function fill(button: Kit.Button, species: Species.Species)
 		dot.LayoutOrder = index
 		dot.BorderSizePixel = 0
 		dot.Size = UDim2.fromOffset(DOT, DOT)
-		dot.BackgroundColor3 = if Catalog.Has(mask, index) then color else Colors.SurfaceRaised
+		dot.BackgroundColor3 = if Catalog.Has(mask, index) then color else Plate.Slot
 		Kit.Corner(dot, Theme.Radius.Round)
 		Kit.Outline(dot, 1)
 		dot.Parent = dots
@@ -125,11 +123,11 @@ local function fill(button: Kit.Button, species: Species.Species)
 end
 
 local function build(content: Frame): Watch.View
-	local count = Kit.Label(content, "Count", "", Theme.TextSize.Small, Colors.Text)
+	local count = Kit.Label(content, "Count", "", Theme.TextSize.Small, Colors.Light)
 	count.Size = UDim2.new(1, 0, 0, 18)
 	count.TextXAlignment = Enum.TextXAlignment.Left
 
-	local track = Kit.Panel(content, "Progress", Colors.Light, Theme.Radius.Round)
+	local track = Kit.Panel(content, "Progress", Plate.Slot, Theme.Radius.Round)
 	track.Position = UDim2.fromOffset(2, 22)
 	track.Size = UDim2.new(1, -4, 0, 10)
 	local bar = Instance.new("Frame")
@@ -149,7 +147,7 @@ local function build(content: Frame): Watch.View
 	list.AutomaticCanvasSize = Enum.AutomaticSize.Y
 	list.ScrollingDirection = Enum.ScrollingDirection.Y
 	list.ScrollBarThickness = 6
-	list.ScrollBarImageColor3 = Colors.TextMuted
+	list.ScrollBarImageColor3 = Plate.Soft
 	local grid = Instance.new("UIGridLayout")
 	grid.CellSize = UDim2.new(1 / COLUMNS, -8, 0, CELL_HEIGHT)
 	grid.CellPadding = UDim2.fromOffset(8, 8)
@@ -171,7 +169,7 @@ local function build(content: Frame): Watch.View
 	end
 
 	for _, species in Species.List do
-		local button = Kit.Button(list, species.Id, Colors.Light, Theme.Radius.Small)
+		local button = Kit.Button(list, species.Id, Plate.Sheet, Theme.Radius.Small)
 		button.Root.LayoutOrder = species.Order
 		fill(button, species)
 		button.Root.Activated:Connect(function()

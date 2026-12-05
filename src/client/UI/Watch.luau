@@ -1,28 +1,32 @@
 --!strict
--- A tela do relógio: o holograma claro à direita, com as abas no alto e o BIP no rodapé. Cada
--- controller põe a sua aba; a pose, a câmera e o feixe são do WatchController. O personagem fica
--- visível à esquerda, por isso o véu daqui não escurece.
+-- O menu do jogo: a tela do relógio, à direita, no desenho da carta, com a borda ciano do
+-- holograma, abas no alto e o BIP numa dica amarela no rodapé. Cada controller põe a sua aba; a pose, a
+-- câmera e o feixe são do WatchController. O personagem fica visível à esquerda, por isso o véu
+-- daqui não escurece.
 
 local Players = game:GetService("Players")
 local TweenService = game:GetService("TweenService")
 
 local Accessibility = require(script.Parent.Parent.State.Accessibility)
-local BipFace = require(script.Parent.BipFace)
 local Icons = require(script.Parent.Icons)
 local Kit = require(script.Parent.Kit)
 local Modal = require(script.Parent.Modal)
+local Plate = require(script.Parent.Plate)
 local Theme = require(script.Parent.Theme)
 
 local Colors = Theme.Colors
 
-local HOLOGRAM = Color3.fromRGB(230, 251, 255)
 -- Onde a tela começa, em fração da largura; o personagem aparece antes disso.
 local LEFT = 0.32
 local MAX_SIZE = Vector2.new(620, 440)
 local TOP = 66
 local FOOTER = 58
-local TAB_WIDTH = 108
-local FACE = 30
+-- Quantas abas dividem a linha, e a largura máxima de cada uma.
+local TAB_COUNT = 3
+local TAB_WIDTH = 140
+local TAB_GAP = 6
+-- A aba que o menu abre da primeira vez.
+local HOME = "Catalog"
 local SWEEP_SECONDS = 0.4
 
 export type View = {
@@ -70,7 +74,7 @@ local function build()
 		end
 	end)
 
-	local panel = Kit.Panel(modal.Gui, "Hologram", HOLOGRAM, Theme.Radius.Large)
+	local panel = Kit.Panel(modal.Gui, "Hologram", Plate.Background, Theme.Radius.Large)
 	panel.AnchorPoint = Vector2.new(0, 0.5)
 	panel.Position = UDim2.fromScale(LEFT, 0.5)
 	panel.Size = UDim2.new(1 - LEFT, -8, 1, -12)
@@ -90,13 +94,15 @@ local function build()
 	catcher.ZIndex = 0
 	catcher.Parent = panel
 
+	Plate.Backdrop(panel, Colors.Accent).ZIndex = 0
+
 	local glow = Instance.new("Frame")
 	glow.Name = "Glow"
 	glow.BackgroundTransparency = 1
 	glow.Position = UDim2.fromOffset(5, 5)
 	glow.Size = UDim2.new(1, -10, 1, -10)
 	Kit.Corner(glow, Theme.Radius.Large)
-	local stroke = Kit.Outline(glow, Theme.Stroke.Thick)
+	local stroke = Kit.Outline(glow, Theme.Stroke.Thin)
 	stroke.Color = Colors.Accent
 	glow.Parent = panel
 
@@ -108,7 +114,7 @@ local function build()
 	local list = Instance.new("UIListLayout")
 	list.FillDirection = Enum.FillDirection.Horizontal
 	list.SortOrder = Enum.SortOrder.LayoutOrder
-	list.Padding = UDim.new(0, 6)
+	list.Padding = UDim.new(0, TAB_GAP)
 	list.Parent = tabs
 	tabs.Parent = panel
 
@@ -128,19 +134,7 @@ local function build()
 	body.Size = UDim2.new(1, -24, 1, -(TOP + FOOTER))
 	body.Parent = panel
 
-	local footer = Kit.Panel(panel, "Footer", Colors.Light, Theme.Radius.Small)
-	footer.AnchorPoint = Vector2.new(0, 1)
-	footer.Position = UDim2.new(0, 14, 1, -10)
-	footer.Size = UDim2.new(1, -28, 0, FOOTER - 14)
-	local face = BipFace.new(footer)
-	face.AnchorPoint = Vector2.new(0, 1)
-	face.Position = UDim2.new(0, 8, 1, 0)
-	face.Size = UDim2.fromOffset(FACE, FACE + BipFace.Extra)
-	local line = Kit.Label(footer, "Line", "", Theme.TextSize.Small, Colors.Text)
-	line.Position = UDim2.fromOffset(FACE + 18, 2)
-	line.Size = UDim2.new(1, -(FACE + 26), 1, -4)
-	line.TextWrapped = true
-	line.TextXAlignment = Enum.TextXAlignment.Left
+	local line = Plate.Tip(panel, FOOTER - 14)
 
 	-- Por cima de tudo: a carta aberta a partir de uma aba.
 	local overlay = Instance.new("Frame")
@@ -208,7 +202,12 @@ local function show(id: string)
 	end
 	current = id
 	for other, item in entries do
-		item.Button.Face.BackgroundColor3 = if other == id then Colors.Accent else Colors.Light
+		local chosen = other == id
+		item.Button.Face.BackgroundColor3 = if chosen then Colors.Accent else Plate.Slot
+		local label = item.Button.Face:FindFirstChild("Label")
+		if label and label:IsA("TextLabel") then
+			label.TextColor3 = if chosen then Colors.Text else Colors.Light
+		end
 		if item.Content then
 			item.Content.Visible = other == id
 		end
@@ -231,12 +230,15 @@ end
 
 function Watch.Add(tab: Tab)
 	local screen = build()
-	local button = Kit.Button(screen.Tabs, tab.Id, Colors.Light, Theme.Radius.Small)
+	local button = Kit.Button(screen.Tabs, tab.Id, Plate.Slot, Theme.Radius.Small)
 	button.Root.LayoutOrder = tab.Order
-	button.Root.Size = UDim2.fromOffset(TAB_WIDTH, Modal.CloseSize)
-	local label = Kit.Label(button.Face, "Label", tab.Label, Theme.TextSize.Small, Colors.Text)
-	label.Size = UDim2.fromScale(1, 1)
-	label:SetAttribute("TextRoom", 2)
+	button.Root.Size = UDim2.new(1 / TAB_COUNT, -TAB_GAP, 0, Modal.CloseSize)
+	local widest = Instance.new("UISizeConstraint")
+	widest.MaxSize = Vector2.new(TAB_WIDTH, Modal.CloseSize)
+	widest.Parent = button.Root
+	local label = Plate.Words(button.Face, "Label", tab.Label, Theme.TextSize.Small, Colors.Light)
+	label.Position = UDim2.fromOffset(3, 0)
+	label.Size = UDim2.new(1, -6, 1, 0)
 	entries[tab.Id] = { Tab = tab, Button = button }
 	button.Root.Activated:Connect(function()
 		show(tab.Id)
@@ -260,12 +262,13 @@ function Watch.Open(id: string)
 	end
 end
 
--- A tecla ou o botão da aba que já está aberta fecham o relógio.
-function Watch.Toggle(id: string)
-	if Watch.IsOpen() and current == id then
+-- A tecla da aba que já está aberta fecha o relógio. Sem aba (o botão do relógio), abre na
+-- última usada ou fecha.
+function Watch.Toggle(id: string?)
+	if Watch.IsOpen() and (id == nil or current == id) then
 		Watch.Close()
 	else
-		Watch.Open(id)
+		Watch.Open(id or current or HOME)
 	end
 end
 

@@ -1,18 +1,20 @@
 --!strict
--- Tela de configurações: volume, bipe do Detector e cenas animadas. Abre pelo menu, pela tecla P ou pela
--- engrenagem no topo do Laboratório.
+-- Configurações: volume, bipe do Detector e cenas animadas. No jogo são uma aba do menu do
+-- relógio (tecla P); na tela inicial, uma janela própria por cima do menu.
 
 local Players = game:GetService("Players")
-local UserInputService = game:GetService("UserInputService")
 
 local Takeover = require(script.Parent.Parent.Intro.Takeover)
 local SettingsState = require(script.Parent.Parent.State.Settings)
 local Icons = require(script.Parent.Parent.UI.Icons)
+local Plate = require(script.Parent.Parent.UI.Plate)
 local Theme = require(script.Parent.Parent.UI.Theme)
+local Watch = require(script.Parent.Parent.UI.Watch)
 local Window = require(script.Parent.Parent.UI.Window)
 
 local Colors = Theme.Colors
 local ROW_HEIGHT = 60
+local TAB_ROW_HEIGHT = 56
 local STEP_WIDTH = 52
 local VALUE_WIDTH = 60
 local TOGGLE_WIDTH = STEP_WIDTH * 2 + VALUE_WIDTH
@@ -28,20 +30,10 @@ function SettingsController.Open()
 	end
 end
 
-local function toggle()
-	if window then
-		window.Enabled = not window.Enabled
-	end
-end
-
-local function row(parent: Instance, name: string, title: string, index: number): Frame
-	local card = Window.Card(parent, name, index, ROW_HEIGHT)
-	card.Position = UDim2.fromOffset(12, Window.ContentTop + (index - 1) * (ROW_HEIGHT + 8))
-	card.Size = UDim2.new(1, -24, 0, ROW_HEIGHT)
-	local label = Window.Text(card, "Title", title, Theme.TextSize.Body, Colors.Text)
+local function title(card: Frame, content: string, color: Color3)
+	local label = Window.Text(card, "Title", content, Theme.TextSize.Body, color)
 	label.Position = UDim2.fromOffset(14, 0)
 	label.Size = UDim2.new(1, -(TOGGLE_WIDTH + 30), 1, 0)
-	return card
 end
 
 local function step(card: Frame, name: string, icon: string, offset: number): Window.Action
@@ -51,6 +43,66 @@ local function step(card: Frame, name: string, icon: string, offset: number): Wi
 	drawing.AnchorPoint = Vector2.new(0.5, 0.5)
 	drawing.Position = UDim2.fromScale(0.5, 0.5)
 	return button
+end
+
+-- Os três ajustes, cada um no cartão que `row` fizer, com o texto na cor `color`.
+local function controls(row: (name: string, index: number) -> Frame, color: Color3)
+	local sound = row("Sound", 1)
+	title(sound, "Som do jogo", color)
+	local less = step(sound, "Less", "Minus", 8 + STEP_WIDTH + VALUE_WIDTH)
+	local value = Window.Text(sound, "Volume", "", Theme.TextSize.Body, color)
+	value.TextXAlignment = Enum.TextXAlignment.Center
+	value.AnchorPoint = Vector2.new(1, 0)
+	value.Position = UDim2.new(1, -(8 + STEP_WIDTH), 0, 0)
+	value.Size = UDim2.new(0, VALUE_WIDTH, 1, 0)
+	local more = step(sound, "More", "Plus", 8)
+
+	local beep = row("Beep", 2)
+	title(beep, "Bipe do Detector", color)
+	local detector = Window.Action(beep, "Detector", "", Colors.Positive)
+	Window.AtRight(detector, 8, TOGGLE_WIDTH)
+
+	local scenes = row("Scenes", 3)
+	title(scenes, "Cenas animadas", color)
+	local animations = Window.Action(scenes, "Animations", "", Colors.Positive)
+	Window.AtRight(animations, 8, TOGGLE_WIDTH)
+
+	less.Root.Activated:Connect(function()
+		SettingsState.StepVolume(-1)
+	end)
+	more.Root.Activated:Connect(function()
+		SettingsState.StepVolume(1)
+	end)
+	detector.Root.Activated:Connect(SettingsState.ToggleDetectorSound)
+	animations.Root.Activated:Connect(SettingsState.ToggleAnimations)
+	SettingsState.Observe(function()
+		local scenesOn = SettingsState.Animations()
+		animations.Paint(if scenesOn then "LIGADO" else "DESLIGADO", Colors.Positive, scenesOn)
+		value.Text = `{SettingsState.Volume()}%`
+		local on = SettingsState.DetectorSound()
+		detector.Paint(if on then "LIGADO" else "DESLIGADO", Colors.Positive, on)
+	end)
+end
+
+local function buildTab(content: Frame): Watch.View
+	local list = Window.List(content, 0, 0)
+	list.Position = UDim2.fromOffset(0, 0)
+	list.Size = UDim2.fromScale(1, 1)
+	list.ScrollBarImageColor3 = Plate.Soft
+	controls(function(name, index)
+		local card = Instance.new("Frame")
+		card.Name = name
+		card.LayoutOrder = index
+		card.Size = UDim2.new(1, 0, 0, TAB_ROW_HEIGHT)
+		Plate.Paint(card, Plate.Sheet, 12, nil, Theme.Stroke.Thin)
+		card.Parent = list
+		return card
+	end, Colors.Light)
+	return {
+		Bip = function()
+			return "Ajuste do seu jeito, chefe. Fica salvo no seu perfil."
+		end,
+	}
 end
 
 local function buildWindow(playerGui: Instance): ScreenGui
@@ -79,22 +131,12 @@ local function buildWindow(playerGui: Instance): ScreenGui
 	local panel = Window.new(gui, "Window", "Configurações", UDim2.fromOffset(400, height))
 	panel.Root.ZIndex = 2
 
-	local sound = row(panel.Root, "Sound", "Som do jogo", 1)
-	local less = step(sound, "Less", "Minus", 8 + STEP_WIDTH + VALUE_WIDTH)
-	local value = Window.Text(sound, "Volume", "", Theme.TextSize.Body, Colors.Text)
-	value.TextXAlignment = Enum.TextXAlignment.Center
-	value.AnchorPoint = Vector2.new(1, 0)
-	value.Position = UDim2.new(1, -(8 + STEP_WIDTH), 0, 0)
-	value.Size = UDim2.new(0, VALUE_WIDTH, 1, 0)
-	local more = step(sound, "More", "Plus", 8)
-
-	local beep = row(panel.Root, "Beep", "Bipe do Detector", 2)
-	local detector = Window.Action(beep, "Detector", "", Colors.Positive)
-	Window.AtRight(detector, 8, TOGGLE_WIDTH)
-
-	local scenes = row(panel.Root, "Scenes", "Cenas animadas", 3)
-	local animations = Window.Action(scenes, "Animations", "", Colors.Positive)
-	Window.AtRight(animations, 8, TOGGLE_WIDTH)
+	controls(function(name, index)
+		local card = Window.Card(panel.Root, name, index, ROW_HEIGHT)
+		card.Position = UDim2.fromOffset(12, Window.ContentTop + (index - 1) * (ROW_HEIGHT + 8))
+		card.Size = UDim2.new(1, -24, 0, ROW_HEIGHT)
+		return card
+	end, Colors.Text)
 
 	local footer = Window.Text(
 		panel.Root,
@@ -112,21 +154,6 @@ local function buildWindow(playerGui: Instance): ScreenGui
 	end
 	shade.Activated:Connect(close)
 	panel.Close.Activated:Connect(close)
-	less.Root.Activated:Connect(function()
-		SettingsState.StepVolume(-1)
-	end)
-	more.Root.Activated:Connect(function()
-		SettingsState.StepVolume(1)
-	end)
-	detector.Root.Activated:Connect(SettingsState.ToggleDetectorSound)
-	animations.Root.Activated:Connect(SettingsState.ToggleAnimations)
-	SettingsState.Observe(function()
-		local scenesOn = SettingsState.Animations()
-		animations.Paint(if scenesOn then "LIGADO" else "DESLIGADO", Colors.Positive, scenesOn)
-		value.Text = `{SettingsState.Volume()}%`
-		local on = SettingsState.DetectorSound()
-		detector.Paint(if on then "LIGADO" else "DESLIGADO", Colors.Positive, on)
-	end)
 
 	gui.Parent = playerGui
 	return gui
@@ -134,11 +161,7 @@ end
 
 function SettingsController:Start()
 	window = buildWindow(Players.LocalPlayer:WaitForChild("PlayerGui"))
-	UserInputService.InputBegan:Connect(function(input, processed)
-		if not processed and input.KeyCode == Enum.KeyCode.P then
-			toggle()
-		end
-	end)
+	Watch.Add({ Id = "Settings", Label = "CONFIGURAÇÕES", Order = 2, Build = buildTab })
 end
 
 return SettingsController

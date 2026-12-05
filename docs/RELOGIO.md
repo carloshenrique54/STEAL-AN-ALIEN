@@ -5,35 +5,54 @@ moderno e fofo, com o personagem olhando para ele e a tela saindo como holograma
 
 ## Decisões
 
-- LOJA do HUD e mercadores continuam janelas próprias.
+- O relógio é o menu do jogo, com três abas: Catálogo, Configurações e Controles. Abre no M.
+- Laboratório e Aparência são janelas próprias, no mesmo desenho. LOJA e mercadores também são
+  janelas.
+- Desenho: o da carta aprovada (placa azul-escura, aba grande, moldura colorida, dica amarela).
+  Substitui o holograma claro da primeira versão; a borda e o feixe ciano continuam.
 - A tela do JOGAR entra no estilo numa rodada seguinte.
-- Holograma claro (fundo quase branco, borda ciano, contorno preto), pela leitura no celular.
 - Figuras em modelos 3D do próprio jogo; ilustração 2D só na carta de quem já tem (Zorp).
+- Depois dos menus: VFX e animações (`docs/IDEIAS.md`).
 
 ## Feito
 
 - **Carta:** na primeira captura o desenho gira, para de frente com um brilho e a ficha abre para
   o lado (`UI/CardReveal`). Toque pula. Sem "Cenas animadas" ou com "reduzir movimento", aparece
-  pronta. Agora as 16 espécies têm carta (textos em `Config/AlienCards`, a revisar).
-- **Desenho da carta:** refeito a partir de um mockup aprovado pelo usuário: placa escura, aba
-  grande com o nome e a carinha 3D, moldura na cor do alien, ficha com raridade, família, dica,
-  descrição com um destaque (`Highlight`) e os estados. Desenhada em 600×376 e escalada.
-- **Relógio:** no pulso esquerdo (R15 e R6; a pose só no R15). Abre pelo botão RELÓGIO ou tecla K;
-  fecha no X, tocando fora, andando, atordoado, derrubado, morrendo, puxando ou com alarme.
-- **Aba Catálogo:** progresso, grade com figura 3D (sombra se não descoberta), pontos dos estados;
+  pronta. As 16 espécies têm carta (textos em `Config/AlienCards`, a revisar).
+- **Relógio:** no pulso esquerdo (R15 e R6; a pose só no R15). Abre pelo botão RELÓGIO ou M (K, P e
+  H vão direto a uma aba); fecha no X, tocando fora, andando, atordoado, derrubado, morrendo,
+  puxando ou com alarme.
+- **Catálogo:** progresso, grade com figura 3D (sombra se não descoberta), pontos dos estados;
   tocar abre a carta com os estados por nome.
+- **Configurações:** volume, bipe do Detector e cenas animadas. Na tela inicial continua a janela
+  própria.
+- **Controles:** no teclado, as teclas; no toque, o que cada botão faz. Substitui o quadro antigo;
+  no canto inferior esquerdo ficou o botão MENU (M).
+- **Laboratório** (LAB / L): base, equipamento e credenciais, cada um com figura 3D
+  (`Logic/GearLayout.Figures`; Arpão e Mochila usam o modelo escolhido pelo jogador), nível em
+  pontinhos, "agora → depois" e reação ao comprar.
+- **Aparência:** mesma tela de antes no desenho novo, com a moldura na cor escolhida.
+- **BIP:** quando fala no tutorial, sai do relógio como holograma (`Effects/WatchBip`). Ao terminar
+  o tutorial, convida a abrir o menu (botão ABRIR, some em 25 s).
+- A tecla M não liga mais o bipe do Detector (fica nas Configurações).
 
-## Falta (plano aprovado)
+## Falta
 
-- Abas Lab, Visual e Ajustes; LAB vira parte do relógio.
-- BIP saindo do relógio no tutorial.
-- LOJA em prateleira com figuras e entrada animada nas outras janelas.
+- LOJA em prateleira com figuras; mercadores, mutação, base cheia e ganhos offline no desenho novo.
+- Tela inicial (JOGAR) e a janela de Configurações dela.
 
-## Roteiro de teste (ainda não testado no Studio)
+## Roteiro de teste
 
-1. Stop e Play no Teste; `/tutorial pular`.
-2. K ou RELÓGIO: braço, cabeça, câmera, feixe e holograma. Testar dentro da base, perto de parede.
-3. Andar com o relógio aberto (deve fechar).
-4. Catálogo: figuras, sombras, tocar numa descoberta.
-5. `/ir`, `/sair Zorp`, capturar: a carta deve girar e abrir (a primeira vez da espécie).
-6. Simulador de celular: tamanho das células e rolagem.
+Já testado pelo usuário: relógio, Catálogo e carta, na primeira versão (clara).
+
+Ainda não testado:
+
+1. Stop e Play no Teste.
+2. M: três abas. K, P e H vão direto; M de novo fecha. Botão MENU (M) no canto.
+3. Catálogo no desenho escuro; tocar numa descoberta.
+4. Configurações: volume, bipe e cenas.
+5. L: Laboratório; figuras, pontinhos, comprar com `/gosma 100000`.
+6. Camiseta no topo do Laboratório: Aparência, trocar e confirmar. `/resetdados` e JOGAR para a
+   escolha obrigatória.
+7. `/tutorial reiniciar`: o BIP sai do pulso; jogar até o fim e ver o convite com ABRIR.
+8. Simulador de celular: botões LAB, LOJA e RELÓGIO, altura das janelas e rolagem.

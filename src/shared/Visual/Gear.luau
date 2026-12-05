@@ -154,6 +154,16 @@ function Gear.Pack(
 	return model
 end
 
+-- Uma figura de item (Logic/GearLayout.Figures) com o meio em `origin`; `color` troca a dela.
+function Gear.Figure(figureId: string, origin: CFrame, color: Color3?): Model
+	local figure = GearLayout.Figures[figureId]
+	local model = Instance.new("Model")
+	for _, spec in figure.Parts do
+		build(model, spec, color or Color3.fromHex(figure.Color), origin)
+	end
+	return model
+end
+
 -- Acessório de costas do avatar taparia a mochila e as bolinhas dos aliens: fica invisível.
 function Gear.HideBackAccessory(item: Instance)
 	if not item:IsA("Accessory") then

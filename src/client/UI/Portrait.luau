@@ -1,7 +1,8 @@
 --!strict
--- Figura 3D de uma espécie num ViewportFrame, com os modelos que o servidor deixa em
--- ReplicatedStorage.Portraits (PortraitService). Gira devagar só enquanto aparece; com "reduzir
--- movimento" fica parada. Em sombra, é a espécie ainda não descoberta.
+-- Figuras 3D num ViewportFrame: de uma espécie, com os modelos que o servidor deixa em
+-- ReplicatedStorage.Portraits (PortraitService), ou de um item montado no cliente. Giram devagar
+-- só enquanto aparecem; com "reduzir movimento" ficam paradas. Em sombra, é a espécie ainda não
+-- descoberta.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
@@ -87,7 +88,7 @@ local function wake(body: Instance)
 	end
 end
 
-function Portrait.new(parent: GuiObject, speciesId: string, shadow: boolean): ViewportFrame
+local function stage(parent: GuiObject, shadow: boolean): (ViewportFrame, WorldModel, Camera)
 	local frame = Instance.new("ViewportFrame")
 	frame.Name = "Portrait"
 	frame.BackgroundTransparency = 1
@@ -106,9 +107,48 @@ function Portrait.new(parent: GuiObject, speciesId: string, shadow: boolean): Vi
 	camera.Parent = frame
 	frame.CurrentCamera = camera
 	frame.Parent = parent
+	frame.Destroying:Connect(function()
+		live[frame] = nil
+	end)
+	return frame, world, camera
+end
 
-	count += 1
-	local phase = count * 1.7
+-- Enquadra o modelo, visto a partir de `yaw` graus, e o deixa balançando se não for sombra.
+local function pose(frame: ViewportFrame, camera: Camera, model: Model, yaw: number, sway: boolean)
+	local box, size = model:GetBoundingBox()
+	local radius = math.max(size.X, size.Y, size.Z) / 2 * FRAMING
+	local distance = radius / math.tan(math.rad(FIELD_OF_VIEW / 2))
+	local focus = box.Position
+	local function aim(degrees: number)
+		-- A frente das figuras é -Z: a câmera fica desse lado.
+		local offset = CFrame.Angles(0, math.rad(degrees), 0) * Vector3.new(0, radius * 0.45, -distance)
+		camera.CFrame = CFrame.lookAt(focus + offset, focus)
+		frame.LightDirection = camera.CFrame.LookVector + Vector3.new(0, -0.8, 0)
+	end
+	aim(yaw)
+	if sway then
+		count += 1
+		live[frame] = {
+			Frame = frame,
+			Aim = function(offset: number)
+				aim(yaw - YAW + offset)
+			end,
+			Phase = count * 1.7,
+		}
+		animate()
+	end
+end
+
+-- Figura de um modelo montado na hora (itens do relógio), na origem.
+function Portrait.model(parent: GuiObject, model: Model, yaw: number?): ViewportFrame
+	local frame, world, camera = stage(parent, false)
+	model.Parent = world
+	pose(frame, camera, model, yaw or YAW, true)
+	return frame
+end
+
+function Portrait.new(parent: GuiObject, speciesId: string, shadow: boolean): ViewportFrame
+	local frame, world, camera = stage(parent, shadow)
 
 	task.spawn(function()
 		local folder = ReplicatedStorage:WaitForChild(FOLDER, 30)
@@ -121,26 +161,7 @@ function Portrait.new(parent: GuiObject, speciesId: string, shadow: boolean): Vi
 		body.Parent = model
 		wake(body)
 		model.Parent = world
-
-		local box, size = model:GetBoundingBox()
-		local radius = math.max(size.X, size.Y, size.Z) / 2 * FRAMING
-		local distance = radius / math.tan(math.rad(FIELD_OF_VIEW / 2))
-		local focus = box.Position
-		local function aim(degrees: number)
-			-- O alien olha para -Z: a câmera fica desse lado.
-			local offset = CFrame.Angles(0, math.rad(degrees), 0) * Vector3.new(0, radius * 0.45, -distance)
-			camera.CFrame = CFrame.lookAt(focus + offset, focus)
-			frame.LightDirection = camera.CFrame.LookVector + Vector3.new(0, -0.8, 0)
-		end
-		aim(YAW)
-		if not shadow then
-			live[frame] = { Frame = frame, Aim = aim, Phase = phase }
-			animate()
-		end
-	end)
-
-	frame.Destroying:Connect(function()
-		live[frame] = nil
+		pose(frame, camera, model, YAW, not shadow)
 	end)
 	return frame
 end

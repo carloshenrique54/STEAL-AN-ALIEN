@@ -132,9 +132,9 @@ executados por `shared/Util/Loader`.
   nível; `client/Controllers/DetectorController` treme a rocha ocupada mais próxima (State Hidden)
   e bipa. Quem tem o Radar de Bolso vê o celular no canto da tela (`client/UI/Radar`, geometria
   em `Logic/Detector.RadarPoint`) com ping no lugar do bipe. Controles: G joga a isca, T troca de
-  isca, V tira/guarda o radar (vale só na sessão), M liga e desliga o bipe (salvo nas
-  Configurações); no toque, o radar fica abaixo dos menus, tocar nele guarda e o botão pequeno que
-  sobra tira de novo.
+  isca, V tira/guarda o radar (vale só na sessão); o bipe liga e desliga nas Configurações (salvo);
+  no toque, o radar fica abaixo dos menus, tocar nele guarda e o botão pequeno que sobra tira de
+  novo.
 - Aparelhos da loja (`Config/Gadgets`, `GadgetService`): compra única em Gosma
   (`GadgetBuy(id)`), gravada em `data.Gadgets[id]` e replicada no atributo `Gadget_<Id>`. Hoje só o
   Radar. A janela da loja (`ShopHud`, no `BaitController`) lista iscas e aparelhos.
@@ -222,8 +222,9 @@ executados por `shared/Util/Loader`.
   `InMVP`, hoje até o 3), cobra `BaseLevels.Cost`, sobe `data.BaseLevel` e chama
   `BaseService:Rebuild` (refaz a base no mesmo terreno; `Built` repovoa câmaras e painéis e o
   dono volta ao Spawn). O nível vai ao cliente no atributo `BaseLevel`.
-- Tela do Laboratório: `LabController` (botão LAB / tecla L); no topo, a camiseta abre a Aparência e
-  a engrenagem, as Configurações.
+- Tela do Laboratório: `LabController` (botão LAB / tecla L), janela no desenho da carta
+  (`UI/Plate.Window`) com figura 3D e nível em pontinhos por item; no topo, a camiseta abre a
+  Aparência.
 
 ## Câmara de Mutação (Etapa 6)
 - `MutationService`: prompt "Mutar" no console da máquina (só o dono) → `MutationOffers`; o cliente
@@ -238,9 +239,10 @@ executados por `shared/Util/Loader`.
   no resultado `HoldSeconds` antes do fim.
 - Janelas de lista usam `client/UI/Window` (`Window.ListPanel`). Detalhes em `docs/MUTACAO.md`. Debug:
   `/mutacoes [n]`.
-- Toda janela é feita com `client/UI/Window` (faixa de segurança, cartões, `Window.Action` e
-  `Window.Price`) dentro de um `client/UI/Modal` (véu, acima do HUD, uma por vez). As
-  Configurações têm tela própria, por cima do menu.
+- Toda janela fica dentro de um `client/UI/Modal` (véu, acima do HUD, uma por vez). O desenho
+  novo é o da carta (`client/UI/Plate`: placa azul-escura, aba do nome, molduras, dica do BIP),
+  usado pelo menu, Laboratório e Aparência; loja, mercadores, mutação e as demais ainda usam
+  `client/UI/Window` (faixa de segurança), do qual `Window.Action` e `Window.Price` valem nas duas.
   Refino da HUD em `docs/HUD.md`.
 
 ## Roubo e defesa (Etapa 7)
@@ -285,7 +287,8 @@ executados por `shared/Util/Loader`.
 - Câmara de Mutação fechada nos 5 primeiros minutos do novato; a primeira é grátis (Radioativo).
 - Ganhos offline: `OfflineService` + `Logic/Offline` (50%, teto 4 h); janela no `OfflineController`.
 - Catálogo: `data.Catalog`, `Logic/Catalog`, atributos `Catalog_<Especie>`, `CatalogController`
-  (aba do relógio, botão RELÓGIO / tecla K). Todo jeito novo de ganhar alien passa pelo `AlienService`, que registra.
+  (aba do menu do relógio, tecla K). Todo jeito novo de ganhar alien passa pelo `AlienService`, que
+  registra.
 - Aviso que o novato precisa ver vai como `Toast` (tela); `Notice` só aparece no chat.
 - Debug: `/tutorial [reiniciar|pular|mutacao]`, `/fora <minutos>`.
 
@@ -298,14 +301,16 @@ executados por `shared/Util/Loader`.
   cima do menu leva o atributo `Takeover.Attribute`; quem redesenha a cada quadro confere o estado.
 - Proteção contra roubo no menu: `IntroService:GetMenuProtection` (acaba no `IntroFinished` ou em
   60 s), regra `VictimInMenu` em `Logic/Steal`.
-- Configurações (`SettingsController`, tecla P / engrenagem do Laboratório): volume e bipe do Detector, em
-  `data.Settings`, com `SettingsSet` validado no `SettingsService` e `State/Settings` no cliente.
+- Configurações (`SettingsController`, aba do menu / tecla P; na tela inicial, janela própria):
+  volume, bipe do Detector e cenas animadas, em `data.Settings`, com `SettingsSet` validado no `SettingsService` e `State/Settings` no cliente.
   Todo som novo entra no grupo do jogo com `State/Audio.Add`.
 
 ## Relógio holográfico
-- Detalhes em `docs/RELOGIO.md`. Menus "do jogador" (hoje o Catálogo) são abas de `client/UI/Watch`
-  (`Watch.Add`); LOJA, mercadores e consoles do mundo continuam janelas (`UI/Window`). Ideia de
+- Detalhes em `docs/RELOGIO.md`. O menu do jogo é o relógio (botão RELÓGIO no toque, MENU / tecla M
+  no teclado), com as abas Catálogo, Configurações e Controles em `client/UI/Watch` (`Watch.Add`).
+  Laboratório, Aparência, LOJA, mercadores e consoles do mundo continuam janelas. Ideia de
   computador de pulso, com desenho próprio (nada de arte ou layout de outro jogo).
+- No fim do tutorial o BIP sai do relógio (`Effects/WatchBip`, quando fala) e convida a abri-lo.
 - `WatchController` cuida de pose (`Effects/WatchPose`), câmera, feixe e fechamento;
   `WatchService` põe o relógio no pulso (`Logic/WatchLayout`) e o atributo `WatchOpen` (só visual).
 - Figuras 3D: `PortraitService` monta `ReplicatedStorage.Portraits`; o cliente usa `UI/Portrait`.
@@ -321,11 +326,12 @@ executados por `shared/Util/Loader`.
 - O servidor replica nos atributos do Player: `Gosma` (CurrencyService), `GosmaPerSecond` e
   `GosmaPending` (ChamberService, 1x/s). O HUD só lê atributos; nunca calcula economia.
 - Botões de ação e de menus só aparecem fora do teclado e mouse (`client/State/InputMode`,
-  por `UserInputService.PreferredInput`). No teclado há o quadro da isca, a dica do minigame e a
-  lista de controles (`ControlsController`, tecla H). Atalho novo entra também nessa lista.
+  por `UserInputService.PreferredInput`). No teclado há o quadro da isca, a dica do minigame, o
+  botão MENU (M) e a lista de controles na aba Controles do menu (`ControlsController`, tecla H).
+  Atalho novo entra também nessa lista.
 - No toque o meio da tela fica livre: Arpão (ou Bastão, com um ladrão perto), Isca, troca de isca
   e os botões do minigame se agrupam em volta do pulo do Roblox (`Logic/TouchLayout`, testado no
-  Lune; `client/State/TouchSlots`); LAB, LOJA e CATÁLOGO ficam numa linha no alto à esquerda
+  Lune; `client/State/TouchSlots`); LAB, LOJA e RELÓGIO ficam numa linha no alto à esquerda
   (`client/UI/MenuBar`), o radar abaixo dela (sem descer até o analógico), faixas de aviso no centro
   do alto com `TouchLayout.TopReserve`, e a barra do puxão vai para o topo.
 - Preferências do jogador (`client/State/Accessibility`): movimento novo na interface, na câmera ou
