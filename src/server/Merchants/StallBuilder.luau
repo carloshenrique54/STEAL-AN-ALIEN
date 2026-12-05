@@ -251,7 +251,7 @@ function Stall.Build(
 	if merchant then
 		CatalogNpc.Spawn("Keeper", merchant.Look, feet, model, function()
 			standIn:Destroy()
-		end)
+		end, true)
 	end
 	return model, prompt
 end

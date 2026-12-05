@@ -9,7 +9,7 @@ Estoque da Dona Cometa (pedido do usuário): cada jogador pode comprar 30 Comuns
 por ciclo de 30 minutos, que vira na hora cheia e na meia hora; o que comprou fica no perfil. A
 janela mostra quanto falta. Valores preliminares.
 
-A janela do Colecionador mostra um cartaz de procurado por espécie da visita
+A janela do Colecionador mostra um cartaz de procurado, de papel rasgado, por espécie da visita
 (`client/UI/WantedPoster`), com a recompensa de um sem mutação calculada no servidor (`Wanted` em
 `MerchantOpen`) e o carimbo "NA MOCHILA!".
 

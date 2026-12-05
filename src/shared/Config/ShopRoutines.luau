@@ -96,5 +96,6 @@ return table.freeze({
 	BlendSeconds = 0.45,
 	-- Parada com menos que isto pela frente não vale a viagem: o mercador espera a próxima.
 	WorthSeconds = 2,
+	Glide = table.freeze({ Seconds = 0.14, StartSpeed = 1, StopSpeed = 0.6, StopAfter = 0.12 }),
 	Routines = routines,
 })

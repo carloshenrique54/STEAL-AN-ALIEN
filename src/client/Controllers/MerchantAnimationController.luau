@@ -45,6 +45,8 @@ type Keeper = {
 	-- Onde está no caminho da loja; nil até o primeiro quadro.
 	Place: ShopRoutine.Place?,
 	Yaw: number,
+	-- O corpo na tela, atrás do ponto do caminho.
+	Body: ShopRoutine.Body?,
 	-- Ciclo das pernas e quanto de andar aparece (0 a 1).
 	Phase: number,
 	Walk: number,
@@ -96,6 +98,7 @@ local function keeperOf(model: Model, stall: Model): Keeper
 		Moment = nil,
 		Place = nil,
 		Yaw = 0,
+		Body = nil,
 		Phase = 0,
 		Walk = 0,
 		Activity = "",
@@ -145,29 +148,33 @@ local function move(stall: Model, model: Model, keeper: Keeper, visiting: boolea
 			spot, along = place.Spot, 0
 		end
 	end
-	local moved, way = 0, 1
+	local way = 1
 	if not place or calm then
 		place = { Spot = spot, Along = along }
 	else
-		place, moved, way = ShopRoutine.Follow(routine, place, spot, along, Routines.HurrySpeed * delta)
+		local _
+		place, _, way = ShopRoutine.Follow(routine, place, spot, along, Routines.HurrySpeed * delta)
 	end
 	local now = place :: ShopRoutine.Place
 	keeper.Place = now
 
-	local walking = moved > 0.4 * delta
-	local x, z, dx, dz = ShopRoutine.Point(routine, now.Spot, now.Along)
+	local x, z = ShopRoutine.Point(routine, now.Spot, now.Along)
+	local body, dx, dz = ShopRoutine.Glide(Routines.Glide, if calm then nil else keeper.Body, x, z, delta)
+	keeper.Body = body
+	local walking = body.Walking
 	local length = ShopRoutine.Length(routine, now.Spot)
 	local arrived = not walking and now.Spot == spot and math.abs(now.Along - length) < 0.05
+	local travel = math.sqrt(dx * dx + dz * dz)
 	local yaw = keeper.Yaw
-	if walking then
-		yaw = math.atan2(-dx * way, -dz * way)
+	if travel > Routines.Glide.StartSpeed * delta then
+		yaw = math.atan2(-dx, -dz)
 	elseif arrived then
 		local face = routine.Spots[now.Spot].Face
-		yaw = math.atan2(-(face[1] - x), -(face[2] - z))
+		yaw = math.atan2(-(face[1] - body.X), -(face[2] - body.Z))
 	end
-	keeper.Yaw = turnTo(keeper.Yaw, yaw, if calm then 1 else math.min(1, delta / Routines.TurnSeconds))
-	model:PivotTo(origin * CFrame.new(x, ShopLayout.Floor, z) * CFrame.Angles(0, keeper.Yaw, 0))
-	keeper.Phase = (keeper.Phase + moved / Routines.Stride) % 1
+	keeper.Yaw = turnTo(keeper.Yaw, yaw, if calm then 1 else 1 - math.exp(-delta / Routines.TurnSeconds))
+	model:PivotTo(origin * CFrame.new(body.X, ShopLayout.Floor, body.Z) * CFrame.Angles(0, keeper.Yaw, 0))
+	keeper.Phase = (keeper.Phase + travel / Routines.Stride) % 1
 
 	local activity: string? = nil
 	local prop: string? = nil
@@ -296,7 +303,7 @@ local function update(stall: Model, delta: number)
 	end
 	local calm = Accessibility.ReducedMotion()
 	if not calm then
-		ShopFx.Update(stall, Workspace:GetServerTimeNow())
+		ShopFx.Update(stall, os.clock())
 	end
 	local model = stall:FindFirstChild("Keeper")
 	if not model or not model:IsA("Model") then
@@ -312,6 +319,7 @@ local function update(stall: Model, delta: number)
 	-- De volta depois de ficar longe: já está onde a rotina manda.
 	if clock - keeper.Seen > 0.5 then
 		keeper.Place = nil
+		keeper.Body = nil
 		keeper.Clock = Workspace:GetServerTimeNow()
 		table.clear(keeper.Joints)
 	end

@@ -35,7 +35,42 @@ export type Plan = {
 	Elapsed: number,
 }
 
+export type GlideConfig = {
+	-- Quanto o corpo demora para alcançar o ponto do caminho: arranca, freia e faz curva macio.
+	Seconds: number,
+	-- Passa a andar acima de uma velocidade e só para depois de ficar abaixo da outra um tempo.
+	StartSpeed: number,
+	StopSpeed: number,
+	StopAfter: number,
+}
+
+export type Body = { X: number, Z: number, Walking: boolean, Slow: number }
+
 local ShopRoutine = {}
+
+-- O corpo na tela atrás do ponto (x, z) do caminho. Devolve o corpo novo e o deslocamento no quadro.
+function ShopRoutine.Glide(
+	config: GlideConfig,
+	body: Body?,
+	x: number,
+	z: number,
+	delta: number
+): (Body, number, number)
+	if not body then
+		return { X = x, Z = z, Walking = false, Slow = 0 }, 0, 0
+	end
+	local ease = 1 - math.exp(-delta / config.Seconds)
+	local dx, dz = (x - body.X) * ease, (z - body.Z) * ease
+	local speed = math.sqrt(dx * dx + dz * dz) / math.max(delta, 1e-4)
+	local walking = body.Walking
+	local slow = if speed < config.StopSpeed then body.Slow + delta else 0
+	if speed > config.StartSpeed then
+		walking = true
+	elseif slow >= config.StopAfter then
+		walking = false
+	end
+	return { X = body.X + dx, Z = body.Z + dz, Walking = walking, Slow = slow }, dx, dz
+end
 
 function ShopRoutine.Path(routine: Routine, spot: string): { { number } }
 	local target = routine.Spots[spot]

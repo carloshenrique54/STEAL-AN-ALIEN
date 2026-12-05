@@ -178,7 +178,8 @@ local function hammer(time: number, period: number, strike: number): number
 	elseif part < strike then
 		return 1 - (part - drop) / 0.12
 	end
-	return 0
+	-- Quica na bigorna em vez de ficar parado nela.
+	return 0.2 * math.sin((part - strike) / (1 - strike) * math.pi)
 end
 
 NpcMoves.HammerPeriod = 0.9
@@ -302,7 +303,7 @@ local activities: { [string]: (time: number, result: Pose) -> () } = {
 		result.Lift = 0.45 + 0.15 * wave(time, 3)
 	end,
 	Charge = function(time, result)
-		local buzz = wave(time, 0.18)
+		local buzz = wave(time, 0.5)
 		arm(result.Joints, "Right", 80, 22, 6, 12 * buzz)
 		arm(result.Joints, "Left", 80, 22, 6, -12 * buzz)
 		result.Joints.UpperTorso = { -8, 0, 0 }

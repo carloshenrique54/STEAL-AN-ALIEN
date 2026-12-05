@@ -36,7 +36,7 @@ end
 
 -- O corpo (um círculo) encosta na peça vista de cima? Redondas valem como círculo e peças só
 -- giradas no eixo vertical, como retângulo girado.
-local function touches(piece, x: number, z: number): boolean
+local function touches(piece, x: number, z: number, BODY: number): boolean
 	local dx, dz = x - piece.At[1], z - piece.At[3]
 	local upright = piece.Shape == "Cylinder" and math.abs(piece.Turn[3]) == 90
 	if piece.Shape == "Ball" or upright then
@@ -52,11 +52,11 @@ local function touches(piece, x: number, z: number): boolean
 	return math.abs(dx) < hx + BODY and math.abs(dz) < hz + BODY
 end
 
-local function hits(shop, x: number, z: number): string?
+local function hits(shop, x: number, z: number, size: number?): string?
 	for _, piece in shop.Pieces do
 		if piece.Solid then
 			local _, hy = extents(piece)
-			if piece.At[2] + hy > LOW and piece.At[2] - hy < HIGH and touches(piece, x, z) then
+			if piece.At[2] + hy > LOW and piece.At[2] - hy < HIGH and touches(piece, x, z, size or BODY) then
 				return piece.Name
 			end
 		end
@@ -105,6 +105,51 @@ return function()
 			lastX, lastZ = x, z
 		end
 		Check.that(jumps == 0, `{id}: rotina sem saltos ({jumps})`)
+
+		-- Na tela, com quadros irregulares: o passo não liga e desliga e o corpo não salta.
+		local body, place = nil, nil
+		local clock, runs, since, was = 0, {}, 0, false
+		local jerk, previous, crossing = 0, 0, {}
+		for index = 1, math.ceil(duration * 2 * 60) do
+			local delta = if index % 7 == 0 then 0.028 else 0.016
+			clock += delta
+			local plan = ShopRoutine.Sample(routine, ShopRoutines.WalkSpeed, clock)
+			if not place then
+				place = { Spot = plan.Spot, Along = plan.Along }
+			else
+				place =
+					ShopRoutine.Follow(routine, place, plan.Spot, plan.Along, ShopRoutines.HurrySpeed * delta)
+			end
+			local x, z = ShopRoutine.Point(routine, place.Spot, place.Along)
+			local dx, dz
+			body, dx, dz = ShopRoutine.Glide(ShopRoutines.Glide, body, x, z, delta)
+			local speed = math.sqrt(dx * dx + dz * dz) / delta
+			jerk = math.max(jerk, math.abs(speed - previous))
+			previous = speed
+			since += delta
+			if body.Walking ~= was then
+				table.insert(runs, since)
+				since, was = 0, body.Walking
+			end
+			if not routine.Floats and #crossing == 0 then
+				local piece = hits(shop, body.X, body.Z, 0.45)
+				if piece then
+					table.insert(crossing, `{place.Spot}/{piece}`)
+				end
+			end
+		end
+		local short = 0
+		for index = 2, #runs do
+			if runs[index] < 0.2 then
+				short += 1
+			end
+		end
+		Check.that(short == 0, `{id}: o passo não pisca ({short} trechos curtos)`)
+		Check.that(jerk < 1.6, `{id}: a velocidade não dá tranco ({jerk})`)
+		Check.that(
+			#crossing == 0,
+			`{id}: o corpo suavizado não atravessa móvel: {table.concat(crossing, ", ")}`
+		)
 
 		-- O seguidor volta ao meio antes de trocar de caminho e chega ao balcão.
 		local first = routine.Stops[1].Spot

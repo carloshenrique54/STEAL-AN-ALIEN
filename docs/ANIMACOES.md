@@ -70,6 +70,9 @@ O usuário testou as poses no jogo e aprovou; a lista não foi confirmada item a
   - Para não ter tranco entre gestos, os trechos entram e saem aos poucos (o teste confere que
     nenhum gesto salta de um quadro para o outro) e cada junta alcança a pose com um pequeno atraso
     (`SmoothSeconds`); o controlador comanda todas as juntas, sem voltar ao parado do Roblox.
+  - O corpo na tela vai atrás do ponto do caminho (`ShopRoutine.Glide`): arranca, freia e faz
+    curva macio, sem o passo piscar. O mercador não tem Animator (`CatalogNpc.Spawn` com `posed`):
+    nada disputa as juntas com o controlador.
   - Objetos na mão em `client/Effects/ShopProps`; ímã, lanternas, iscas, anéis e luzes das lojas em
     `client/Effects/ShopFx` (atributos `Motion`, `Group`, `Pivot`).
   - Com menos movimento, o mercador fica no balcão com gestos leves e a loja fica parada.
