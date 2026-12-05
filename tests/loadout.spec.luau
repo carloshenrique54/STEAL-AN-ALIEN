@@ -28,12 +28,16 @@ return function()
 	end
 
 	local default = Config.Default
-	Check.that(
-		Logic.Valid(Config, default.Tool, default.ToolColor, default.Pack, default.PackColor),
-		"o padrão é válido"
-	)
-	Check.that(not Logic.Valid(Config, "Bazuca", "Cyan", "Tank", "Cyan"), "ferramenta inventada")
-	Check.that(not Logic.Valid(Config, "Harpoon", "Cyan", "Tank", "Ouro"), "cor inventada")
+	Check.that(Logic.Valid(Config, default), "o padrão é válido")
+	local function with(field: string, value: string)
+		local choice = table.clone(default)
+		choice[field] = value
+		return choice
+	end
+	Check.that(not Logic.Valid(Config, with("Tool", "Bazuca")), "ferramenta inventada")
+	Check.that(not Logic.Valid(Config, with("PackColor", "Ouro")), "cor inventada")
+	Check.that(not Logic.Valid(Config, with("Watch", "Ampulheta")), "relógio inventado")
+	Check.that(not Logic.Valid(Config, with("WatchColor", "Ouro")), "cor de relógio inventada")
 	local clean = Logic.Sanitize(Config, { Tool = "Vacuum", Pack = "Sumiu", Chosen = true })
 	Check.that(clean.Tool == "Vacuum" and clean.Pack == default.Pack, "troca só o que não existe")
 	Check.that(clean.ToolColor == default.ToolColor and clean.Chosen, "completa o que falta")

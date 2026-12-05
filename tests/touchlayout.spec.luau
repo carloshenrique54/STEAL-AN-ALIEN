@@ -63,7 +63,7 @@ return function()
 		Check.that(layout.Harpoon.Width > layout.Bait.Width, `{label}: Arpão maior que a Isca`)
 
 		local menu = TouchLayout.Menu
-		local menuRight = menu.Left + menu.Widths.Lab + menu.Widths.Shop + menu.Widths.Watch + menu.Gap * 2
+		local menuRight = menu.Left + menu.Widths.Shop + menu.Widths.Watch + menu.Gap
 		local bannerLeft = TouchLayout.TopReserve / 2
 		Check.that(menuRight <= bannerLeft, `{label}: faixas do alto não cobrem os menus`)
 	end

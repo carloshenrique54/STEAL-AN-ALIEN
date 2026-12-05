@@ -1,29 +1,25 @@
 --!strict
--- O relógio no pulso esquerdo de cada personagem (Logic/WatchLayout) e o atributo WatchOpen, que
--- só serve para os outros verem quem está olhando para ele. Nada de jogo depende disso.
+-- O relógio no pulso esquerdo de cada personagem, no modelo e na cor escolhidos (atributos
+-- GearWatch e GearWatchColor), e o atributo WatchOpen, que só serve para os outros verem quem está
+-- olhando para ele. Nada de jogo depende disso.
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
-local WatchLayout = require(ReplicatedStorage.Shared.Logic.WatchLayout)
+local Gear = require(ReplicatedStorage.Shared.Visual.Gear)
 local NetServer = require(script.Parent.Parent.Net.NetServer)
-
-local NAME = "Watch"
 
 local WatchService = {}
 
-local function armOf(character: Model): BasePart?
+local function forearmOf(character: Model): (BasePart?, number, number)
 	for _ = 1, 50 do
-		local arm = character:FindFirstChild("LeftLowerArm") or character:FindFirstChild("Left Arm")
-		if arm and arm:IsA("BasePart") then
-			return arm
-		end
-		if not character.Parent then
-			return nil
+		local arm, length, middle = Gear.ForearmOf(character)
+		if arm or not character.Parent then
+			return arm, length, middle
 		end
 		task.wait(0.1)
 	end
-	return nil
+	return nil, 0, 0
 end
 
 local function attach(player: Player, character: Model)
@@ -34,37 +30,22 @@ local function attach(player: Player, character: Model)
 		end
 		task.wait(0.1)
 	end
-	local arm = armOf(character)
-	if not arm or player.Character ~= character or character:FindFirstChild(NAME) then
+	local arm, length, middle = forearmOf(character)
+	if not arm or player.Character ~= character then
 		return
 	end
-	-- No R6 o braço é uma peça só: o relógio fica na metade de baixo.
-	local whole = arm.Name == "Left Arm"
-	local length = if whole then arm.Size.Y / 2 else arm.Size.Y
-	local lower = if whole then -arm.Size.Y / 4 else 0
-
-	local model = Instance.new("Model")
-	model.Name = NAME
-	for _, spec in WatchLayout.Pieces(arm.Size.X, length, arm.Size.Z) do
-		local part = Instance.new("Part")
-		part.Name = spec.Name
-		part.Size = Vector3.new(spec.Size[1], spec.Size[2], spec.Size[3])
-		part.Color = Color3.fromHex(spec.Color)
-		part.Material = if spec.Neon then Enum.Material.Neon else Enum.Material.SmoothPlastic
-		part.CanCollide = false
-		part.CanQuery = false
-		part.CanTouch = false
-		part.CastShadow = false
-		part.Massless = true
-		local offset = CFrame.new(spec.Offset[1], spec.Offset[2] + lower, spec.Offset[3])
-		part.CFrame = arm.CFrame * offset
-		local weld = Instance.new("Weld")
-		weld.Part0 = arm
-		weld.Part1 = part
-		weld.C0 = offset
-		weld.Parent = part
-		part.Parent = model
+	local old = character:FindFirstChild(Gear.WatchName)
+	if old then
+		old:Destroy()
 	end
+	local origin = arm.CFrame * CFrame.new(0, middle, 0)
+	local model = Gear.Watch(
+		player:GetAttribute("GearWatch"),
+		player:GetAttribute("GearWatchColor"),
+		Vector3.new(arm.Size.X, length, arm.Size.Z),
+		origin
+	)
+	Gear.Weld(model, arm, origin)
 	model.Parent = character
 end
 
@@ -73,6 +54,23 @@ local function onPlayerAdded(player: Player)
 		player:SetAttribute("WatchOpen", nil)
 		attach(player, character)
 	end)
+	-- A escolha mudou (ou o perfil carregou): troca o relógio no pulso. Os dois atributos mudam
+	-- juntos; adiar junta tudo numa troca só.
+	local pending = false
+	local function refresh()
+		if pending then
+			return
+		end
+		pending = true
+		task.defer(function()
+			pending = false
+			if player.Character then
+				attach(player, player.Character)
+			end
+		end)
+	end
+	player:GetAttributeChangedSignal("GearWatch"):Connect(refresh)
+	player:GetAttributeChangedSignal("GearWatchColor"):Connect(refresh)
 	if player.Character then
 		task.spawn(attach, player, player.Character)
 	end

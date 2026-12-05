@@ -1,4 +1,4 @@
-# Aparência: ferramenta de captura e mochila
+# Aparência: ferramenta de captura, mochila e relógio
 
 Pedido do usuário em 05/12/2026: antes de começar o jogo, a pessoa customiza a mochila e a
 ferramenta de captura (arpão, aspirador e uma terceira), como numa criação de personagem.
@@ -9,7 +9,9 @@ ferramenta de captura (arpão, aspirador e uma terceira), como numa criação de
   Trator (emissor com anéis, facho verde). O Raio Trator foi a terceira escolhida porque a Rede
   Lançadora já está no GDD como item de atualização.
 - **Mochilas:** Tanque, Redoma, Foguete e Gaiola. Todas mostram as bolinhas dos aliens.
-- **Cores:** 8, separadas para a ferramenta e para a mochila.
+- **Relógios:** Clássico, Redondo, Robusto e Sonar (`Logic/WatchLayout`). A cor pinta a caixa e a
+  tela, e também a borda, as abas e o feixe do holograma. Desde 05/12/2026.
+- **Cores:** 8, separadas para a ferramenta, a mochila e o relógio.
 - Tudo grátis e **só visual**. O GDD prevê skins do Arpão, da Mochila e do Bastão entre os itens
   pagos: se isso vier, estas opções são a base de graça.
 - Modelos desenhados em peças pelo código (`Logic/GearLayout`); nenhum asset de terceiros.
@@ -17,9 +19,10 @@ ferramenta de captura (arpão, aspirador e uma terceira), como numa criação de
 ## Como funciona
 
 - No primeiro JOGAR (perfil sem escolha confirmada) a tela abre antes do jogo; fechar sem
-  confirmar volta ao menu. Depois: botão APARÊNCIA do menu ou a camiseta no topo do Laboratório.
+  confirmar volta ao menu. Depois: botão APARÊNCIA do menu ou a camiseta no topo do Laboratório
+  (computador da base).
 - Prévia 3D do próprio avatar, que gira arrastando.
-- O cliente manda `LoadoutSet(ferramenta, cor, mochila, cor)`; o servidor valida os ids, grava em
+- O cliente manda `LoadoutSet(ferramenta, cor, mochila, cor, relógio, cor)`; o servidor valida os ids, grava em
   `data.Loadout` e remonta o equipamento. No meio de um puxão a troca é recusada.
 - Acessórios de costas do avatar ficam invisíveis no jogo e na prévia: tapariam a mochila e as
   bolinhas dos aliens.
@@ -42,6 +45,7 @@ Faltam a captura com o Aspirador, o cabo vermelho no tranco, o roubo e dois joga
 6. Carregar um alien roubado e dar com o Bastão: a ferramenta some.
 7. Celular simulado (Galaxy A06): tudo cabe na tela da Aparência e os botões do menu não encostam.
 8. Dois jogadores: um vê o equipamento do outro.
+9. Aba RELÓGIO: os quatro modelos e as cores na prévia; confirmar e conferir o pulso e o menu (M).
 
 ## A rever
 

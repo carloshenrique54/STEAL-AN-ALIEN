@@ -9,9 +9,9 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Workspace = game:GetService("Workspace")
 
 local WatchLayout = require(ReplicatedStorage.Shared.Logic.WatchLayout)
+local Gear = require(ReplicatedStorage.Shared.Visual.Gear)
 local Props = require(script.Parent.Parent.Intro.Props)
 local Accessibility = require(script.Parent.Parent.State.Accessibility)
-local Theme = require(script.Parent.Parent.UI.Theme)
 
 local SCALE = 0.34
 local SMALLEST = 0.03
@@ -32,7 +32,8 @@ local function build(): (Model, Part, Attachment, Beam)
 		end
 	end
 
-	local anchor = Props.Part(bip, Vector3.one * 0.1, CFrame.new(0, -1.7, 0), Theme.Colors.Accent)
+	local accent = Gear.WatchGlow(Players.LocalPlayer:GetAttribute("GearWatchColor"))
+	local anchor = Props.Part(bip, Vector3.one * 0.1, CFrame.new(0, -1.7, 0), accent)
 	anchor.Transparency = 1
 	local bottom = Instance.new("Attachment")
 	bottom.Parent = anchor
@@ -40,7 +41,7 @@ local function build(): (Model, Part, Attachment, Beam)
 	local beam = Instance.new("Beam")
 	beam.Attachment0 = wrist
 	beam.Attachment1 = bottom
-	beam.Color = ColorSequence.new(Theme.Colors.Accent)
+	beam.Color = ColorSequence.new(accent)
 	beam.Transparency = NumberSequence.new(0.35, 0.85)
 	beam.FaceCamera = true
 	beam.LightInfluence = 0

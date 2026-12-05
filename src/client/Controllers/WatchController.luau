@@ -81,7 +81,7 @@ local function hologramBeam(): (Beam, Part, Attachment)
 	local beam = Instance.new("Beam")
 	beam.Attachment0 = start
 	beam.Attachment1 = finish
-	beam.Color = ColorSequence.new(Theme.Colors.Accent)
+	beam.Color = ColorSequence.new(Watch.Accent())
 	beam.Transparency = NumberSequence.new(0.35, 0.8)
 	beam.FaceCamera = true
 	beam.LightInfluence = 0

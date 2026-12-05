@@ -1,12 +1,13 @@
 --!strict
 -- Tela de aparência, no desenho da carta, como a criação de um personagem: prévia do avatar de um
--- lado; ferramenta ou mochila, modelo e cor do outro. Abre antes do primeiro jogo, pelo menu ou
--- pelo Laboratório. Só manda a escolha (LoadoutSet); o servidor valida e grava.
+-- lado; ferramenta, mochila ou relógio, modelo e cor do outro. Abre antes do primeiro jogo, pelo
+-- menu ou pelo Laboratório. Só manda a escolha (LoadoutSet); o servidor valida e grava.
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Loadout = require(ReplicatedStorage.Shared.Config.Loadout)
+local Gear = require(ReplicatedStorage.Shared.Visual.Gear)
 local Takeover = require(script.Parent.Parent.Intro.Takeover)
 local NetClient = require(script.Parent.Parent.Net.NetClient)
 local GearPreview = require(script.Parent.Parent.UI.GearPreview)
@@ -14,6 +15,7 @@ local Icons = require(script.Parent.Parent.UI.Icons)
 local Kit = require(script.Parent.Parent.UI.Kit)
 local Modal = require(script.Parent.Parent.UI.Modal)
 local Plate = require(script.Parent.Parent.UI.Plate)
+local Portrait = require(script.Parent.Parent.UI.Portrait)
 local Theme = require(script.Parent.Parent.UI.Theme)
 local Window = require(script.Parent.Parent.UI.Window)
 
@@ -26,6 +28,16 @@ local PREVIEW_SHARE = 0.36
 local OPTION_HEIGHT = 70
 local SWATCH_HEIGHT = 44
 local CONFIRM_HEIGHT = 52
+local FIGURE_HEIGHT = 44
+-- Vira a figura do relógio com a tela (que olha para -X) para a câmera.
+local WATCH_YAW = 65
+
+-- As abas: o que cada uma escolhe no rascunho.
+local TABS: { { View: GearPreview.View, Title: string, Model: string, Color: string } } = {
+	{ View = "Tool", Title = "FERRAMENTA", Model = "Tool", Color = "ToolColor" },
+	{ View = "Pack", Title = "MOCHILA", Model = "Pack", Color = "PackColor" },
+	{ View = "Watch", Title = "RELÓGIO", Model = "Watch", Color = "WatchColor" },
+}
 
 local WardrobeController = {}
 
@@ -75,8 +87,10 @@ local function build(): Screen
 		ToolColor = Loadout.Default.ToolColor,
 		Pack = Loadout.Default.Pack,
 		PackColor = Loadout.Default.PackColor,
+		Watch = Loadout.Default.Watch,
+		WatchColor = Loadout.Default.WatchColor,
 	}
-	local tab: GearPreview.View = "Tool"
+	local tab = TABS[1]
 	local confirmed = false
 
 	local tabs = frame(
@@ -115,28 +129,25 @@ local function build(): Screen
 	confirm.Root.Position = UDim2.fromScale(0, 1)
 	confirm.Root.Size = UDim2.new(1, 0, 0, CONFIRM_HEIGHT)
 
-	local toolTab = Window.Action(tabs, "ToolTab", "FERRAMENTA", Colors.Accent)
-	share(toolTab.Root, 1, 2, Modal.CloseSize)
-	local packTab = Window.Action(tabs, "PackTab", "MOCHILA", Colors.Accent)
-	share(packTab.Root, 2, 2, Modal.CloseSize)
+	-- O rascunho lido pelo nome do campo da aba.
+	local fields = draft :: any
+
+	local tabButtons: { Window.Action } = {}
+	for index, entry in TABS do
+		local button = Window.Action(tabs, `{entry.View}Tab`, entry.Title, Colors.Accent)
+		share(button.Root, index, #TABS, Modal.CloseSize)
+		tabButtons[index] = button
+	end
 
 	local render: () -> ()
 
-	local function option(
-		index: number,
-		count: number,
-		id: string,
-		title: string,
-		icon: string,
-		tint: Color3?
-	)
-		local chosen = (if tab == "Tool" then draft.Tool else draft.Pack) == id
+	-- Um modelo para escolher; `draw` põe a figura dele no botão.
+	local function option(index: number, count: number, id: string, title: string, draw: (face: Frame) -> ())
+		local chosen = fields[tab.Model] == id
 		local button =
 			Kit.Button(options, id, if chosen then Colors.Accent else Colors.Light, Theme.Radius.Small)
 		share(button.Root, index, count, OPTION_HEIGHT)
-		local drawing = Icons.new(button.Face, icon, UDim2.fromOffset(34, 34), tint)
-		drawing.AnchorPoint = Vector2.new(0.5, 0)
-		drawing.Position = UDim2.new(0.5, 0, 0, 4)
+		draw(button.Face)
 		local label = Kit.Label(button.Face, "Label", title, Theme.TextSize.Small, Colors.Text)
 		label.Position = UDim2.new(0, 2, 1, -22)
 		label.Size = UDim2.new(1, -4, 0, 20)
@@ -145,31 +156,54 @@ local function build(): Screen
 		limit.MaxTextSize = Theme.TextSize.Small
 		limit.Parent = label
 		button.Root.Activated:Connect(function()
-			if tab == "Tool" then
-				draft.Tool = id
-			else
-				draft.Pack = id
-			end
+			fields[tab.Model] = id
 			render()
 		end)
 	end
 
+	local function icon(name: string, tint: Color3?): (face: Frame) -> ()
+		return function(face: Frame)
+			local drawing = Icons.new(face, name, UDim2.fromOffset(34, 34), tint)
+			drawing.AnchorPoint = Vector2.new(0.5, 0)
+			drawing.Position = UDim2.new(0.5, 0, 0, 4)
+		end
+	end
+
+	-- Os relógios se distinguem pelo formato: a figura é o próprio modelo, em 3D.
+	local function watchFigure(styleId: string): (face: Frame) -> ()
+		return function(face: Frame)
+			local holder = frame(face, "Figure", UDim2.fromOffset(4, 3), UDim2.new(1, -8, 0, FIGURE_HEIGHT))
+			holder.BackgroundTransparency = 0
+			holder.BackgroundColor3 = Plate.Slot
+			holder.BorderSizePixel = 0
+			Kit.Corner(holder, Theme.Radius.Small)
+			local model = Gear.Watch(styleId, draft.WatchColor, Vector3.one, CFrame.identity)
+			Portrait.model(holder, model, WATCH_YAW)
+		end
+	end
+
 	function render()
-		toolTab.Paint("FERRAMENTA", Colors.Accent, tab == "Tool")
-		packTab.Paint("MOCHILA", Colors.Accent, tab == "Pack")
+		for index, entry in TABS do
+			tabButtons[index].Paint(entry.Title, Colors.Accent, tab == entry)
+		end
 		options:ClearAllChildren()
-		local colorId = if tab == "Tool" then draft.ToolColor else draft.PackColor
-		if tab == "Tool" then
+		local colorId: string = fields[tab.Color]
+		if tab.View == "Tool" then
 			for index, tool in Loadout.Tools do
-				option(index, #Loadout.Tools, tool.Id, tool.DisplayName, tool.Icon, nil)
+				option(index, #Loadout.Tools, tool.Id, tool.DisplayName, icon(tool.Icon, nil))
 			end
 			pitch.Text = Loadout.ToolById[draft.Tool].Pitch
-		else
+		elseif tab.View == "Pack" then
 			local tint = Color3.fromHex(Loadout.ColorById[draft.PackColor].Hex)
 			for index, pack in Loadout.Packs do
-				option(index, #Loadout.Packs, pack.Id, pack.DisplayName, "Backpack", tint)
+				option(index, #Loadout.Packs, pack.Id, pack.DisplayName, icon("Backpack", tint))
 			end
 			pitch.Text = Loadout.PackById[draft.Pack].Pitch
+		else
+			for index, watch in Loadout.Watches do
+				option(index, #Loadout.Watches, watch.Id, watch.DisplayName, watchFigure(watch.Id))
+			end
+			pitch.Text = Loadout.WatchById[draft.Watch].Pitch
 		end
 		for id, check in checks do
 			check.Visible = id == colorId
@@ -186,30 +220,33 @@ local function build(): Screen
 		check.Position = UDim2.fromScale(0.5, 0.5)
 		checks[color.Id] = check
 		button.Root.Activated:Connect(function()
-			if tab == "Tool" then
-				draft.ToolColor = color.Id
-			else
-				draft.PackColor = color.Id
-			end
+			fields[tab.Color] = color.Id
 			render()
 		end)
 	end
 
-	local function look(to: GearPreview.View)
+	local function look(to: typeof(TABS[1]))
 		tab = to
-		preview.Look(to)
+		preview.Look(to.View)
 		render()
 	end
-	toolTab.Root.Activated:Connect(function()
-		look("Tool")
-	end)
-	packTab.Root.Activated:Connect(function()
-		look("Pack")
-	end)
+	for index, entry in TABS do
+		tabButtons[index].Root.Activated:Connect(function()
+			look(entry)
+		end)
+	end
 	panel.Close.Activated:Connect(modal.Close)
 	confirm.Root.Activated:Connect(function()
 		confirmed = true
-		NetClient.Send("LoadoutSet", draft.Tool, draft.ToolColor, draft.Pack, draft.PackColor)
+		NetClient.Send(
+			"LoadoutSet",
+			draft.Tool,
+			draft.ToolColor,
+			draft.Pack,
+			draft.PackColor,
+			draft.Watch,
+			draft.WatchColor
+		)
 		modal.Close()
 	end)
 
@@ -237,8 +274,10 @@ local function build(): Screen
 			draft.ToolColor = saved("GearToolColor", Loadout.Default.ToolColor)
 			draft.Pack = saved("GearPack", Loadout.Default.Pack)
 			draft.PackColor = saved("GearPackColor", Loadout.Default.PackColor)
+			draft.Watch = saved("GearWatch", Loadout.Default.Watch)
+			draft.WatchColor = saved("GearWatchColor", Loadout.Default.WatchColor)
 			modal.Open()
-			look("Tool")
+			look(TABS[1])
 			-- No meio de um puxão a janela não abre: quem pediu não pode ficar esperando.
 			if not modal.Gui.Enabled and waiting then
 				local callback = waiting

@@ -1,5 +1,5 @@
 --!strict
--- Botões de menu do toque (LAB, LOJA, RELÓGIO) numa linha no alto à esquerda: ícone em cima,
+-- Botões de menu do toque (LOJA, RELÓGIO) numa linha no alto à esquerda: ícone em cima,
 -- nome embaixo. Cada controller põe o seu. No teclado não aparecem (há os atalhos) e somem
 -- durante o puxão.
 

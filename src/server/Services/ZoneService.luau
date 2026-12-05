@@ -16,6 +16,7 @@ local Types = require(ReplicatedStorage.Shared.Types)
 local FenceBuilder = require(script.Parent.Parent.Map.FenceBuilder)
 local CurrencyService = require(script.Parent.CurrencyService)
 local DataService = require(script.Parent.DataService)
+local LabService = require(script.Parent.LabService)
 local NetServer = require(script.Parent.Parent.Net.NetServer)
 
 -- Cercas derrubadas por um evento: passa quem quiser, mas caçar continua exigindo a credencial.
@@ -89,7 +90,7 @@ end
 local function onBuy(player: Player, ...: any)
 	local zone = Zones.ById[(...) :: string]
 	local data = DataService:GetData(player)
-	if not zone or not data then
+	if not zone or not data or not LabService:Require(player) then
 		return
 	end
 	local block = ZoneAccess.PurchaseBlock(zone, data.Credentials)

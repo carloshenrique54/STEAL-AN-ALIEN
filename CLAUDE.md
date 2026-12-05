@@ -52,7 +52,7 @@ executados por `shared/Util/Loader`.
 - `PlotService` atribui um dos 8 terrenos (anel de raio `Plots.RingRadius`, perto da borda do mapa)
   quando o perfil carrega e libera na saída.
 - `BaseService` monta a base via `server/Base/BaseBuilder` (greybox). A hierarquia
-  documentada no topo do BaseBuilder (Door, Chambers/ChamberN, CollectPanel, Spawn)
+  documentada no topo do BaseBuilder (Door, Chambers/ChamberN, CollectPanel, LabComputer, Spawn)
   é o contrato dos outros sistemas: manter os nomes ao trocar pela arte final.
 - Geometria pura em `shared/Logic/BaseLayout` (testada no Lune).
 
@@ -197,16 +197,18 @@ executados por `shared/Util/Loader`.
   confere distância, o que o mercador aceita, cota da visita e preço. Debug:
   `/mercador [colecionador|cosmico|fim]`.
 
-## Aparência (ferramenta e mochila)
+## Aparência (ferramenta, mochila e relógio)
 - Detalhes e roteiro de teste em `docs/APARENCIA.md`. Opções em `Config/Loadout`, modelos como listas
   de peças em `Logic/GearLayout` (puro, testado), montados por `shared/Visual/Gear`.
 - É só visual: Arpão, Aspirador e Raio Trator têm o mesmo alcance e puxão; as mochilas, a mesma
   capacidade. No código o sistema de captura continua se chamando Arpão (`Harpoon`).
 - `data.Loadout` salvo no perfil; `LoadoutSet` validado no `LoadoutService`, que replica `GearTool`,
-  `GearToolColor`, `GearPack`, `GearPackColor`, `GearChosen` e põe a ferramenta na mão. Quem ocupa a
+  `GearToolColor`, `GearPack`, `GearPackColor`, `GearWatch`, `GearWatchColor`, `GearChosen` e põe a
+  ferramenta na mão. O relógio no pulso é do `WatchService` (modelos em `Logic/WatchLayout`, montados
+  por `Gear.Watch`); a cor dele pinta o holograma (`Watch.Accent`, `Gear.WatchGlow`). Quem ocupa a
   mão usa `LoadoutService:Stow`.
 - Tela em `WardrobeController` (prévia em `client/UI/GearPreview`): obrigatória no primeiro JOGAR,
-  depois pelo botão APARÊNCIA do menu e pela camiseta no topo do Laboratório.
+  depois pelo botão APARÊNCIA do menu e pela camiseta no topo do Laboratório (no computador da base).
 - Toda ferramenta nova mantém o aviso de tranco: o cabo (`client/Effects/Cable`, estilo em
   `Config/Loadout`) fica vermelho e treme, e nenhum estilo usa vermelho fora disso.
 
@@ -222,7 +224,9 @@ executados por `shared/Util/Loader`.
   `InMVP`, hoje até o 3), cobra `BaseLevels.Cost`, sobe `data.BaseLevel` e chama
   `BaseService:Rebuild` (refaz a base no mesmo terreno; `Built` repovoa câmaras e painéis e o
   dono volta ao Spawn). O nível vai ao cliente no atributo `BaseLevel`.
-- Tela do Laboratório: `LabController` (botão LAB / tecla L), janela no desenho da carta
+- Tela do Laboratório: aberta no computador da base (`LabService`, prompt "Usar", remote `LabOpen`;
+  `Config/Lab`). Toda compra dela passa por `LabService:Require` (junto ao próprio computador).
+  `LabController`: janela no desenho da carta
   (`UI/Plate.Window`) com figura 3D e nível em pontinhos por item; no topo, a camiseta abre a
   Aparência.
 
@@ -312,7 +316,8 @@ executados por `shared/Util/Loader`.
   computador de pulso, com desenho próprio (nada de arte ou layout de outro jogo).
 - No fim do tutorial o BIP sai do relógio (`Effects/WatchBip`, quando fala) e convida a abri-lo.
 - `WatchController` cuida de pose (`Effects/WatchPose`), câmera, feixe e fechamento;
-  `WatchService` põe o relógio no pulso (`Logic/WatchLayout`) e o atributo `WatchOpen` (só visual).
+  `WatchService` põe o relógio no pulso, no modelo e na cor escolhidos, e o atributo `WatchOpen`
+  (só visual).
 - Figuras 3D: `PortraitService` monta `ReplicatedStorage.Portraits`; o cliente usa `UI/Portrait`.
   Cartas: `Config/AlienCards` (todas as espécies), `UI/AlienCard` e `UI/CardReveal`.
 
@@ -331,7 +336,7 @@ executados por `shared/Util/Loader`.
   Atalho novo entra também nessa lista.
 - No toque o meio da tela fica livre: Arpão (ou Bastão, com um ladrão perto), Isca, troca de isca
   e os botões do minigame se agrupam em volta do pulo do Roblox (`Logic/TouchLayout`, testado no
-  Lune; `client/State/TouchSlots`); LAB, LOJA e RELÓGIO ficam numa linha no alto à esquerda
+  Lune; `client/State/TouchSlots`); LOJA e RELÓGIO ficam numa linha no alto à esquerda
   (`client/UI/MenuBar`), o radar abaixo dela (sem descer até o analógico), faixas de aviso no centro
   do alto com `TouchLayout.TopReserve`, e a barra do puxão vai para o topo.
 - Preferências do jogador (`client/State/Accessibility`): movimento novo na interface, na câmera ou

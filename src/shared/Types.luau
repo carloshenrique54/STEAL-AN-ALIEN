@@ -49,13 +49,15 @@ export type PlayerData = {
 	},
 	-- Já saiu do menu alguma vez (a abertura não toca de novo sozinha).
 	IntroSeen: boolean,
-	-- Aparência da ferramenta de captura e da mochila (Config/Loadout); Chosen depois da primeira
-	-- confirmação.
+	-- Aparência da ferramenta de captura, da mochila e do relógio (Config/Loadout); Chosen depois da
+	-- primeira confirmação.
 	Loadout: {
 		Tool: string,
 		ToolColor: string,
 		Pack: string,
 		PackColor: string,
+		Watch: string,
+		WatchColor: string,
 		Chosen: boolean,
 	},
 	-- Espécies cuja cena de primeiro encontro o jogador já viu.

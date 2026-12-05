@@ -8,6 +8,8 @@ moderno e fofo, com o personagem olhando para ele e a tela saindo como holograma
 - O relógio é o menu do jogo, com três abas: Catálogo, Configurações e Controles. Abre no M.
 - Laboratório e Aparência são janelas próprias, no mesmo desenho. LOJA e mercadores também são
   janelas.
+- O Laboratório abre só num computador dentro da base (pedido depois do teste).
+- O relógio é personalizável: quatro modelos e as oito cores, na aba RELÓGIO da Aparência.
 - Desenho: o da carta aprovada (placa azul-escura, aba grande, moldura colorida, dica amarela).
   Substitui o holograma claro da primeira versão; a borda e o feixe ciano continuam.
 - A tela do JOGAR entra no estilo numa rodada seguinte.
@@ -28,7 +30,11 @@ moderno e fofo, com o personagem olhando para ele e a tela saindo como holograma
   própria.
 - **Controles:** no teclado, as teclas; no toque, o que cada botão faz. Substitui o quadro antigo;
   no canto inferior esquerdo ficou o botão MENU (M).
-- **Laboratório** (LAB / L): base, equipamento e credenciais, cada um com figura 3D
+- **Computador do Laboratório:** na parede esquerda da base, depois da Trava. Prompt "Usar" só para
+  o dono; o servidor recusa compras longe dele; a janela fecha ao se afastar. Melhorar a base leva o
+  dono ao Spawn, então a janela fecha.
+- **Relógios:** a cor escolhida pinta também o holograma.
+- **Laboratório:** base, equipamento e credenciais, cada um com figura 3D
   (`Logic/GearLayout.Figures`; Arpão e Mochila usam o modelo escolhido pelo jogador), nível em
   pontinhos, "agora → depois" e reação ao comprar.
 - **Aparência:** mesma tela de antes no desenho novo, com a moldura na cor escolhida.
@@ -51,8 +57,9 @@ Ainda não testado:
 2. M: três abas. K, P e H vão direto; M de novo fecha. Botão MENU (M) no canto.
 3. Catálogo no desenho escuro; tocar numa descoberta.
 4. Configurações: volume, bipe e cenas.
-5. L: Laboratório; figuras, pontinhos, comprar com `/gosma 100000`.
-6. Camiseta no topo do Laboratório: Aparência, trocar e confirmar. `/resetdados` e JOGAR para a
+5. Computador na base (E): figuras, pontinhos, comprar com `/gosma 100000`; afastar fecha. Melhorar
+   a base e ver o computador na base nova. Na base de outro jogador o aviso não aparece.
+6. Camiseta no topo do Laboratório (aba RELÓGIO: modelos e cores): Aparência, trocar e confirmar. `/resetdados` e JOGAR para a
    escolha obrigatória.
 7. `/tutorial reiniciar`: o BIP sai do pulso; jogar até o fim e ver o convite com ABRIR.
-8. Simulador de celular: botões LAB, LOJA e RELÓGIO, altura das janelas e rolagem.
+8. Simulador de celular: botões LOJA e RELÓGIO, altura das janelas e rolagem.

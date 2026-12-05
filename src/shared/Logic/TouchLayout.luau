@@ -31,7 +31,7 @@ TouchLayout.Menu = table.freeze({
 	Top = 8,
 	Gap = GAP,
 	Height = 56,
-	Widths = table.freeze({ Lab = 56, Shop = 56, Watch = 68 }),
+	Widths = table.freeze({ Shop = 56, Watch = 68 }),
 })
 
 -- As faixas do alto (roubo, evento, tutorial) ficam no centro, com a largura da tela menos isto,

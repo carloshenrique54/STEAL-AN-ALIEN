@@ -1,17 +1,18 @@
 --!strict
--- Laboratório (botão LAB / tecla L), janela própria no desenho da carta: a base, o equipamento e
--- as credenciais, cada um com a sua figura, o nível em pontinhos, o que muda e o botão. No topo, a
+-- Laboratório, aberto no computador da base, no desenho da carta: a base, o equipamento e as
+-- credenciais, cada um com a sua figura, o nível em pontinhos, o que muda e o botão. No topo, a
 -- camiseta abre a Aparência. Quem melhora é o servidor.
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
 local TweenService = game:GetService("TweenService")
-local UserInputService = game:GetService("UserInputService")
 
 local Backpack = require(ReplicatedStorage.Shared.Config.Backpack)
 local BaseLevels = require(ReplicatedStorage.Shared.Config.BaseLevels)
 local Detector = require(ReplicatedStorage.Shared.Config.Detector)
 local Harpoon = require(ReplicatedStorage.Shared.Config.Harpoon)
+local Config = require(ReplicatedStorage.Shared.Config.Lab)
 local Loadout = require(ReplicatedStorage.Shared.Config.Loadout)
 local Rarities = require(ReplicatedStorage.Shared.Config.Rarities)
 local Security = require(ReplicatedStorage.Shared.Config.Security)
@@ -26,7 +27,6 @@ local NetClient = require(script.Parent.Parent.Net.NetClient)
 local Accessibility = require(script.Parent.Parent.State.Accessibility)
 local Icons = require(script.Parent.Parent.UI.Icons)
 local Kit = require(script.Parent.Parent.UI.Kit)
-local MenuBar = require(script.Parent.Parent.UI.MenuBar)
 local Modal = require(script.Parent.Parent.UI.Modal)
 local Plate = require(script.Parent.Parent.UI.Plate)
 local Portrait = require(script.Parent.Parent.UI.Portrait)
@@ -338,6 +338,12 @@ local function credentialRow(list: Instance, zone: Zones.Zone, order: number)
 	end)
 end
 
+local function rootPosition(): Vector3?
+	local character = player.Character
+	local root = character and character:FindFirstChild("HumanoidRootPart")
+	return if root and root:IsA("BasePart") then root.Position else nil
+end
+
 function LabController:Start()
 	local modal = Modal.new("LabWindow", player:WaitForChild("PlayerGui"))
 	-- Em telas baixas (celular) a janela ocupa a altura toda e a lista rola.
@@ -392,18 +398,19 @@ function LabController:Start()
 		end
 	end)
 
-	MenuBar.Add({
-		Name = "LabButton",
-		Id = "Lab",
-		Order = 1,
-		Label = "LAB",
-		Color = Colors.Accent,
-		Icon = "Flask",
-		Activated = modal.Toggle,
-	})
-	UserInputService.InputBegan:Connect(function(input, processed)
-		if not processed and input.KeyCode == Enum.KeyCode.L then
-			modal.Toggle()
+	-- Quem abre é o computador da base; saiu de perto dele, a janela some.
+	local openedAt: Vector3? = nil
+	NetClient.On("LabOpen", function()
+		openedAt = rootPosition()
+		modal.Open()
+	end)
+	RunService.Heartbeat:Connect(function()
+		if not modal.Gui.Enabled then
+			return
+		end
+		local from, now = openedAt, rootPosition()
+		if from and now and (now - from).Magnitude > Config.CloseDistance then
+			modal.Close()
 		end
 	end)
 end

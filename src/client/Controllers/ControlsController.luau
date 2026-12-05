@@ -28,7 +28,7 @@ local KEYBOARD: { { string } } = {
 	{ "T", "Trocar de isca" },
 	{ "B", "Loja (iscas e radar)" },
 	{ "V", "Radar: tirar ou guardar" },
-	{ "L", "Laboratório" },
+	{ "E (no computador)", "Laboratório e aparência" },
 	{ "K", "Menu: catálogo" },
 	{ "P", "Menu: configurações" },
 	{ "H", "Menu: controles" },
@@ -44,7 +44,7 @@ local KEYBOARD: { { string } } = {
 
 local TOUCH: { { string } } = {
 	{ "RELÓGIO", "Este menu" },
-	{ "LAB", "Base, equipamento e credenciais" },
+	{ "Computador da base", "Laboratório e aparência" },
 	{ "LOJA", "Iscas e radar" },
 	{ "Botão do Arpão", "Capturar o alien" },
 	{ "Botões do puxão", "Puxar conforme o desafio" },

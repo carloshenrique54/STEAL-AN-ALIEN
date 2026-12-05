@@ -1,6 +1,7 @@
 --!strict
--- Aparência do caçador: ferramenta de captura, mochila e as cores. É só visual: alcance, puxão e
--- capacidade são os mesmos em todas as escolhas (os modelos ficam em Logic/GearLayout).
+-- Aparência do caçador: ferramenta de captura, mochila, relógio e as cores. É só visual: alcance,
+-- puxão e capacidade são os mesmos em todas as escolhas (modelos em Logic/GearLayout e
+-- Logic/WatchLayout).
 
 export type Cable = {
 	-- Nunca vermelho nem laranja: o vermelho é o aviso de tranco.
@@ -24,6 +25,8 @@ export type Tool = {
 export type Pack = { Id: string, DisplayName: string, Pitch: string }
 
 export type Color = { Id: string, DisplayName: string, Hex: string }
+
+export type Watch = { Id: string, DisplayName: string, Pitch: string }
 
 local tools: { Tool } = {
 	{
@@ -59,6 +62,14 @@ local packs: { Pack } = {
 	{ Id = "Cage", DisplayName = "Gaiola", Pitch = "Barras de energia à mostra." },
 }
 
+-- Relógio do laboratório (o menu do jogo), no pulso esquerdo; modelos em Logic/WatchLayout.
+local watches: { Watch } = {
+	{ Id = "Classic", DisplayName = "Clássico", Pitch = "Mostrador quadrado com anteninha." },
+	{ Id = "Round", DisplayName = "Redondo", Pitch = "Disco de aro claro e ponteiro." },
+	{ Id = "Rugged", DisplayName = "Robusto", Pitch = "Para-choques nos cantos: aguenta tombo." },
+	{ Id = "Sonar", DisplayName = "Sonar", Pitch = "Comprido, com parabólica ao lado da tela." },
+}
+
 local colors: { Color } = {
 	{ Id = "Cyan", DisplayName = "Ciano", Hex = "#00C8E6" },
 	{ Id = "Orange", DisplayName = "Laranja", Hex = "#FF8C1A" },
@@ -83,7 +94,16 @@ return table.freeze({
 	ToolById = index(tools),
 	Packs = packs,
 	PackById = index(packs),
+	Watches = watches,
+	WatchById = index(watches),
 	Colors = colors,
 	ColorById = index(colors),
-	Default = table.freeze({ Tool = "Harpoon", ToolColor = "Cyan", Pack = "Tank", PackColor = "Orange" }),
+	Default = table.freeze({
+		Tool = "Harpoon",
+		ToolColor = "Cyan",
+		Pack = "Tank",
+		PackColor = "Orange",
+		Watch = "Classic",
+		WatchColor = "Cyan",
+	}),
 })

@@ -49,7 +49,9 @@ local definitions: { [string]: Definition } = {
 		Validators = { Validators.String(16) },
 		MaxPerSecond = 2,
 	},
-	-- Melhorar um equipamento no Laboratório ("Harpoon", "Detector" ou "Backpack").
+	-- O dono usou o computador da base: abre a janela do Laboratório.
+	LabOpen = { Direction = "ToClient" },
+	-- Melhorar um equipamento no computador do Laboratório ("Harpoon", "Detector" ou "Backpack").
 	UpgradeBuy = {
 		Direction = "ToServer",
 		Validators = { Validators.String(16) },
@@ -130,10 +132,13 @@ local definitions: { [string]: Definition } = {
 		Validators = { Validators.Boolean },
 		MaxPerSecond = 8,
 	},
-	-- Aparência: (ferramenta, cor dela, mochila, cor dela), ids de Config/Loadout.
+	-- Aparência: (ferramenta, cor dela, mochila, cor dela, relógio, cor dele), ids de
+	-- Config/Loadout.
 	LoadoutSet = {
 		Direction = "ToServer",
 		Validators = {
+			Validators.String(16),
+			Validators.String(16),
 			Validators.String(16),
 			Validators.String(16),
 			Validators.String(16),

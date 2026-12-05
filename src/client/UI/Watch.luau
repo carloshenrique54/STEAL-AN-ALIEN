@@ -1,12 +1,14 @@
 --!strict
--- O menu do jogo: a tela do relógio, à direita, no desenho da carta, com a borda ciano do
--- holograma, abas no alto e o BIP numa dica amarela no rodapé. Cada controller põe a sua aba; a pose, a
+-- O menu do jogo: a tela do relógio, à direita, no desenho da carta, com a borda do holograma na
+-- cor do relógio, abas no alto e o BIP numa dica amarela no rodapé. Cada controller põe a sua aba; a pose, a
 -- câmera e o feixe são do WatchController. O personagem fica visível à esquerda, por isso o véu
 -- daqui não escurece.
 
 local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TweenService = game:GetService("TweenService")
 
+local Gear = require(ReplicatedStorage.Shared.Visual.Gear)
 local Accessibility = require(script.Parent.Parent.State.Accessibility)
 local Icons = require(script.Parent.Icons)
 local Kit = require(script.Parent.Kit)
@@ -53,6 +55,11 @@ local Watch = {}
 
 Watch.Left = LEFT
 
+-- A cor do holograma segue a do relógio escolhido.
+function Watch.Accent(): Color3
+	return Gear.WatchGlow(Players.LocalPlayer:GetAttribute("GearWatchColor"))
+end
+
 local built: {
 	Modal: Modal.Modal,
 	Panel: Frame,
@@ -60,6 +67,8 @@ local built: {
 	Body: Frame,
 	Line: TextLabel,
 	Overlay: Frame,
+	-- Repinta o que leva a cor do relógio.
+	Tint: (accent: Color3) -> (),
 }? =
 	nil
 
@@ -94,8 +103,6 @@ local function build()
 	catcher.ZIndex = 0
 	catcher.Parent = panel
 
-	Plate.Backdrop(panel, Colors.Accent).ZIndex = 0
-
 	local glow = Instance.new("Frame")
 	glow.Name = "Glow"
 	glow.BackgroundTransparency = 1
@@ -103,8 +110,24 @@ local function build()
 	glow.Size = UDim2.new(1, -10, 1, -10)
 	Kit.Corner(glow, Theme.Radius.Large)
 	local stroke = Kit.Outline(glow, Theme.Stroke.Thin)
-	stroke.Color = Colors.Accent
 	glow.Parent = panel
+
+	local backdrop: GuiObject? = nil
+	local painted: Color3? = nil
+	local function tint(accent: Color3)
+		if painted == accent then
+			return
+		end
+		painted = accent
+		if backdrop then
+			backdrop:Destroy()
+		end
+		local new = Plate.Backdrop(panel, accent)
+		new.ZIndex = 0
+		backdrop = new
+		stroke.Color = accent
+	end
+	tint(Watch.Accent())
 
 	local tabs = Instance.new("Frame")
 	tabs.Name = "Tabs"
@@ -153,7 +176,15 @@ local function build()
 		end
 	end)
 
-	local new = { Modal = modal, Panel = panel, Tabs = tabs, Body = body, Line = line, Overlay = overlay }
+	local new = {
+		Modal = modal,
+		Panel = panel,
+		Tabs = tabs,
+		Body = body,
+		Line = line,
+		Overlay = overlay,
+		Tint = tint,
+	}
 	built = new
 	return new
 end
@@ -174,7 +205,7 @@ local function sweep(panel: Frame)
 
 	local bar = Instance.new("Frame")
 	bar.Name = "Sweep"
-	bar.BackgroundColor3 = Colors.Accent
+	bar.BackgroundColor3 = Watch.Accent()
 	bar.BackgroundTransparency = 0.35
 	bar.BorderSizePixel = 0
 	bar.Size = UDim2.new(1, 0, 0, 10)
@@ -203,7 +234,7 @@ local function show(id: string)
 	current = id
 	for other, item in entries do
 		local chosen = other == id
-		item.Button.Face.BackgroundColor3 = if chosen then Colors.Accent else Plate.Slot
+		item.Button.Face.BackgroundColor3 = if chosen then Watch.Accent() else Plate.Slot
 		local label = item.Button.Face:FindFirstChild("Label")
 		if label and label:IsA("TextLabel") then
 			label.TextColor3 = if chosen then Colors.Text else Colors.Light
@@ -256,6 +287,7 @@ function Watch.Open(id: string)
 	if not screen.Modal.Gui.Enabled then
 		return
 	end
+	screen.Tint(Watch.Accent())
 	show(id)
 	if not wasOpen then
 		sweep(screen.Panel)

@@ -37,6 +37,8 @@ function Template.Create()
 			ToolColor = "Cyan",
 			Pack = "Tank",
 			PackColor = "Orange",
+			Watch = "Classic",
+			WatchColor = "Cyan",
 			Chosen = false,
 		},
 		Encounters = {},

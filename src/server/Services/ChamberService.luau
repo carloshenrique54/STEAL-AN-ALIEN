@@ -175,7 +175,7 @@ local function addSealPrompt(part: BasePart, player: Player, alienId: string)
 			NetServer.Send(
 				player,
 				"Toast",
-				"Todas as Câmaras Seladas estão em uso. Tire um selo ou melhore no Laboratório.",
+				"Todas as Câmaras Seladas estão em uso. Tire um selo ou melhore no computador.",
 				"bad"
 			)
 		end
