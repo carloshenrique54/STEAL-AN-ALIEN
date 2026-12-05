@@ -32,6 +32,7 @@ local specs = {
 	"loadout",
 	"alienrig",
 	"watch",
+	"movement",
 }
 
 for _, name in specs do
