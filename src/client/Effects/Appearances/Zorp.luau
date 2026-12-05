@@ -27,7 +27,7 @@ local POP_SOUND = 109359226723492
 local BUBBLE = Color3.fromRGB(205, 244, 255)
 local SAND = Color3.fromRGB(222, 178, 120)
 -- Tom da voz nas falas.
-local VOICE = 1.9
+local VOICE = 1.1
 
 local Zorp = {
 	Seconds = Durations.Zorp,
@@ -136,7 +136,7 @@ function Zorp.Update(
 	local function say(text: string, seconds: number, pitch: number?)
 		SpeechBox.Say(
 			body,
-			stage.Home.Position + Vector3.new(0, size * 1.15, 0),
+			stage.Home.Position + Vector3.new(0, size * 0.66, 0),
 			text,
 			seconds,
 			pitch or VOICE

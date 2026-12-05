@@ -265,7 +265,7 @@ local function run(alien: BasePart)
 			local focus = alien.Position - AlienAct.Offset(alien)
 			local eye = focus + orbit:VectorToWorldSpace(side) * distance + Vector3.new(0, height, 0)
 			-- Mira abaixo do alien para ele ficar acima do cartão.
-			local goal = CFrame.lookAt(eye, focus - Vector3.new(0, size * 0.35, 0))
+			local goal = CFrame.lookAt(eye, focus - Vector3.new(0, size * 0.2, 0))
 			local part = math.min(time / ARRIVE_SECONDS, 1)
 			camera.CFrame = from:Lerp(goal, part * part * (3 - 2 * part))
 		end

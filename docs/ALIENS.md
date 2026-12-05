@@ -119,7 +119,7 @@ roubo e jogo publicado.
 - Aparição própria por espécie em `client/Effects/Appearances` (tocada pelo `AppearanceController`;
   `State/AlienAct` passa altura, olhos e bolha às animações). Só o Zorp tem: a areia treme, a bolha
   sai primeiro, ele brota dormindo, ronca, se espreguiça, a bolha estoura, pisca, dá dois pulinhos e
-  volta a cochilar. As falas aparecem numa caixa em cima dele, letra por letra com bipe (`client/Effects/SpeechBox`).
+  volta a cochilar. As falas aparecem numa caixa em cima dele, letra por letra com som de teclado (`client/Effects/SpeechBox`).
   Dura 9,8 s (`Config/Appearance`); o servidor soma esse tempo ao que ele fica
   fora, e todo alien sai a `Hunt.EmergeDistance` da rocha. O Arpão interrompe. Cápsulas de evento
   não têm.

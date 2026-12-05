@@ -1,5 +1,5 @@
 --!strict
--- Fala de um alien numa caixa em cima dele: as letras aparecem uma a uma, cada uma com um bipe. Uma
+-- Fala de um alien numa caixa em cima dele: as letras aparecem uma a uma, com som de teclado. Uma
 -- fala nova troca a anterior; a caixa some no fim do tempo, ou quando o alien é arpoado ou vai
 -- embora.
 
@@ -12,12 +12,16 @@ local Audio = require(script.Parent.Parent.State.Audio)
 local Kit = require(script.Parent.Parent.UI.Kit)
 local Theme = require(script.Parent.Parent.UI.Theme)
 
-local BLIP_ID = "rbxasset://sounds/electronicpingshort.wav"
+-- "Apple Keyboard 91" e "49" (Pro Sound Effects, Creator Store): uma tecla macia.
+local KEY_IDS = { 9113146615, 9113144154 }
 local LETTERS_PER_SECOND = 18
-local BLIP_SECONDS = 0.05
-local BLIP_VOLUME = 0.16
-local WIDTH = 230
-local HEIGHT = 60
+-- Uma tecla a cada tantas letras, para não embolar.
+local LETTERS_PER_KEY = 2
+-- Teclas tocando ao mesmo tempo (cada uma dura menos de meio segundo).
+local VOICES = 5
+local KEY_VOLUME = 0.55
+local WIDTH = 310
+local HEIGHT = 84
 local MAX_DISTANCE = 70
 
 local SpeechBox = {}
@@ -52,7 +56,7 @@ local function build(position: Vector3, text: string): (BasePart, TextLabel, Fra
 		border.Color = Theme.Colors.Light
 	end
 
-	local label = Kit.Label(box, "Line", text, Theme.TextSize.Body, Theme.Colors.Light)
+	local label = Kit.Label(box, "Line", text, Theme.TextSize.Title + 2, Theme.Colors.Light)
 	label.Position = UDim2.fromOffset(8, 4)
 	label.Size = UDim2.new(1, -16, 1, -8)
 	label.TextWrapped = true
@@ -77,13 +81,18 @@ function SpeechBox.Say(alien: BasePart, position: Vector3, text: string, seconds
 		table.insert(letters, utf8.char(code))
 	end
 
-	local blip = Instance.new("Sound")
-	blip.SoundId = BLIP_ID
-	blip.Volume = BLIP_VOLUME
-	blip.RollOffMinDistance = 12
-	blip.RollOffMaxDistance = MAX_DISTANCE
-	Audio.Add(blip)
-	blip.Parent = holder
+	local keys: { Sound } = {}
+	for index = 1, VOICES do
+		local key = Instance.new("Sound")
+		key.SoundId = `rbxassetid://{KEY_IDS[(index - 1) % #KEY_IDS + 1]}`
+		key.Volume = KEY_VOLUME
+		-- Perto da câmera da cutscene o volume é cheio.
+		key.RollOffMinDistance = 20
+		key.RollOffMaxDistance = MAX_DISTANCE
+		Audio.Add(key)
+		key.Parent = holder
+		table.insert(keys, key)
+	end
 
 	if not Accessibility.ReducedMotion() then
 		local scale = Instance.new("UIScale")
@@ -94,7 +103,7 @@ function SpeechBox.Say(alien: BasePart, position: Vector3, text: string, seconds
 
 	local started = os.clock()
 	local shown = 0
-	local quietAt = 0
+	local typed = 0
 	local connection: RBXScriptConnection
 	local function close()
 		connection:Disconnect()
@@ -112,13 +121,13 @@ function SpeechBox.Say(alien: BasePart, position: Vector3, text: string, seconds
 			shown = count
 			label.MaxVisibleGraphemes = count
 			if letters[count] ~= " " then
-				blip.PlaybackSpeed = pitch * (0.95 + math.random() * 0.1)
-				blip.TimePosition = 0
-				blip:Play()
-				quietAt = time + BLIP_SECONDS
+				if typed % LETTERS_PER_KEY == 0 then
+					local key = keys[(typed // LETTERS_PER_KEY) % #keys + 1]
+					key.PlaybackSpeed = pitch * (0.92 + math.random() * 0.16)
+					key:Play()
+				end
+				typed += 1
 			end
-		elseif blip.IsPlaying and time >= quietAt then
-			blip:Stop()
 		end
 	end)
 	current[alien] = close
