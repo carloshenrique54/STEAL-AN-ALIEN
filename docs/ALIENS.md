@@ -77,3 +77,9 @@ Piloto do Zorp (05/12/2026), em comparação pelo usuário:
 
 Referências: [Motor6D.Transform e animação no cliente](https://create.roblox.com/docs/performance-optimization/improve),
 [animação procedural (DevForum)](https://devforum.roblox.com/t/procedural-animation-what-it-is-and-how-to-do-it/564782).
+
+## Cinco opções por alien (procedimento padrão)
+
+Pedido do usuário (05/12/2026), vale para o Zorp e para cada um dos outros: antes de pôr um visual no
+jogo, apresentar **cinco opções** bem diferentes e esperar a escolha. Só a escolhida é exportada.
+As do Zorp saem de `tools/blender/zorp_opcoes.py` (Soneca, Geleca, Bocão, Cogumelo, Orelhudo).
