@@ -205,6 +205,10 @@ local function run(alien: BasePart)
 	-- Se ele ainda está aparecendo, a própria aparição é o susto.
 	local appearing = AlienAct.Get(alien) ~= nil
 	local startled, dozed, skip = appearing, appearing, false
+	-- A cena do primeiro encontro acompanha a apresentação inteira.
+	local intro = alien:GetAttribute("EmergedAt")
+	local left = if appearing and type(intro) == "number" then intro - Workspace:GetServerTimeNow() else 0
+	local seconds = math.max(Config.Seconds, left + 0.3)
 	local distance, height = size * 3.1, size * 1.2
 	local side = clearSide(alien, distance, height)
 	-- O AlienMotionController vira o alien para a lente enquanto a cena dura.
@@ -242,18 +246,12 @@ local function run(alien: BasePart)
 
 	RunService:BindToRenderStep("Encounter", Enum.RenderPriority.Camera.Value + 1, function()
 		local time = os.clock() - started
-		if
-			skip
-			or time >= Config.Seconds
-			or not alien.Parent
-			or PullState.IsActive()
-			or IntroState.IsActive()
-		then
+		if skip or time >= seconds or not alien.Parent or PullState.IsActive() or IntroState.IsActive() then
 			finish()
 			return
 		end
 		if moveCamera then
-			local orbit = CFrame.Angles(0, math.rad(16 - 26 * time / Config.Seconds), 0)
+			local orbit = CFrame.Angles(0, math.rad(16 - 26 * time / seconds), 0)
 			local focus = alien.Position - AlienAct.Offset(alien)
 			local eye = focus + orbit:VectorToWorldSpace(side) * distance + Vector3.new(0, height, 0)
 			-- Mira abaixo do alien para ele ficar acima do cartão.

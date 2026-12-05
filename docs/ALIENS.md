@@ -116,8 +116,10 @@ roubo e jogo publicado.
 
 - Aparição própria por espécie em `client/Effects/Appearances` (tocada pelo `AppearanceController`;
   `State/AlienAct` passa altura, olhos e bolha às animações). Só o Zorp tem: a areia treme, a bolha
-  sai primeiro, ele brota dormindo, se espreguiça, a bolha estoura, pisca e volta a cochilar (2,35 s).
-  O Arpão interrompe. Cápsulas de evento não têm.
+  sai primeiro, ele brota dormindo, ronca, se espreguiça, a bolha estoura, pisca, dá dois pulinhos e
+  volta a cochilar. Dura 7,2 s (`Config/Appearance`); o servidor soma esse tempo ao que ele fica
+  fora, e todo alien sai a `Hunt.EmergeDistance` da rocha. O Arpão interrompe. Cápsulas de evento
+  não têm.
 - Cartinha: `Config/AlienCards` (imagem, família e descrição) montada por `client/UI/AlienCard`,
   mostrada pelo `AlienCardController` na primeira captura da espécie.
 - Ilustração: gerador de imagens do Canva (só o que a conta já dá), a partir de renders do modelo

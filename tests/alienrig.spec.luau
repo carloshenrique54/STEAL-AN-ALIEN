@@ -2,6 +2,7 @@
 
 local Check = require("./lib/Check")
 local Species = require("../src/shared/Config/Species")
+local Appearance = require("../src/shared/Config/Appearance")
 local AlienCards = require("../src/shared/Config/AlienCards")
 local AlienMeshes = require("../src/shared/Config/AlienMeshes")
 local AlienAnimation = require("../src/shared/Logic/AlienAnimation")
@@ -10,6 +11,11 @@ local AlienRig = require("../src/shared/Logic/AlienRig")
 local MAX_PIECES = 18
 
 return function()
+	for id, seconds in Appearance do
+		Check.that(Species.ById[id] ~= nil, `{id}: apresentação de uma espécie que existe`)
+		Check.that(seconds >= 5 and seconds <= 10, `{id}: apresentação entre 5 e 10 s`)
+	end
+
 	for id, card in AlienCards do
 		Check.that(Species.ById[id] ~= nil, `{id}: carta de uma espécie que existe`)
 		Check.that(card.Description ~= "" and card.Family ~= "", `{id}: carta com texto`)

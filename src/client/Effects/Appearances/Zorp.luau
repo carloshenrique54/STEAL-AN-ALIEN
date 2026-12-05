@@ -1,22 +1,30 @@
 --!strict
--- Zorp, o dorminhoco: a areia treme, a bolha surge primeiro e infla, ele brota ainda dormindo, se
--- espreguiça com um boing, a bolha estoura, ele pisca assustado e volta a cochilar.
+-- Apresentação do Zorp, o dorminhoco: a areia treme, a bolha surge e infla, ele brota dormindo,
+-- ronca, se espreguiça, a bolha estoura, acorda assustado, dá dois pulinhos, boceja e volta a
+-- cochilar.
 
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local Durations = require(ReplicatedStorage.Shared.Config.Appearance)
 local AlienPuppet = require(script.Parent.Parent.AlienPuppet)
 local AlienAct = require(script.Parent.Parent.Parent.State.AlienAct)
 
-local SHOW = 0.75
-local HAND_OVER = 0.92
-local UP = 1.15
-local POP = 1.62
-local DOZE = 2.25
+local BUBBLE_OUT = 1.4
+local SHOW = 2.5
+local HAND_OVER = 2.8
+local UP = 3.2
+local STRETCH = 4.2
+local POP = 5.0
+local HOPS = 5.5
+local SLEEPY = 6.3
+local DOZE = 6.7
 local DEPTH = 1.1
 local BUBBLE = Color3.fromRGB(205, 244, 255)
 local SAND = Color3.fromRGB(222, 178, 120)
 local WHITE = Color3.new(1, 1, 1)
 
 local Zorp = {
-	Seconds = 2.35,
+	Seconds = Durations.Zorp,
 }
 
 -- Passa um pouco do ponto e volta.
@@ -35,25 +43,44 @@ function Zorp.Frame(time: number, calm: boolean): AlienAct.Frame
 		local part = (time - SHOW) / (UP - SHOW)
 		frame.Rise = -DEPTH * (1 - if calm then part else overshoot(part))
 		frame.Bubble = if time < HAND_OVER then 0 else 1
+	elseif time < STRETCH then
+		-- Dorme: a bolha enche e esvazia com o ronco.
+		local breath = math.sin((time - UP) / (STRETCH - UP) * math.pi * 4)
+		frame.Bubble = 1 + breath * 0.25
+		frame.Stretch = if calm then 0 else breath * 0.06
 	elseif time < POP then
-		local part = (time - UP) / (POP - UP)
+		local part = (time - STRETCH) / (POP - STRETCH)
 		local reach = math.sin(part * math.pi)
 		if not calm then
 			frame.Stretch = reach * 0.3
 			frame.Rise = reach * 0.3
 		end
-		frame.Bubble = 1 + part * 0.5
-	elseif time < DOZE then
+		frame.Bubble = 1 + part * 0.6
+	elseif time < HOPS then
 		local since = time - POP
 		frame.Awake = true
 		frame.Bubble = 0
-		local blinking = (since > 0.18 and since < 0.25) or (since > 0.36 and since < 0.43)
+		local blinking = (since > 0.2 and since < 0.28) or (since > 0.38 and since < 0.46)
 		frame.Eyes = if blinking then 0.1 else 1
-		if not calm and since < 0.25 then
-			frame.Rise = math.sin(since / 0.25 * math.pi) * 0.45
+		if not calm and since < 0.3 then
+			frame.Rise = math.sin(since / 0.3 * math.pi) * 0.6
 		end
+	elseif time < SLEEPY then
+		frame.Awake = true
+		frame.Bubble = 0
+		frame.Eyes = 1
+		if not calm then
+			local hop = math.abs(math.sin((time - HOPS) / (SLEEPY - HOPS) * math.pi * 2))
+			frame.Rise = hop * 0.4
+			frame.Stretch = hop * 0.12 - 0.04
+		end
+	elseif time < DOZE then
+		-- Os olhos pesam.
+		frame.Awake = true
+		frame.Bubble = 0
+		frame.Eyes = 1 - 0.75 * (time - SLEEPY) / (DOZE - SLEEPY)
 	else
-		frame.Bubble = 0.2
+		frame.Bubble = 0.2 + 0.8 * math.min((time - DOZE) / (Zorp.Seconds - DOZE), 1)
 	end
 	return frame
 end
@@ -88,15 +115,19 @@ function Zorp.Update(
 	local ground = stage.Home.Position - Vector3.new(0, size * 0.45, 0)
 	local head = stage.Home.Position + Vector3.new(0, size, 0)
 
-	for _, at in { 0, 0.22, 0.44, SHOW } do
+	-- A areia treme cada vez mais forte.
+	for index, at in { 0, 0.45, 0.85, 1.15, 1.9, 2.2, SHOW } do
 		if passed(at) then
-			local grains = if at == SHOW then 24 else 10
+			local grains = if at == SHOW then 28 else 4 + index * 2
 			AlienPuppet.Burst(ground, AlienPuppet.Smoke, SAND, size * 0.35, grains)
 		end
 	end
+	if passed(0.5) then
+		AlienPuppet.Say(head, "...", WHITE, 0.8)
+	end
 
 	-- A bolha que sai da areia na frente; quando o corpo sobe, a dele assume.
-	if passed(0.18) then
+	if passed(BUBBLE_OUT) then
 		local first = Instance.new("Part")
 		first.Name = "FirstBubble"
 		first.Shape = Enum.PartType.Ball
@@ -117,19 +148,29 @@ function Zorp.Update(
 		if time >= HAND_OVER then
 			first:Destroy()
 		else
-			local part = math.clamp((time - 0.18) / 0.55, 0, 1)
-			local wobble = if stage.Calm then 0 else math.sin(time * 26) * 0.08 * part
-			first.Size = Vector3.one * wide * (0.2 + 1.1 * part + wobble)
+			local part = math.clamp((time - BUBBLE_OUT) / (SHOW - BUBBLE_OUT), 0, 1)
+			local wobble = if stage.Calm then 0 else math.sin(time * 14) * 0.08 * part
+			first.Size = Vector3.one * wide * (0.2 + 1.2 * part + wobble)
 			first.Position = ground:Lerp(spot, math.sin(part * math.pi / 2))
 		end
 	end
 
-	if passed(UP + 0.05) then
-		AlienPuppet.Say(head, "boing!", BUBBLE, 0.45)
+	if passed(UP + 0.1) then
+		AlienPuppet.Say(head, "Zzz...", WHITE, 0.9)
+	end
+	if passed(STRETCH + 0.1) then
+		AlienPuppet.Say(head, "uaaah!", BUBBLE, 0.7)
 	end
 	if passed(POP) then
 		AlienPuppet.Burst(spot, AlienPuppet.Sparkle, BUBBLE, size * 0.25, 22)
-		AlienPuppet.Say(head, "?!", WHITE, 0.55)
+		AlienPuppet.Say(head, "?!", WHITE, 0.5)
+	end
+	if passed(HOPS) then
+		AlienPuppet.Say(head, "oi!", BUBBLE, 0.7)
+		AlienPuppet.Burst(ground, AlienPuppet.Smoke, SAND, size * 0.3, 10)
+	end
+	if passed(SLEEPY) then
+		AlienPuppet.Say(head, "que sono...", WHITE, 0.5)
 	end
 	if passed(DOZE) then
 		AlienPuppet.Say(head, "Zzz...", WHITE, 0.8)

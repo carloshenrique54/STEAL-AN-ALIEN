@@ -17,6 +17,7 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Workspace = game:GetService("Workspace")
 
+local Appearance = require(ReplicatedStorage.Shared.Config.Appearance)
 local Baits = require(ReplicatedStorage.Shared.Config.Baits)
 local FleeConfig = require(ReplicatedStorage.Shared.Config.Flee)
 local Hunt = require(ReplicatedStorage.Shared.Config.Hunt)
@@ -72,7 +73,6 @@ export type Spot = {
 
 local ROCK_SIZE = Vector3.new(7, 4, 7)
 local ROCK_COLOR = Color3.fromRGB(176, 120, 84)
-local EMERGE_DISTANCE = 6
 
 -- Morros e dunas: nenhum esconderijo nasce em cima nem encostado.
 local keepOuts = MapLayout.KeepOuts(Map)
@@ -292,6 +292,31 @@ function HuntService:RollSpecies(zoneId: string, multipliers: { [string]: number
 	return pickSpecies(RarityRoll.Roll(Rarities.List :: any, maxOrder, math.random(), combined))
 end
 
+-- Onde o alien sai: longe da rocha, num lado sem morro nem duna e dentro do anel da zona.
+local function emergePoint(spot: Spot): (number, number)
+	local zone = Zones.ById[spot.Zone]
+	local limits = Shape.Band(zone.Inner, zone.Outer)
+	local x, z = spot.Position.X, spot.Position.Z
+	for _ = 1, Hunt.EmergeAttempts do
+		local angle = math.random() * math.pi * 2
+		x = spot.Position.X + math.cos(angle) * Hunt.EmergeDistance
+		z = spot.Position.Z + math.sin(angle) * Hunt.EmergeDistance
+		local from, to = limits(math.atan2(z, x))
+		local radius = math.sqrt(x * x + z * z)
+		local inside = radius <= to - FleeConfig.RingMargin
+			and (from <= 0 or radius >= from + FleeConfig.RingMargin)
+		if inside and SpotPlacement.IsClear(keepOuts, { X = x, Z = z }) then
+			break
+		end
+	end
+	return x, z
+end
+
+-- Quanto dura a apresentação da espécie; cápsula de evento cai sem ela.
+local function introSeconds(spot: Spot, speciesId: string): number
+	return if spot.Capsule then 0 else Appearance[speciesId] or 0
+end
+
 -- Põe o alien fora, a partir de (x, z), e deixa o esconderijo no estado "Out".
 local function releaseAlien(spot: Spot, speciesId: string, x: number, z: number, outsideSeconds: number?)
 	local species = Species.ById[speciesId]
@@ -305,7 +330,8 @@ local function releaseAlien(spot: Spot, speciesId: string, x: number, z: number,
 		HomeZ = z,
 		Limits = Shape.Band(zone.Inner, zone.Outer),
 		Ground = Ground.Height,
-		EmergedAt = Workspace:GetServerTimeNow(),
+		-- A fuga só começa depois da apresentação.
+		EmergedAt = Workspace:GetServerTimeNow() + introSeconds(spot, speciesId),
 		ClaimedAt = nil,
 	}
 	local px, py, pz = Flee.Position(FleeConfig, motion, motion.EmergedAt)
@@ -325,7 +351,7 @@ local function releaseAlien(spot: Spot, speciesId: string, x: number, z: number,
 				then FleeConfig.Dorminhoco.OutsideSeconds
 				else Hunt.OutsideSeconds
 		)
-	spot.ExpiresAt = os.clock() + seconds
+	spot.ExpiresAt = os.clock() + introSeconds(spot, speciesId) + seconds
 	spot.Model:SetAttribute("State", "Out")
 end
 
@@ -344,17 +370,11 @@ function HuntService:Emerge(spot: Spot, forcedSpeciesId: string?)
 	local speciesId = if forced and Species.ById[forced]
 		then forced
 		else HuntService:RollSpecies(spot.Zone, multipliers)
-	local angle = math.random() * math.pi * 2
-	releaseAlien(
-		spot,
-		speciesId,
-		spot.Position.X + math.cos(angle) * EMERGE_DISTANCE,
-		spot.Position.Z + math.sin(angle) * EMERGE_DISTANCE,
-		if spot.Owner then Tutorial.OutsideSeconds else nil
-	)
+	local x, z = emergePoint(spot)
+	releaseAlien(spot, speciesId, x, z, if spot.Owner then Tutorial.OutsideSeconds else nil)
 	if baitOwner then
 		spot.ReservedFor = baitOwner
-		spot.ReservedUntil = os.clock() + Hunt.BaitReserveSeconds
+		spot.ReservedUntil = os.clock() + introSeconds(spot, speciesId) + Hunt.BaitReserveSeconds
 	end
 	if isCommon(spot) then
 		outsideCount += 1

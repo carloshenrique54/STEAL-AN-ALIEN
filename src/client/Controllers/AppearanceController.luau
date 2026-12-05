@@ -6,6 +6,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local Workspace = game:GetService("Workspace")
 
+local Durations = require(ReplicatedStorage.Shared.Config.Appearance)
 local Ground = require(ReplicatedStorage.Shared.Util.Ground)
 local Appearances = require(script.Parent.Parent.Effects.Appearances)
 local Accessibility = require(script.Parent.Parent.State.Accessibility)
@@ -72,7 +73,8 @@ local function consider(spot: Instance, child: Instance)
 	if
 		not appearance
 		or type(emergedAt) ~= "number"
-		or Workspace:GetServerTimeNow() - emergedAt > FRESH_SECONDS
+		-- EmergedAt é o fim da apresentação (quando a fuga começa).
+		or Workspace:GetServerTimeNow() - (emergedAt - (Durations[speciesId :: string] or 0)) > FRESH_SECONDS
 		or spot:GetAttribute("Capsule") == true
 		or not SettingsState.Animations()
 		or IntroState.IsActive()

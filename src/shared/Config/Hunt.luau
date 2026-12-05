@@ -25,4 +25,8 @@ return table.freeze({
 	BaitDelayMaxSeconds = 4,
 	BaitReserveSeconds = 5,
 	BaitThrowCooldownSeconds = 1,
+
+	-- Longe da rocha (7 studs de lado), para o alien não aparecer grudado nem escondido atrás dela.
+	EmergeDistance = 12,
+	EmergeAttempts = 12,
 })
