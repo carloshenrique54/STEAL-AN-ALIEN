@@ -67,8 +67,16 @@ O usuário testou as poses no jogo e aprovou; a lista não foi confirmada item a
   em escadinha e, em ganho grande, respingos verdes saindo do boneco.
 - Movimento reduzido: traço parado no lugar do projétil, sem pedaços voando nem número subindo.
 
+### Facho do puxão e sons
+- `client/Effects/Cable`: Arpão com cabo de energia, pulsos e garra no alien; Aspirador com
+  redemoinho em espiral; Raio Trator com cone, anéis e halo. No tranco tudo fica vermelho e treme.
+- Configurações: "Som" (tudo), "Música da captura" e "Sons de efeitos" (disparo e Gosma), salvos
+  no perfil.
+- Música da captura: opções em `Config/CaptureMusic`; `/somcaptura <1-5>` toca e escolhe na
+  sessão. Falta o usuário escolher.
+
 ### Roteiro de teste
-Ainda não testado no jogo.
+O usuário testou os efeitos e aprovou; faltam o facho novo, os botões de som e as músicas.
 1. Atirar no chão e para o céu; atirar num alien (`/sair`) com cada ferramenta.
 2. Capturar, capturar sem erro e deixar escapar, com "Cenas animadas" ligada e desligada.
 3. `/coletar` com pouco e com muito acumulado; vender um alien.

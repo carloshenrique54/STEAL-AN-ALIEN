@@ -127,10 +127,18 @@ local definitions: { [string]: Definition } = {
 		Validators = { Validators.String(24) },
 		MaxPerSecond = 2,
 	},
-	-- Gravar as configurações: (volume em %, bipe do Detector, cenas animadas).
+	-- Gravar as configurações: (volume em %, bipe do Detector, cenas animadas, som ligado,
+	-- som da captura, sons de efeitos).
 	SettingsSet = {
 		Direction = "ToServer",
-		Validators = { Validators.Integer(0, 100), Validators.Boolean, Validators.Boolean },
+		Validators = {
+			Validators.Integer(0, 100),
+			Validators.Boolean,
+			Validators.Boolean,
+			Validators.Boolean,
+			Validators.Boolean,
+			Validators.Boolean,
+		},
 		MaxPerSecond = 4,
 	},
 	-- Abriu ou fechou o relógio (só para os outros verem a pose).

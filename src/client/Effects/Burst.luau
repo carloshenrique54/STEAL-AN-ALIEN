@@ -159,7 +159,7 @@ function Burst.Sound(position: Vector3, id: string, volume: number, pitch: numbe
 	sound.PlaybackSpeed = pitch
 	sound.RollOffMinDistance = 12
 	sound.RollOffMaxDistance = 90
-	Audio.Add(sound)
+	Audio.Add(sound, "Effects")
 	sound.Parent = holder
 	show(holder, 2)
 	sound:Play()

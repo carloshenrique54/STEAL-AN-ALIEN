@@ -51,7 +51,7 @@ local function chime(big: boolean)
 			sound.SoundId = Gain.Sound
 			sound.Volume = Gain.Volume
 			sound.PlaybackSpeed = pitch
-			Audio.Add(sound)
+			Audio.Add(sound, "Effects")
 			sound.Parent = SoundService
 			sound:Play()
 			task.delay(2, function()

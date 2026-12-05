@@ -9,10 +9,25 @@ group.Name = "Jogo"
 group.Volume = 1
 group.Parent = SoundService
 
+-- Canais que dá para silenciar sozinhos, dentro do volume do jogo.
+local channels: { [string]: SoundGroup } = {}
+for _, name in { "Capture", "Effects" } do
+	local channel = Instance.new("SoundGroup")
+	channel.Name = name
+	channel.Volume = 1
+	channel.Parent = group
+	channels[name] = channel
+end
+
 local Audio = {}
 
-function Audio.Add(sound: Sound)
-	sound.SoundGroup = group
+-- `channel`: "Capture", "Effects" ou nenhum.
+function Audio.Add(sound: Sound, channel: string?)
+	sound.SoundGroup = channels[channel or ""] or group
+end
+
+function Audio.SetChannel(name: string, on: boolean)
+	channels[name].Volume = if on then 1 else 0
 end
 
 -- De 0 (mudo) a 1.

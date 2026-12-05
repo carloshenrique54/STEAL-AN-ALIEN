@@ -344,7 +344,8 @@ executados por `shared/Util/Loader`.
 - Proteção contra roubo no menu: `IntroService:GetMenuProtection` (acaba no `IntroFinished` ou em
   60 s), regra `VictimInMenu` em `Logic/Steal`.
 - Configurações (`SettingsController`, aba do menu / tecla P; na tela inicial, janela própria):
-  volume, bipe do Detector e cenas animadas, em `data.Settings`, com `SettingsSet` validado no `SettingsService` e `State/Settings` no cliente.
+  som, volume, música da captura, sons de efeitos, bipe do Detector e cenas animadas
+  (`Audio.Add(som, "Capture" | "Effects")`; músicas em `Config/CaptureMusic`, `/somcaptura`), em `data.Settings`, com `SettingsSet` validado no `SettingsService` e `State/Settings` no cliente.
   Todo som novo entra no grupo do jogo com `State/Audio.Add`.
 
 ## Relógio holográfico

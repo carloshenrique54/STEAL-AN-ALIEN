@@ -16,13 +16,21 @@ local changed = Signal.new() :: Signal.Signal<boolean>
 local volume: number = Config.Defaults.Volume
 local detectorSound: boolean = Config.Defaults.DetectorSound
 local animations: boolean = Config.Defaults.Animations
+-- Os interruptores de som, pelo nome salvo no perfil.
+local sounds: { [string]: boolean } = {
+	Sound = Config.Defaults.Sound,
+	CaptureSound = Config.Defaults.CaptureSound,
+	EffectSounds = Config.Defaults.EffectSounds,
+}
 local edited = false
 local latest = 0
 
 local SettingsState = {}
 
 local function apply()
-	Audio.SetVolume(volume / 100)
+	Audio.SetVolume(if sounds.Sound then volume / 100 else 0)
+	Audio.SetChannel("Capture", sounds.CaptureSound)
+	Audio.SetChannel("Effects", sounds.EffectSounds)
 	changed:Fire(true)
 end
 
@@ -42,6 +50,12 @@ local function load()
 	if type(savedDetector) == "boolean" then
 		detectorSound = savedDetector
 	end
+	for name in sounds do
+		local saved = player:GetAttribute(`Setting_{name}`)
+		if type(saved) == "boolean" then
+			sounds[name] = saved
+		end
+	end
 	apply()
 end
 
@@ -52,7 +66,15 @@ local function save()
 	local mine = latest
 	task.delay(Config.SendDelaySeconds, function()
 		if mine == latest then
-			NetClient.Send("SettingsSet", volume, detectorSound, animations)
+			NetClient.Send(
+				"SettingsSet",
+				volume,
+				detectorSound,
+				animations,
+				sounds.Sound,
+				sounds.CaptureSound,
+				sounds.EffectSounds
+			)
 		end
 	end)
 end
@@ -85,6 +107,16 @@ function SettingsState.ToggleDetectorSound()
 	save()
 end
 
+-- "Sound", "CaptureSound" ou "EffectSounds".
+function SettingsState.SoundOn(name: string): boolean
+	return sounds[name]
+end
+
+function SettingsState.ToggleSound(name: string)
+	sounds[name] = not sounds[name]
+	save()
+end
+
 -- Chama agora e a cada mudança.
 function SettingsState.Observe(callback: () -> ())
 	changed:Connect(callback)
@@ -94,6 +126,9 @@ end
 player:GetAttributeChangedSignal("Setting_Volume"):Connect(load)
 player:GetAttributeChangedSignal("Setting_DetectorSound"):Connect(load)
 player:GetAttributeChangedSignal("Setting_Animations"):Connect(load)
+for name in sounds do
+	player:GetAttributeChangedSignal(`Setting_{name}`):Connect(load)
+end
 load()
 
 return SettingsState

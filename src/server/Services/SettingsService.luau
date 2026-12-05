@@ -13,12 +13,15 @@ local SettingsService = {}
 
 local function sync(player: Player, data: Types.PlayerData)
 	player:SetAttribute("Setting_Volume", data.Settings.Volume)
+	player:SetAttribute("Setting_Sound", data.Settings.Sound)
+	player:SetAttribute("Setting_CaptureSound", data.Settings.CaptureSound)
+	player:SetAttribute("Setting_EffectSounds", data.Settings.EffectSounds)
 	player:SetAttribute("Setting_DetectorSound", data.Settings.DetectorSound)
 	player:SetAttribute("Setting_Animations", data.Settings.Animations)
 end
 
 local function onSet(player: Player, ...: any)
-	local volume, detectorSound, animations = ...
+	local volume, detectorSound, animations, sound, captureSound, effectSounds = ...
 	local data = DataService:GetData(player)
 	if not data then
 		return
@@ -26,6 +29,9 @@ local function onSet(player: Player, ...: any)
 	data.Settings.Volume = Settings.Volume(volume :: number, Config.VolumeStep)
 	data.Settings.DetectorSound = detectorSound :: boolean
 	data.Settings.Animations = animations :: boolean
+	data.Settings.Sound = sound :: boolean
+	data.Settings.CaptureSound = captureSound :: boolean
+	data.Settings.EffectSounds = effectSounds :: boolean
 	sync(player, data)
 end
 
