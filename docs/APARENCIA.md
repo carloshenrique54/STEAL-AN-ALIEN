@@ -49,6 +49,6 @@ Faltam a captura com o Aspirador, o cabo vermelho no tranco, o roubo e dois joga
 
 ## A rever
 
-- Pose do braço: a ferramenta é soldada à mão sem animação própria (animações precisam ser
-  publicadas na conta do usuário).
+- Pose do braço: parado, andar e correr já seguram a ferramenta (`docs/ANIMACOES.md`); faltam as
+  poses do disparo, do puxão e da captura.
 - O nome do equipamento no Laboratório continua "Arpão de Contenção", seja qual for a ferramenta.

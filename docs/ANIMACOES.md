@@ -1,0 +1,30 @@
+# Animações do caçador
+
+## Escolha de estilo
+Três estilos comparados em vídeo (`tools/blender/cacador.py`). Escolhida a mistura: **andar e
+correr** do desenho animado, **parado** do cientista maluco.
+
+## Como funciona
+- As poses são fórmulas em `shared/Logic/HunterMoves` (as mesmas da prévia), escritas no
+  `Transform` das juntas R15 em cada tela. Nada é publicado na conta.
+- O ciclo anda pela distância percorrida; a velocidade mistura parado, andar e correr. O quadril
+  sobe e desce conforme o pé de apoio, na escala do `HipHeight` do avatar.
+- Pulo, queda, escalada, assento, tombo e emotes continuam os do Roblox. Avatar R6 fica como antes.
+- Sem a ferramenta na mão (guardada ou carregando alien), o braço direito balança como o esquerdo.
+
+## Correr
+- Andar 16, correr 22; fôlego de 5 s, que volta em 4 s; zerou, espera recuperar um quarto.
+- PC: segurar Shift. Toque: botão das setas acima do Arpão (liga e desliga).
+- Não corre quem carrega alien roubado, está no puxão ou atordoado.
+
+## Roteiro de teste (ainda não testado no jogo)
+1. Parado, andar e correr com avatar R15: pés no chão, ferramenta apontada para a frente.
+2. Pular, cair, subir numa escada e dançar (`/e dance`): ficam as animações do Roblox.
+3. Shift: corre, a barra esvazia, para sem fôlego e volta.
+4. Celular simulado: botão de correr não encosta no Arpão nem na Isca; some no puxão.
+5. Roubar um alien: não corre; Bastão atordoa e ninguém anda nem pula.
+6. Abrir o relógio: o braço esquerdo sobe como antes.
+7. Dois jogadores: um vê o outro andar e correr.
+
+## Falta
+Poses da ferramenta (disparo, puxão, tranco, captura, fuga).

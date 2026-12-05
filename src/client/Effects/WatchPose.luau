@@ -3,9 +3,9 @@
 -- pulso. A pose é posta por cima da animação, quadro a quadro, em cada tela. Só R15.
 
 local Players = game:GetService("Players")
-local RunService = game:GetService("RunService")
 
 local Accessibility = require(script.Parent.Parent.State.Accessibility)
+local PoseLayers = require(script.Parent.PoseLayers)
 
 local BLEND_SECONDS = 0.28
 
@@ -35,18 +35,8 @@ local weights: { [Player]: number } = {}
 
 local WatchPose = {}
 
--- O avatar pode ter Motor6D ou as juntas novas (AnimationConstraint); as duas têm Transform.
-local function jointOf(character: Instance, spec: Joint): Instance?
-	local part = character:FindFirstChild(spec.Part)
-	local joint = part and part:FindFirstChild(spec.Name)
-	if joint and (joint:IsA("Motor6D") or joint:IsA("AnimationConstraint")) then
-		return joint
-	end
-	return nil
-end
-
 function WatchPose.Start()
-	RunService.PreSimulation:Connect(function(delta: number)
+	PoseLayers.Add(2, function(delta: number)
 		local step = if Accessibility.ReducedMotion() then 1 else delta / BLEND_SECONDS
 		for _, player in Players:GetPlayers() do
 			local open = player:GetAttribute("WatchOpen") == true
@@ -66,7 +56,7 @@ function WatchPose.Start()
 			end
 			local eased = weight * weight * (3 - 2 * weight)
 			for _, spec in JOINTS do
-				local joint = jointOf(character, spec) :: any
+				local joint = PoseLayers.Joint(character, spec.Part, spec.Name)
 				if joint then
 					joint.Transform = if weight > 0
 						then joint.Transform:Lerp(spec.Pose, eased)

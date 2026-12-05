@@ -219,6 +219,17 @@ executados por `shared/Util/Loader`.
 - Toda ferramenta nova mantém o aviso de tranco: o cabo (`client/Effects/Cable`, estilo em
   `Config/Loadout`) fica vermelho e treme, e nenhum estilo usa vermelho fora disso.
 
+## Correr e animações do caçador
+- Detalhes e roteiro de teste em `docs/ANIMACOES.md`. Números em `Config/Movement` e
+  `Config/HunterMoves`.
+- `MovementService` é o único que mexe em `WalkSpeed` e pulo (regras em `Logic/Movement`, puro);
+  quem muda o estado chama `MovementService:Refresh`. O cliente manda só `Sprint(ligado)`; fôlego
+  nos atributos `Stamina` e `Running`. Carregando alien roubado, puxando ou atordoado não corre.
+  `SprintController`: Shift (o Shift Lock do Roblox fica desligado) ou botão no toque.
+- Parado, andar e correr: `Logic/HunterMoves` (puro, testado; mesmas fórmulas de
+  `tools/blender/cacador.py`), aplicado nas juntas R15 pelo `HunterAnimationController`. Quem põe
+  pose em personagem usa `client/Effects/PoseLayers` (camadas em ordem fixa; o relógio por cima).
+
 ## Teleporte
 - Botões na tela (`TravelController`; `Config/Travel`): base e mercadores fixos. O cliente manda só
   `Travel(destino)`; o `TravelService` recusa quem carrega um alien roubado, puxa ou está atordoado
