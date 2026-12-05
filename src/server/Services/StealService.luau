@@ -34,6 +34,7 @@ local ChamberService = require(script.Parent.ChamberService)
 local DataService = require(script.Parent.DataService)
 local FriendService = require(script.Parent.FriendService)
 local HarpoonService = require(script.Parent.HarpoonService)
+local IntroService = require(script.Parent.IntroService)
 local SecurityService = require(script.Parent.SecurityService)
 
 local GLASS_LIFT = Vector3.new(0, 9, 0)
@@ -397,6 +398,7 @@ local function refusal(thief: Player, owner: Player, alienId: string): (string?,
 		ThiefFreeChambers = AlienService:CountFreeChambers(thief),
 		ThiefPlaytime = DataService:GetPlaytime(thief),
 		VictimPlaytime = DataService:GetPlaytime(owner),
+		VictimMenuSeconds = IntroService:GetMenuProtection(owner),
 		DoorLocked = SecurityService:IsDoorLocked(owner),
 		Sealed = AlienService:IsSealed(owner, alienId),
 		InExperiment = AlienService:IsBusy(owner, alienId),
@@ -419,6 +421,7 @@ local function refusal(thief: Player, owner: Player, alienId: string): (string?,
 		NoFreeChamber = "Você precisa de uma câmara livre no seu laboratório.",
 		ThiefNovice = `Proteção de novato: você só pode roubar daqui a {time}.`,
 		VictimNovice = `{name} está sob proteção de novato por mais {time}.`,
+		VictimInMenu = `{name} ainda está no menu. Espere {time}.`,
 		DoorLocked = "A porta está trancada.",
 		Sealed = "Este alien está numa Câmara Selada.",
 		Experiment = "Alien em experimento não pode ser roubado.",

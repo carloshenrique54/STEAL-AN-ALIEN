@@ -24,6 +24,7 @@ local function attempt(changes: { [string]: any }?): any
 		ThiefFreeChambers = 1,
 		ThiefPlaytime = 3600,
 		VictimPlaytime = 3600,
+		VictimMenuSeconds = 0,
 		DoorLocked = false,
 		Sealed = false,
 		InExperiment = false,
@@ -62,6 +63,10 @@ local function checkRules()
 	block, left = Steal.Check(attempt({ ThiefPlaytime = 0 }), rules)
 	Check.that(block == "ThiefNovice" and left == 900, "novato também não rouba")
 	Check.that(blockOf({ ThiefPlaytime = 900, VictimPlaytime = 900 }) == nil, "aos 15 min acaba")
+
+	-- Quem ainda está no menu não pode ser roubado.
+	block, left = Steal.Check(attempt({ VictimMenuSeconds = 42 }), rules)
+	Check.that(block == "VictimInMenu" and left == 42, "vítima no menu, faltam 42 s")
 
 	-- Uma vez a cada 10 minutos contra a mesma vítima.
 	Check.that(rules.VictimCooldownSeconds == 600, "limite por vítima = 10 min")

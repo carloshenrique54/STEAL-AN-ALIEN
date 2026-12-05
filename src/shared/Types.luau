@@ -47,6 +47,8 @@ export type PlayerData = {
 		Step: string,
 		MutationUsed: boolean,
 	},
+	-- Já saiu do menu alguma vez (a abertura não toca de novo sozinha).
+	IntroSeen: boolean,
 	PlaytimeSeconds: number,
 	LastSeen: number,
 	Stats: {

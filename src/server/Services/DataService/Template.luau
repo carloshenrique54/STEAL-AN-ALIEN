@@ -31,6 +31,7 @@ function Template.Create()
 			Step = "Hunt",
 			MutationUsed = false,
 		},
+		IntroSeen = false,
 		PlaytimeSeconds = 0,
 		LastSeen = 0,
 		Stats = {
