@@ -53,3 +53,24 @@ O usuário testou as poses no jogo e aprovou; a lista não foi confirmada item a
 4. Capturar, capturar sem erro e deixar escapar.
 5. Aspirador e Raio Trator: as mãos ficam bem neles.
 6. Dois jogadores: um vê o puxão e a comemoração do outro.
+
+## Efeitos de ação
+- Só visual; números em `Config/ActionFx`, contas em `Logic/ActionFx`. Formas e cores são peças
+  (`client/Effects/Burst`), para aparecer igual no gráfico baixo.
+- Disparo (`Effects/Shot`): clarão na ponta e um projétil por ferramenta (ponta de arpão, anéis de
+  vento, anel de luz) na cor do cabo. Acertou: estrelas; errou: areia e pedrinhas (fumaça se o
+  tiro acabou no ar).
+- Fim do puxão: coluna de luz e estrelas na captura; dourada, maior e com anel na perfeita; poeira
+  na fuga. Quem puxou, com "Cenas animadas", vê a cena de antes e só o clarão.
+- O `HarpoonService` replica o ponto em `HuntAim`; o `ActionFxController` escuta `HuntActAt`.
+- Gosma ganha (só na própria tela, `GosmaHudController`): "+valor" ao lado do contador, gotinhas
+  em escadinha e, em ganho grande, respingos verdes saindo do boneco.
+- Movimento reduzido: traço parado no lugar do projétil, sem pedaços voando nem número subindo.
+
+### Roteiro de teste
+Ainda não testado no jogo.
+1. Atirar no chão e para o céu; atirar num alien (`/sair`) com cada ferramenta.
+2. Capturar, capturar sem erro e deixar escapar, com "Cenas animadas" ligada e desligada.
+3. `/coletar` com pouco e com muito acumulado; vender um alien.
+4. Celular simulado: o "+valor" não cobre a Gosma nem a Mochila.
+5. Dois jogadores: um vê o disparo e a captura do outro.

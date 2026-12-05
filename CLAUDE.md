@@ -235,6 +235,9 @@ executados por `shared/Util/Loader`.
   o alien.
 - Pegadas: `client/Effects/Footsteps` (sons em `Config/Footsteps`), no ritmo do ciclo, no lugar do
   `Running` do Roblox. Medidor de fôlego em `client/UI/StaminaMeter`.
+- Efeitos de ação (só visual; `Config/ActionFx`, `Logic/ActionFx`): peças em
+  `client/Effects/Burst`, disparo em `Effects/Shot`, ligados pelo `ActionFxController` aos
+  atributos `HuntAct`/`HuntActAt`/`HuntAim`. O ganho de Gosma é do `GosmaHudController`.
 
 ## Teleporte
 - Botões na tela (`TravelController`; `Config/Travel`): base e mercadores fixos. O cliente manda só
