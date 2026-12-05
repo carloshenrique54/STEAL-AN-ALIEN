@@ -195,12 +195,7 @@ local function buildCarried(record: Types.AlienRecord, character: Model): Model?
 		AlienService:GetGosmaPerSecond(record),
 		torso.CFrame * CFrame.new(0, 3.4, 0.6)
 	)
-	local gui = body:FindFirstChild("Label")
-	local label = gui and gui:FindFirstChildOfClass("TextLabel")
-	if label then
-		label.Text = `{Species.ById[record.Species].DisplayName}\nROUBADO`
-		label.TextColor3 = Color3.fromRGB(255, 80, 80)
-	end
+	AlienModel.MarkStolen(body)
 	-- Os enfeites que se mexem presos no lugar: nas costas eles viajam soldados.
 	CollectionService:RemoveTag(body, "MutationFx")
 

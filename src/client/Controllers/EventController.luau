@@ -27,6 +27,7 @@ local PullState = require(script.Parent.Parent.State.PullState)
 local TheftState = require(script.Parent.Parent.State.TheftState)
 local Icons = require(script.Parent.Parent.UI.Icons)
 local Kit = require(script.Parent.Parent.UI.Kit)
+local Plate = require(script.Parent.Parent.UI.Plate)
 local Theme = require(script.Parent.Parent.UI.Theme)
 
 local CYAN = Color3.fromRGB(95, 232, 255)
@@ -239,21 +240,27 @@ function EventController:Start()
 	gui.DisplayOrder = 1
 	gui.Parent = player:WaitForChild("PlayerGui")
 
-	local banner = Kit.Panel(gui, "Banner", Theme.Colors.Surface, Theme.Radius.Large)
+	local banner = Instance.new("Frame")
+	banner.Name = "Banner"
+	local edge = Plate.Paint(banner, Plate.Background, 14)
+	banner.Parent = gui
 	banner.AnchorPoint = Vector2.new(0.5, 0)
 	banner.Visible = false
 	-- O nome do evento numa tarja com a cor dele.
 	local title = label(banner, 3, 22, 20)
 	title.BackgroundTransparency = 0
 	Kit.Corner(title, Theme.Radius.Small)
+	Kit.Outline(title, Theme.Stroke.Thin)
 	local timer = label(banner, 25, 18, 16)
+	timer.TextColor3 = Theme.Colors.Light
 	local hint = label(banner, 43, 16, 14)
-	hint.TextColor3 = Theme.Colors.TextMuted
+	hint.TextColor3 = Plate.Soft
 	-- Seta e distância até a Cratera, na Chuva de OVNIs.
 	local arrow = Icons.new(banner, "Arrow", UDim2.fromOffset(24, 24), Theme.Colors.Accent)
 	arrow.AnchorPoint = Vector2.new(0.5, 0.5)
 	arrow.Position = UDim2.new(0.5, -56, 0, 71)
 	local way = label(banner, 61, 20, 14)
+	way.TextColor3 = Theme.Colors.Light
 	way.Position = UDim2.new(0.5, -40, 0, 61)
 	way.Size = UDim2.fromOffset(150, 20)
 	way.TextXAlignment = Enum.TextXAlignment.Left
@@ -376,6 +383,7 @@ function EventController:Start()
 			local warning = phase == "Warning"
 			title.Text = Format.Upper(event.DisplayName)
 			title.BackgroundColor3 = color
+			edge.Color = color
 			timer.Text = `{if warning then "Começa" else "Termina"} em {Format.Duration(left)}`
 			hint.Text = if warning then event.WarningHint else event.Hint
 		end

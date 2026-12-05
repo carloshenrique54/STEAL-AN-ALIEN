@@ -96,7 +96,10 @@ executados por `shared/Util/Loader`.
   (`spot.Occupied` / atributo `Occupied`, `Logic/SpotPlacement.OccupiedQuota`). Rocha vazia não
   solta alien, não dá sinal no Detector e recusa isca sem consumi-la. O atributo vai ao cliente
   (o Detector precisa), então um trapaceiro consegue lê-lo.
-- `server/Aliens/AlienModel` é o visual provisório do alien (câmara e caçada).
+- `server/Aliens/AlienModel` é o visual provisório do alien (câmara e caçada). O letreiro dele é o
+  `Label` (desenho da carta); quem o altera usa o próprio AlienModel (`MarkStolen`).
+- Faixas de aviso no desenho da carta: evento em `EventController`; alarmes (roubo, invasão) com
+  `Plate.Alarm`.
 - Debug: `/esconderijos`, `/ir`, `/sair [Especie]`. Respostas dos comandos vão ao chat do jogador.
 - Arpão (`HarpoonService`): cliente manda só `HarpoonFire(direção)` e `PullInput(0..3)`.
   Servidor: mira assistida (`Logic/Aim`), alcance, linha de visão, recarga, reserva do alien
@@ -313,7 +316,8 @@ executados por `shared/Util/Loader`.
   Roteiro em `Config/Intro` + `Logic/Intro`. Na primeira vez (`data.IntroSeen`), JOGAR passa pela
   abertura.
 - Logo (`client/UI/Logo`, na tela inicial e no fim da abertura): imagem 2:1 de `Config/Intro.Logo`
-  (arte em `assets/logo`); sem o id, o nome numa placa. Na tela inicial só a logo muda de altura:
+  (arte em `assets/logo`), balançando na frente de luzes verdes (paradas com menos movimento); sem o
+  id, o nome numa placa. Na tela inicial só a logo muda de altura:
   o resto da coluna tem medidas fixas e cabe num celular deitado.
 - Enquanto `State/Intro.IsActive()`, o jogo está escondido. Interface que precisa aparecer por
   cima do menu leva o atributo `Takeover.Attribute`; quem redesenha a cada quadro confere o estado.

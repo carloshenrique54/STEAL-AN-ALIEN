@@ -27,13 +27,13 @@ local TheftState = require(script.Parent.Parent.State.TheftState)
 local TouchSlots = require(script.Parent.Parent.State.TouchSlots)
 local Icons = require(script.Parent.Parent.UI.Icons)
 local Kit = require(script.Parent.Parent.UI.Kit)
+local Plate = require(script.Parent.Parent.UI.Plate)
 local Theme = require(script.Parent.Parent.UI.Theme)
 
 local RED = Color3.fromRGB(255, 45, 45)
 local ORANGE = Color3.fromRGB(255, 140, 0)
 local GREEN = Color3.fromRGB(150, 255, 90)
 local CYAN = Color3.fromRGB(0, 229, 255)
-local PANEL = Color3.fromRGB(20, 24, 36)
 local BEEP_ID = "rbxasset://sounds/electronicpingshort.wav"
 local SIREN_SECONDS = 0.45
 local TOAST_SECONDS = 3.5
@@ -167,7 +167,7 @@ function TheftController:Start()
 
 	-- Faixa no alto: o que está acontecendo, e a seta para casa.
 	-- A faixa toda toma a cor do aviso: vermelho no alarme, laranja nos outros.
-	local banner = Kit.Panel(hud, "Banner", RED, Theme.Radius.Large)
+	local banner, tintBanner = Plate.Alarm(hud, "Banner", RED)
 	banner.AnchorPoint = Vector2.new(0.5, 0)
 	banner.Visible = false
 	local limit = Instance.new("UISizeConstraint")
@@ -253,10 +253,13 @@ function TheftController:Start()
 		new.LayoutOrder = toastCount
 		new.Size = UDim2.fromScale(1, 0)
 		new.AutomaticSize = Enum.AutomaticSize.Y
-		new.BackgroundColor3 = PANEL
+		new.BackgroundColor3 = Plate.Background
+		new.TextColor3 = Theme.Colors.Light
+		local edge = Kit.Outline(new, Theme.Stroke.Thick)
+		edge.Color = color
 		Accessibility.Backing(new, 0.2)
 		new.Text = text
-		corner(new, UDim.new(0, 8))
+		corner(new, UDim.new(0, 12))
 		local padding = Instance.new("UIPadding")
 		padding.PaddingTop = UDim.new(0, 5)
 		padding.PaddingBottom = UDim.new(0, 5)
@@ -270,6 +273,7 @@ function TheftController:Start()
 					TextStrokeTransparency = 1,
 					BackgroundTransparency = 1,
 				}):Play()
+				TweenService:Create(edge, TweenInfo.new(0.3), { Transparency = 1 }):Play()
 				task.wait(0.3)
 				new:Destroy()
 			end
@@ -451,17 +455,17 @@ function TheftController:Start()
 			local deadline = player:GetAttribute("CarryUntil")
 			local left = if type(deadline) == "number" then math.max(0, math.ceil(deadline - now)) else 0
 			headline.Text = `Leve {speciesName(player)} até uma câmara sua · {Format.Duration(left)}`
-			banner.BackgroundColor3 = ORANGE
+			tintBanner(ORANGE)
 			goHome = true
 		elseif robber then
 			headline.Text = `ALARME! {robber.DisplayName} está levando seu {speciesName(robber)}!`
-			banner.BackgroundColor3 = RED
+			tintBanner(RED)
 			goHome = true
 		elseif friendRobber then
 			local victim = Players:GetPlayerByUserId(friendRobber:GetAttribute("CarryingFrom") :: number)
 			headline.Text = `{if victim then victim.DisplayName else "Seu amigo"} está sendo roubado por `
 				.. `{friendRobber.DisplayName}!`
-			banner.BackgroundColor3 = ORANGE
+			tintBanner(ORANGE)
 		end
 		local alert = carrying or robber ~= nil or friendRobber ~= nil
 		TheftState.SetAlert(alert)

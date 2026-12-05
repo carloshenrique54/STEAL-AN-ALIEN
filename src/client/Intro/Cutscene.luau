@@ -236,7 +236,7 @@ local function buildHud(): Hud
 	local title = Logo.new(gui)
 	title.AnchorPoint = Vector2.new(0.5, 0)
 	title.Position = UDim2.fromScale(0.5, BAR + 0.01)
-	title.Size = UDim2.fromScale(0.8, 0.34)
+	title.Size = UDim2.fromScale(0.8, 0.28)
 	title.Visible = false
 
 	local flash = Instance.new("Frame")

@@ -35,7 +35,9 @@ local SMALL = 52
 local SMALL_WIDTHS = { 164, 150, 198 }
 local SMALL_ROW = SMALL_WIDTHS[1] + SMALL_WIDTHS[2] + SMALL_WIDTHS[3] + GAP * 2
 local BELOW = GAP * 3 + SUBTITLE + PLAY + SMALL
-local LOGO_MAX = 340
+local LOGO_MAX = 270
+-- A logo usa esta parte da altura que sobra, para as luzes terem folga em volta.
+local LOGO_ROOM = 0.86
 local ORBIT_STEP = "MenuCamera"
 local ORBIT_RADIUS = 590
 local ORBIT_HEIGHT = 300
@@ -186,10 +188,19 @@ local function build(playerGui: Instance): Menu
 	local wardrobe = small("Wardrobe", "Shirt", "APARÊNCIA", SMALL_WIDTHS[1])
 	local story = small("Story", "Book", "HISTÓRIA", SMALL_WIDTHS[2])
 	local settings = small("Settings", "Gear", "CONFIGURAÇÕES", SMALL_WIDTHS[3])
+	-- Na frente das luzes da logo.
+	local front: { GuiObject } = { subtitle :: GuiObject }
+	for _, button in { play, wardrobe, story, settings } do
+		table.insert(front, button.Root)
+	end
+	for _, item in front do
+		item.ZIndex = 2
+	end
 
 	local function layout()
 		local screen = content.AbsoluteSize
-		local height = math.clamp(math.min(screen.Y - BELOW - MARGIN * 2, (screen.X - 32) / 2), 80, LOGO_MAX)
+		local free = math.min(screen.Y - BELOW - MARGIN * 2, (screen.X - 32) / 2)
+		local height = math.clamp(free * LOGO_ROOM, 80, LOGO_MAX)
 		column.Size = UDim2.fromOffset(SMALL_ROW, height + BELOW)
 		logo.AnchorPoint = Vector2.new(0.5, 0)
 		logo.Position = UDim2.fromScale(0.5, 0)
