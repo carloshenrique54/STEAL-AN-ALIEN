@@ -16,8 +16,9 @@ local InputMode = require(script.Parent.Parent.State.InputMode)
 local PullState = require(script.Parent.Parent.State.PullState)
 local TheftState = require(script.Parent.Parent.State.TheftState)
 local TouchSlots = require(script.Parent.Parent.State.TouchSlots)
-
-local CYAN = Color3.fromRGB(0, 229, 255)
+local Icons = require(script.Parent.Parent.UI.Icons)
+local Kit = require(script.Parent.Parent.UI.Kit)
+local Theme = require(script.Parent.Parent.UI.Theme)
 
 local HarpoonController = {}
 
@@ -163,33 +164,12 @@ function HarpoonController:Start()
 		end
 	end
 
-	scope:New("ScreenGui")({
+	local gui = scope:New("ScreenGui")({
 		Name = "HuntHud",
 		ResetOnSpawn = false,
 		ZIndexBehavior = Enum.ZIndexBehavior.Sibling,
 		Parent = Players.LocalPlayer:WaitForChild("PlayerGui"),
 		[Children] = {
-			scope:New("TextButton")({
-				Name = "HarpoonButton",
-				AnchorPoint = Vector2.new(1, 1),
-				Position = slotPosition("Harpoon"),
-				Size = slotSize("Harpoon"),
-				BackgroundColor3 = scope:Computed(function(use)
-					return if use(onCooldown) then Color3.fromRGB(70, 74, 90) else CYAN
-				end),
-				Font = Enum.Font.FredokaOne,
-				TextSize = 20,
-				TextColor3 = Color3.new(1, 1, 1),
-				TextStrokeTransparency = 0.4,
-				Text = scope:Computed(function(use)
-					return if use(onCooldown) then "..." else "ARPÃO"
-				end),
-				Visible = scope:Computed(function(use)
-					return use(touchButtons) and not use(pulling) and not use(hidden)
-				end),
-				[OnEvent("Activated")] = fire,
-				[Children] = { scope:New("UICorner")({ CornerRadius = UDim.new(0.5, 0) }) } :: any,
-			}),
 			-- No teclado e mouse não há botões: um aviso curto explica a espera.
 			scope:New("TextLabel")({
 				Name = "KeyboardHint",
@@ -207,6 +187,34 @@ function HarpoonController:Start()
 				end),
 			}),
 		},
+	})
+
+	-- O Arpão é a ação principal: o maior botão da tela.
+	local button = Kit.Button(gui, "HarpoonButton", Theme.Colors.Accent, Theme.Radius.Round)
+	scope:Hydrate(button.Root)({
+		AnchorPoint = Vector2.new(1, 1),
+		Position = slotPosition("Harpoon"),
+		Size = slotSize("Harpoon"),
+		Visible = scope:Computed(function(use)
+			return use(touchButtons) and not use(pulling) and not use(hidden)
+		end),
+		[OnEvent("Activated")] = fire,
+	})
+	scope:Hydrate(button.Face)({
+		BackgroundColor3 = scope:Computed(function(use)
+			return if use(onCooldown) then Theme.Colors.SurfaceRaised else Theme.Colors.Accent
+		end),
+	})
+	local icon = Icons.new(button.Face, "Harpoon", UDim2.fromScale(0.52, 0.52))
+	icon.AnchorPoint = Vector2.new(0.5, 0)
+	icon.Position = UDim2.fromScale(0.5, 0.1)
+	local caption = Kit.Label(button.Face, "Label", "", Theme.TextSize.Title, Theme.Colors.Text)
+	caption.Position = UDim2.fromScale(0, 0.62)
+	caption.Size = UDim2.fromScale(1, 0.26)
+	scope:Hydrate(caption)({
+		Text = scope:Computed(function(use)
+			return if use(onCooldown) then "ESPERE" else "ARPÃO"
+		end),
 	})
 
 	UserInputService.InputBegan:Connect(function(input, processed)

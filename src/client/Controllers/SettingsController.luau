@@ -1,12 +1,11 @@
 --!strict
--- Tela de configurações: volume e bipe do Detector. Abre pelo menu, pela tecla P ou, no toque,
--- pelo botão CONFIG da coluna da esquerda.
+-- Tela de configurações: volume e bipe do Detector. Abre pelo menu, pela tecla P ou pela
+-- engrenagem no topo do Laboratório.
 
 local Players = game:GetService("Players")
 local UserInputService = game:GetService("UserInputService")
 
 local Takeover = require(script.Parent.Parent.Intro.Takeover)
-local InputMode = require(script.Parent.Parent.State.InputMode)
 local SettingsState = require(script.Parent.Parent.State.Settings)
 local Widgets = require(script.Parent.Parent.UI.Widgets)
 
@@ -131,30 +130,8 @@ local function buildWindow(playerGui: Instance): ScreenGui
 	return gui
 end
 
--- Botão de toque, na linha do radar (coluna da esquerda, abaixo do CATÁLOGO).
-local function buildButton(player: Player, playerGui: Instance)
-	local gui = screen("SettingsButton", 0)
-	local new = Widgets.Button(gui, "Open", "CONFIG", Colors.Cyan)
-	new.Size = UDim2.fromOffset(72, 36)
-	new.TextSize = 15
-	new.Activated:Connect(toggle)
-
-	local function place()
-		new.Position = UDim2.fromOffset(if player:GetAttribute("Gadget_Radar") == true then 94 else 16, 150)
-	end
-	player:GetAttributeChangedSignal("Gadget_Radar"):Connect(place)
-	place()
-	InputMode.Observe(function(touch)
-		new.Visible = touch
-	end)
-	gui.Parent = playerGui
-end
-
 function SettingsController:Start()
-	local player = Players.LocalPlayer
-	local playerGui = player:WaitForChild("PlayerGui")
-	window = buildWindow(playerGui)
-	buildButton(player, playerGui)
+	window = buildWindow(Players.LocalPlayer:WaitForChild("PlayerGui"))
 	UserInputService.InputBegan:Connect(function(input, processed)
 		if not processed and input.KeyCode == Enum.KeyCode.P then
 			toggle()

@@ -14,8 +14,10 @@ local SCREENS = {
 	{ 1180, 820 },
 }
 
--- O quadro da Gosma ocupa o canto superior direito até esta distância do topo.
-local GOSMA_BOTTOM = 96
+-- A Gosma e a Mochila ocupam o canto superior direito até esta distância do topo.
+local STATUS_BOTTOM = 100
+-- Menor lado de um botão para o dedo.
+local TOUCH = 44
 
 local function overlaps(a, b)
 	return a.Right < b.Right + b.Width
@@ -32,29 +34,37 @@ return function()
 		local pairsToCheck = {
 			{ "Harpoon", "Jump" },
 			{ "Harpoon", "Bait" },
-			{ "Harpoon", "BaitSelector" },
+			{ "Harpoon", "BaitSwap" },
 			{ "Pull", "Jump" },
 			{ "Pull", "Bait" },
-			{ "Pull", "BaitSelector" },
+			{ "Pull", "BaitSwap" },
 			{ "Bait", "Jump" },
-			{ "Bait", "BaitSelector" },
-			{ "BaitSelector", "Jump" },
+			{ "Bait", "BaitSwap" },
+			{ "BaitSwap", "Jump" },
 			{ "PullLeft", "Jump" },
 			{ "PullRight", "Jump" },
 			{ "PullLeft", "PullRight" },
 			{ "Baton", "Jump" },
 			{ "Baton", "Bait" },
-			{ "Baton", "BaitSelector" },
+			{ "Baton", "BaitSwap" },
 		}
 		for _, pair in pairsToCheck do
 			local a, b = (layout :: any)[pair[1]], (layout :: any)[pair[2]]
 			Check.that(not overlaps(a, b), `{label}: {pair[1]} não cobre {pair[2]}`)
 		end
-		for _, name in { "Harpoon", "Pull", "PullLeft", "PullRight", "Bait", "BaitSelector", "Baton" } do
+		for _, name in { "Harpoon", "Pull", "PullLeft", "PullRight", "Bait", "BaitSwap", "Baton" } do
 			local slot = (layout :: any)[name]
 			Check.that(slot.Right >= 0 and slot.Bottom >= 0, `{label}: {name} dentro da tela`)
 			Check.that(slot.Right + slot.Width <= width * 0.38, `{label}: {name} deixa o meio livre`)
-			Check.that(slot.Bottom + slot.Height <= height - GOSMA_BOTTOM, `{label}: {name} abaixo da Gosma`)
+			Check.that(slot.Bottom + slot.Height <= height - STATUS_BOTTOM, `{label}: {name} abaixo da Gosma`)
+			Check.that(math.min(slot.Width, slot.Height) >= TOUCH, `{label}: {name} cabe no dedo`)
 		end
+		-- O Arpão é a ação principal: maior que os outros botões fora do puxão.
+		Check.that(layout.Harpoon.Width > layout.Bait.Width, `{label}: Arpão maior que a Isca`)
+
+		local menu = TouchLayout.Menu
+		local menuRight = menu.Left + menu.Widths.Lab + menu.Widths.Shop + menu.Widths.Catalog + menu.Gap * 2
+		local bannerLeft = TouchLayout.TopReserve / 2
+		Check.that(menuRight <= bannerLeft, `{label}: faixas do alto não cobrem os menus`)
 	end
 end

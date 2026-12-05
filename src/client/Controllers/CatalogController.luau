@@ -10,8 +10,9 @@ local Mutations = require(ReplicatedStorage.Shared.Config.Mutations)
 local Rarities = require(ReplicatedStorage.Shared.Config.Rarities)
 local Species = require(ReplicatedStorage.Shared.Config.Species)
 local Catalog = require(ReplicatedStorage.Shared.Logic.Catalog)
-local InputMode = require(script.Parent.Parent.State.InputMode)
+local MenuBar = require(script.Parent.Parent.UI.MenuBar)
 local Modal = require(script.Parent.Parent.UI.Modal)
+local Theme = require(script.Parent.Parent.UI.Theme)
 local Widgets = require(script.Parent.Parent.UI.Widgets)
 
 local Colors = Widgets.Colors
@@ -69,21 +70,16 @@ local function fillRow(row: Frame, species: Species.Species)
 end
 
 function CatalogController:Start()
-	local gui = Instance.new("ScreenGui")
-	gui.Name = "CatalogHud"
-	gui.ResetOnSpawn = false
-	gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
-	gui.Parent = player:WaitForChild("PlayerGui")
 	local modal = Modal.new("CatalogWindow", player:WaitForChild("PlayerGui"))
-
-	local openButton = Widgets.Button(gui, "CatalogButton", "CATÁLOGO", Colors.Cyan)
-	-- Na linha da LOJA (ver BaitController).
-	openButton.Position = UDim2.fromOffset(82, 104)
-	openButton.Size = UDim2.fromOffset(84, 36)
-	openButton.TextSize = 14
-	InputMode.Observe(function(touch)
-		openButton.Visible = touch
-	end)
+	MenuBar.Add({
+		Name = "CatalogButton",
+		Id = "Catalog",
+		Order = 3,
+		Label = "CATÁLOGO",
+		Color = Theme.Colors.Surface,
+		Icon = "Book",
+		Activated = modal.Toggle,
+	})
 
 	local window = Instance.new("Frame")
 	window.Name = "Window"
@@ -161,7 +157,6 @@ function CatalogController:Start()
 	end
 	count()
 
-	openButton.Activated:Connect(modal.Toggle)
 	close.Activated:Connect(modal.Close)
 	UserInputService.InputBegan:Connect(function(input, processed)
 		if not processed and input.KeyCode == Enum.KeyCode.K then

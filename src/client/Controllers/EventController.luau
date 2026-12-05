@@ -16,14 +16,16 @@ local Events = require(ReplicatedStorage.Shared.Config.Events)
 local Mutations = require(ReplicatedStorage.Shared.Config.Mutations)
 local Plots = require(ReplicatedStorage.Shared.Config.Plots)
 local EventEffects = require(ReplicatedStorage.Shared.Logic.EventEffects)
+local TouchLayout = require(ReplicatedStorage.Shared.Logic.TouchLayout)
 local Format = require(ReplicatedStorage.Shared.Util.Format)
 local NetClient = require(script.Parent.Parent.Net.NetClient)
 local Audio = require(script.Parent.Parent.State.Audio)
 local InputMode = require(script.Parent.Parent.State.InputMode)
 local PullState = require(script.Parent.Parent.State.PullState)
 local TheftState = require(script.Parent.Parent.State.TheftState)
+local Kit = require(script.Parent.Parent.UI.Kit)
+local Theme = require(script.Parent.Parent.UI.Theme)
 
-local PANEL = Color3.fromRGB(20, 24, 36)
 local CYAN = Color3.fromRGB(95, 232, 255)
 local GREEN = Color3.fromRGB(124, 255, 60)
 local BEEP_ID = "rbxasset://sounds/electronicpingshort.wav"
@@ -59,12 +61,6 @@ local function neon(size: Vector3, color: Color3, parent: Instance, transparency
 	return part
 end
 
-local function corner(parent: Instance, radius: number)
-	local new = Instance.new("UICorner")
-	new.CornerRadius = UDim.new(0, radius)
-	new.Parent = parent
-end
-
 local function label(parent: Instance, y: number, height: number, size: number): TextLabel
 	local new = Instance.new("TextLabel")
 	new.BackgroundTransparency = 1
@@ -72,8 +68,8 @@ local function label(parent: Instance, y: number, height: number, size: number):
 	new.Size = UDim2.new(1, -16, 0, height)
 	new.Font = Enum.Font.FredokaOne
 	new.TextScaled = true
-	new.TextColor3 = Color3.new(1, 1, 1)
-	new.TextStrokeTransparency = 0.3
+	new.TextColor3 = Theme.Colors.Text
+	new.BorderSizePixel = 0
 	new.Text = ""
 	local limit = Instance.new("UITextSizeConstraint")
 	limit.MaxTextSize = size
@@ -238,27 +234,21 @@ function EventController:Start()
 	gui.DisplayOrder = 1
 	gui.Parent = player:WaitForChild("PlayerGui")
 
-	local banner = Instance.new("Frame")
-	banner.Name = "Banner"
+	local banner = Kit.Panel(gui, "Banner", Theme.Colors.Surface, Theme.Radius.Large)
 	banner.AnchorPoint = Vector2.new(0.5, 0)
-	banner.BackgroundColor3 = PANEL
-	banner.BackgroundTransparency = 0.2
 	banner.Visible = false
-	corner(banner, 10)
-	local stroke = Instance.new("UIStroke")
-	stroke.Thickness = 2
-	stroke.Parent = banner
-	banner.Parent = gui
+	-- O nome do evento numa tarja com a cor dele.
 	local title = label(banner, 3, 22, 20)
+	title.BackgroundTransparency = 0
+	Kit.Corner(title, Theme.Radius.Small)
 	local timer = label(banner, 25, 18, 16)
 	local hint = label(banner, 43, 16, 14)
-	hint.TextColor3 = Color3.fromRGB(200, 210, 230)
+	hint.TextColor3 = Theme.Colors.TextMuted
 	-- Seta e distância até a Cratera, na Chuva de OVNIs.
 	local arrow = label(banner, 0, 20, 18)
 	arrow.AnchorPoint = Vector2.new(0.5, 0.5)
 	arrow.Position = UDim2.new(0.5, -56, 0, 71)
 	arrow.Size = UDim2.fromOffset(20, 20)
-	arrow.TextColor3 = CYAN
 	arrow.Text = "▲"
 	local way = label(banner, 61, 20, 14)
 	way.Position = UDim2.new(0.5, -40, 0, 61)
@@ -382,8 +372,7 @@ function EventController:Start()
 			local color = Color3.fromHex(event.Color)
 			local warning = phase == "Warning"
 			title.Text = Format.Upper(event.DisplayName)
-			title.TextColor3 = color
-			stroke.Color = color
+			title.BackgroundColor3 = color
 			timer.Text = `{if warning then "Começa" else "Termina"} em {Format.Duration(left)}`
 			hint.Text = if warning then event.WarningHint else event.Hint
 		end
@@ -403,13 +392,14 @@ function EventController:Start()
 
 		-- No toque, o puxão usa o alto da tela. A faixa de roubo tem prioridade sobre esta.
 		banner.Visible = running and not (touch and PullState.IsActive())
-		local top = if TheftState.IsAlert() then 8 + THEFT_BANNER_SPACE else 8
+		local top = if TheftState.IsAlert() then 11 + THEFT_BANNER_SPACE else 11
 		local rowY = if touch then 40 else 61
 		if touch and camera then
-			-- Mais estreita e à esquerda do centro, entre a coluna dos menus e o radar. A seta toma
-			-- o lugar da frase, para a faixa não crescer sobre os avisos.
-			banner.Position = UDim2.new(0.5, -76, 0, top)
-			banner.Size = UDim2.fromOffset(math.clamp(camera.ViewportSize.X - 500, 200, 300), 66)
+			-- Entre os menus e a Gosma. A seta toma o lugar da frase, para a faixa não crescer sobre
+			-- os avisos.
+			banner.Position = UDim2.new(0.5, 0, 0, top)
+			banner.Size =
+				UDim2.fromOffset(math.clamp(camera.ViewportSize.X - TouchLayout.TopReserve, 200, 300), 66)
 			hint.Position = UDim2.fromOffset(8, 38)
 			hint.Size = UDim2.new(1, -16, 0, 26)
 			hint.Visible = not pointing

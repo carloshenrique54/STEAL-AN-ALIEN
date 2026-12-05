@@ -115,7 +115,8 @@ executados por `shared/Util/Loader`.
   e bipa. Quem tem o Radar de Bolso vê o celular no canto da tela (`client/UI/Radar`, geometria
   em `Logic/Detector.RadarPoint`) com ping no lugar do bipe. Controles: G joga a isca, T troca de
   isca, V tira/guarda o radar (vale só na sessão), M liga e desliga o bipe (salvo nas
-  Configurações); no toque, o botão RADAR fica abaixo da LOJA.
+  Configurações); no toque, o radar fica abaixo dos menus, tocar nele guarda e o botão pequeno que
+  sobra tira de novo.
 - Aparelhos da loja (`Config/Gadgets`, `GadgetService`): compra única em Gosma
   (`GadgetBuy(id)`), gravada em `data.Gadgets[id]` e replicada no atributo `Gadget_<Id>`. Hoje só o
   Radar. A janela da loja (`ShopHud`, no `BaitController`) lista iscas e aparelhos.
@@ -157,7 +158,8 @@ executados por `shared/Util/Loader`.
   `InMVP`, hoje até o 3), cobra `BaseLevels.Cost`, sobe `data.BaseLevel` e chama
   `BaseService:Rebuild` (refaz a base no mesmo terreno; `Built` repovoa câmaras e painéis e o
   dono volta ao Spawn). O nível vai ao cliente no atributo `BaseLevel`.
-- Tela do Laboratório: `LabController` (botão LABORATÓRIO / tecla L).
+- Tela do Laboratório: `LabController` (botão LAB / tecla L); a engrenagem no topo abre as
+  Configurações.
 
 ## Câmara de Mutação (Etapa 6)
 - `MutationService`: prompt "Mutar" no console da máquina (só o dono) → `MutationOffers`; o cliente
@@ -187,8 +189,7 @@ executados por `shared/Util/Loader`.
   escudo pós-roubo, novato e expulsão. `FriendService`: amizades (debug `/amigo`).
 - Atributos no Player: `CarryingFrom`, `CarrySpecies`, `CarryMutation`, `CarryUntil`,
   `CarryDefenders`, `StunnedUntil`, `FreeChambers`, `NoviceRemaining`; na base, `Alarm`.
-  Quem carrega ou está atordoado não usa Arpão nem iscas. No toque, o radar some enquanto há faixa
-  de roubo (`State/TheftState.IsAlert`).
+  Quem carrega ou está atordoado não usa Arpão nem iscas.
 - Perfil v5: `RobbedBy` (limite por vítima), `ShieldUntil`, upgrades `DoorLock` e `SealedChamber`.
 - ProximityPrompt novo recebe a marca `OwnerPrompt` ou `VisitorPrompt` (o `SecurityController`
   decide quem vê). A porta trancada e os lasers são visuais no cliente; o servidor expulsa
@@ -231,22 +232,27 @@ executados por `shared/Util/Loader`.
   cima do menu leva o atributo `Takeover.Attribute`; quem redesenha a cada quadro confere o estado.
 - Proteção contra roubo no menu: `IntroService:GetMenuProtection` (acaba no `IntroFinished` ou em
   60 s), regra `VictimInMenu` em `Logic/Steal`.
-- Configurações (`SettingsController`, tecla P / botão CONFIG): volume e bipe do Detector, em
+- Configurações (`SettingsController`, tecla P / engrenagem do Laboratório): volume e bipe do Detector, em
   `data.Settings`, com `SettingsSet` validado no `SettingsService` e `State/Settings` no cliente.
   Todo som novo entra no grupo do jogo com `State/Audio.Add`.
 
 ## HUD
-- Layout do GDD (seção 13): Gosma no topo à direita (`GosmaHudController`: total animado,
-  Gosma/s e "Pronta"), Mochila à esquerda, botões de caça nos cantos inferiores direitos.
+- Refino em `docs/HUD.md`. Peças da HUD usam o tema: `client/UI/Theme` (cores, textos, cantos,
+  traços), `Kit` (placa, texto, botão que afunda) e `Icons` (desenhos feitos de retângulos, no lugar
+  de emoji ou símbolo). Janelas ainda usam `Widgets` (visual antigo).
+- Layout: Gosma no topo à direita (`GosmaHudController`: total animado, Gosma/s, o que está pronto
+  e gotas voando a cada ganho), Mochila em espaços logo abaixo, botões de caça no canto inferior
+  direito.
 - O servidor replica nos atributos do Player: `Gosma` (CurrencyService), `GosmaPerSecond` e
   `GosmaPending` (ChamberService, 1x/s). O HUD só lê atributos; nunca calcula economia.
 - Botões de ação e de menus só aparecem fora do teclado e mouse (`client/State/InputMode`,
   por `UserInputService.PreferredInput`). No teclado há o quadro da isca, a dica do minigame e a
   lista de controles (`ControlsController`, tecla H). Atalho novo entra também nessa lista.
-- No toque o meio da tela fica livre: Arpão (ou Bastão, com um ladrão perto), Isca e os botões do minigame se agrupam em volta do pulo do Roblox
-  (`Logic/TouchLayout`, testado no Lune; `client/State/TouchSlots`), LABORATÓRIO, LOJA,
-  CATÁLOGO, RADAR e CONFIG ficam na coluna da esquerda (que não pode descer até o analógico) e a
-  barra do puxão vai para o topo.
+- No toque o meio da tela fica livre: Arpão (ou Bastão, com um ladrão perto), Isca, troca de isca
+  e os botões do minigame se agrupam em volta do pulo do Roblox (`Logic/TouchLayout`, testado no
+  Lune; `client/State/TouchSlots`); LAB, LOJA e CATÁLOGO ficam numa linha no alto à esquerda
+  (`client/UI/MenuBar`), o radar abaixo dela (sem descer até o analógico), faixas de aviso no centro
+  do alto com `TouchLayout.TopReserve`, e a barra do puxão vai para o topo.
 
 ## Dados salvos
 - ProfileStore oficial copiado em `src/server/Vendor/` (não editar; fora do lint).

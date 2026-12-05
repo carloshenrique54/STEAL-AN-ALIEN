@@ -1,7 +1,7 @@
 # Refino da HUD
 
-Situação (04/12/2026): rascunho aprovado; o passo 1 da ordem de trabalho está feito e as
-melhorias tiradas dos exemplos esperam aprovação. A nota abaixo é a de antes.
+Situação (04/12/2026): rascunho e melhorias aprovados; os passos 1, 2 e 3 da ordem de trabalho
+estão feitos (branch `refino-hud`). A nota abaixo é a de antes.
 
 ## Passo 1: janelas por cima da HUD (feito)
 
@@ -17,7 +17,44 @@ melhorias tiradas dos exemplos esperam aprovação. A nota abaixo é a de antes.
   Configurações; no PC, L seguido de B troca de janela. Não testado: fechar por puxão ou por
   alarme, aparelho de verdade.
 
-## Exemplos olhados e melhorias propostas (aguardando aprovação)
+## Passos 2 e 3: tema, peças e HUD nova (feito)
+
+Peças em `client/UI`:
+- `Theme`: cores, tamanhos de texto, cantos, traços e o lábio dos botões.
+- `Kit`: placa, texto, contorno e o botão que afunda ao tocar.
+- `Icons`: ícones montados com retângulos (gota, frasco, sacola, livro, mochila, setas, arpão,
+  bastão, engrenagem, radar). Mais simples que um desenho; imagens bonitas exigiriam enviar
+  arquivos para a conta do Roblox.
+- `MenuBar`: LAB, LOJA e CATÁLOGO no alto à esquerda (só no toque, somem no puxão).
+
+Na tela:
+- Gosma numa pílula clara com a gota para fora; "pronta" na linha do Gosma/s.
+- Mochila com um espaço por vaga, vermelha quando lota.
+- ARPÃO é o maior botão; ISCA tem a cor e o nome da isca e um selo (GRÁTIS, quantidade ou
+  segundos); a troca é um botão redondo com a cor da próxima.
+- Radar no toque: mostrador redondo abaixo dos menus; tocar guarda e deixa um botão pequeno no
+  lugar. Como saiu do alto, não some mais durante o roubo. No PC continua o celular embaixo.
+- RADAR e CONFIG saíram da tela; a engrenagem fica no topo do Laboratório.
+- Ao ganhar Gosma, gotas voam do boneco até o contador (respeita "reduzir movimento").
+- Faixas de evento e roubo claras ou na cor do alerta, entre os menus e a Gosma
+  (`TouchLayout.TopReserve`); balão do tutorial com botão de 44 px pendurado embaixo.
+- Puxar, lados do Cabo de guerra e Bastão no mesmo formato; botão CONTROLES e quadro da isca
+  claros no PC.
+
+Medido no simulador `samsung_galaxy_a06` (705×338, retângulo de cada peça): cerca de 15% da
+tela sem radar e 19% com radar (antes 26% e 35%). São 6 botões fixos, 7 com o radar.
+
+Testado no Studio: simulador (menus, engrenagem, compra do radar, guardar e tirar o radar, voo da
+gota, faixa de evento, puxão com um botão, Catálogo) e PC (HUD, lista de controles, Laboratório,
+radar). A faixa de roubo e o Bastão foram vistos só em cópias montadas para a foto; os lados do
+Cabo de guerra, só o ícone. Não testado: roubo de verdade com dois jogadores, aparelho de
+verdade, servidor publicado, controle de videogame.
+
+Falta (passos 4 a 6): janelas (Laboratório, Loja, Catálogo, Configurações, listas, minigame e
+avisos) ainda são escuras; símbolos `✓ ▲ ★ ▼ ◀▶ ▶▶` que restam; transparência e tamanho de texto
+do jogador.
+
+## Exemplos olhados e melhorias (aprovadas)
 
 Referências no Game UI Database, só como ideia de organização (nada de copiar arte ou layout):
 - Slime Rancher 2: moeda numa pílula clara com ícone; itens em espaços com quantidade; pouca
@@ -135,7 +172,7 @@ Manter
 Uma peça só para todas: véu escurecendo a HUD, `DisplayOrder` acima dela, fechar 44×44, uma ação
 principal por linha, preço que falta escrito no botão desligado.
 
-## Ordem de trabalho (depois de aprovado)
+## Ordem de trabalho
 
 1. Janelas por cima da HUD, com véu e fechar 44×44 (resolve o bloqueio).
 2. Tema e peças em `src/client/UI`, trocando as cores repetidas.

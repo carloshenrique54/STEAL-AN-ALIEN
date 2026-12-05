@@ -16,6 +16,7 @@ local Rarities = require(ReplicatedStorage.Shared.Config.Rarities)
 local Security = require(ReplicatedStorage.Shared.Config.Security)
 local Species = require(ReplicatedStorage.Shared.Config.Species)
 local Steal = require(ReplicatedStorage.Shared.Logic.Steal)
+local TouchLayout = require(ReplicatedStorage.Shared.Logic.TouchLayout)
 local Format = require(ReplicatedStorage.Shared.Util.Format)
 local NetClient = require(script.Parent.Parent.Net.NetClient)
 local Audio = require(script.Parent.Parent.State.Audio)
@@ -23,6 +24,9 @@ local InputMode = require(script.Parent.Parent.State.InputMode)
 local PullState = require(script.Parent.Parent.State.PullState)
 local TheftState = require(script.Parent.Parent.State.TheftState)
 local TouchSlots = require(script.Parent.Parent.State.TouchSlots)
+local Icons = require(script.Parent.Parent.UI.Icons)
+local Kit = require(script.Parent.Parent.UI.Kit)
+local Theme = require(script.Parent.Parent.UI.Theme)
 
 local RED = Color3.fromRGB(255, 45, 45)
 local ORANGE = Color3.fromRGB(255, 140, 0)
@@ -159,25 +163,22 @@ function TheftController:Start()
 	local hud = screen("TheftHud", 1, false)
 
 	-- Faixa no alto: o que está acontecendo, e a seta para casa.
-	local banner = Instance.new("Frame")
-	banner.Name = "Banner"
+	-- A faixa toda toma a cor do aviso: vermelho no alarme, laranja nos outros.
+	local banner = Kit.Panel(hud, "Banner", RED, Theme.Radius.Large)
 	banner.AnchorPoint = Vector2.new(0.5, 0)
-	banner.BackgroundColor3 = PANEL
-	banner.BackgroundTransparency = 0.2
 	banner.Visible = false
-	corner(banner, UDim.new(0, 10))
 	local limit = Instance.new("UISizeConstraint")
 	limit.MaxSize = Vector2.new(460, 100)
 	limit.Parent = banner
-	banner.Parent = hud
-	local headline = label(banner, 17, RED)
+	local headline = label(banner, 17, Theme.Colors.Light)
 	headline.Position = UDim2.fromOffset(8, 3)
 	headline.Size = UDim2.new(1, -16, 0, 38)
 	headline.TextScaled = true
+	headline.TextStrokeTransparency = 0
 	local textLimit = Instance.new("UITextSizeConstraint")
 	textLimit.MaxTextSize = 18
 	textLimit.Parent = headline
-	local arrow = label(banner, 22, CYAN)
+	local arrow = label(banner, 22, Theme.Colors.Light)
 	arrow.AnchorPoint = Vector2.new(0.5, 0.5)
 	arrow.Size = UDim2.fromOffset(24, 24)
 	arrow.Position = UDim2.new(0.5, -60, 0, 52)
@@ -187,18 +188,18 @@ function TheftController:Start()
 	way.Size = UDim2.fromOffset(150, 20)
 	way.TextXAlignment = Enum.TextXAlignment.Left
 
-	local baton = Instance.new("TextButton")
-	baton.Name = "BatonButton"
+	-- No toque, o Bastão toma o lugar do Arpão, no mesmo formato.
+	local batonButton = Kit.Button(hud, "BatonButton", Theme.Colors.Danger, Theme.Radius.Round)
+	local baton = batonButton.Root
 	baton.AnchorPoint = Vector2.new(1, 1)
-	baton.BackgroundColor3 = ORANGE
-	baton.Font = Enum.Font.FredokaOne
-	baton.TextSize = 19
-	baton.TextColor3 = Color3.new(1, 1, 1)
-	baton.TextStrokeTransparency = 0.4
-	baton.Text = "BASTÃO"
 	baton.Visible = false
-	corner(baton, UDim.new(0.5, 0))
-	baton.Parent = hud
+	local drawing = Icons.new(batonButton.Face, "Baton", UDim2.fromScale(0.52, 0.52))
+	drawing.AnchorPoint = Vector2.new(0.5, 0)
+	drawing.Position = UDim2.fromScale(0.5, 0.1)
+	local batonName = Kit.Label(batonButton.Face, "Label", "BASTÃO", Theme.TextSize.Body, Theme.Colors.Light)
+	batonName.Position = UDim2.fromScale(0, 0.62)
+	batonName.Size = UDim2.fromScale(1, 0.26)
+	Kit.Inked(batonName)
 
 	local hint = label(hud, 18, ORANGE)
 	hint.Name = "BatonHint"
@@ -301,9 +302,9 @@ function TheftController:Start()
 		end
 		swingReadyAt = os.clock() + Security.Baton.CooldownSeconds
 		NetClient.Send("BatonSwing")
-		baton.BackgroundTransparency = 0.5
+		batonButton.Face.BackgroundColor3 = Theme.Colors.SurfaceRaised
 		task.delay(Security.Baton.CooldownSeconds, function()
-			baton.BackgroundTransparency = 0
+			batonButton.Face.BackgroundColor3 = Theme.Colors.Danger
 		end)
 	end
 	baton.Activated:Connect(swing)
@@ -448,17 +449,17 @@ function TheftController:Start()
 			local deadline = player:GetAttribute("CarryUntil")
 			local left = if type(deadline) == "number" then math.max(0, math.ceil(deadline - now)) else 0
 			headline.Text = `Leve {speciesName(player)} até uma câmara sua · {Format.Duration(left)}`
-			headline.TextColor3 = ORANGE
+			banner.BackgroundColor3 = ORANGE
 			goHome = true
 		elseif robber then
 			headline.Text = `ALARME! {robber.DisplayName} está levando seu {speciesName(robber)}!`
-			headline.TextColor3 = RED
+			banner.BackgroundColor3 = RED
 			goHome = true
 		elseif friendRobber then
 			local victim = Players:GetPlayerByUserId(friendRobber:GetAttribute("CarryingFrom") :: number)
 			headline.Text = `{if victim then victim.DisplayName else "Seu amigo"} está sendo roubado por `
 				.. `{friendRobber.DisplayName}!`
-			headline.TextColor3 = ORANGE
+			banner.BackgroundColor3 = ORANGE
 		end
 		local alert = carrying or robber ~= nil or friendRobber ~= nil
 		TheftState.SetAlert(alert)
@@ -478,9 +479,10 @@ function TheftController:Start()
 			way.Text = `Sua base: {math.floor(distance)}`
 		end
 
-		-- No toque a faixa fica entre a coluna da esquerda e a Gosma.
-		banner.Position = UDim2.new(0.5, 0, 0, 8)
-		banner.Size = UDim2.new(1, if touch then -430 else 0, 0, if pointing then 66 else 44)
+		-- No toque a faixa fica entre os menus e a Gosma.
+		banner.Position = UDim2.new(0.5, 0, 0, 11)
+		banner.Size =
+			UDim2.new(1, if touch then -TouchLayout.TopReserve else 0, 0, if pointing then 66 else 44)
 	end)
 end
 

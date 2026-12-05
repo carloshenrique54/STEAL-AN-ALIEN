@@ -29,6 +29,15 @@ return function()
 	Check.that(BaitShop.Plan(10000, 120, 100, 1, 99).Count == 0, "estoque acima do máximo não compra")
 	Check.that(BaitShop.Plan(300, 97, 100, 5, 99).Limit == "Full", "empate Gosma/espaço é Full")
 
+	local ready = BaitShop.Badge(4, true, 0)
+	Check.that(ready.Text == "GRÁTIS" and ready.Tone == "Free", "selo: grátis pronta vem primeiro")
+	local stocked = BaitShop.Badge(4, true, 12)
+	Check.that(stocked.Text == "4" and stocked.Tone == "Stock", "selo: com estoque mostra a quantidade")
+	local waiting = BaitShop.Badge(0, true, 11.2)
+	Check.that(waiting.Text == "12s" and waiting.Tone == "Waiting", "selo: sem estoque conta para a grátis")
+	local empty = BaitShop.Badge(0, false, 0)
+	Check.that(empty.Text == "0" and empty.Tone == "Empty", "selo: sem isca e sem grátis")
+
 	local kept: any = { Version = 4, BaitStock = { Common = 3 } }
 	Migrations.Run(kept)
 	Check.that(kept.BaitStock.Common == 3, "migração não zera o estoque existente")

@@ -1,6 +1,6 @@
 --!strict
--- Posições dos botões de caça no toque. Eles se agrupam em volta do botão de pulo do Roblox,
--- no canto inferior direito, para o meio da tela ficar livre.
+-- Geometria da HUD no toque. Os botões de caça se agrupam em volta do botão de pulo do Roblox,
+-- no canto inferior direito, para o meio da tela ficar livre; os menus ficam no alto à esquerda.
 
 -- Retângulo medido a partir do canto inferior direito (Right/Bottom = distância até a borda).
 export type Slot = { Right: number, Bottom: number, Width: number, Height: number }
@@ -13,7 +13,8 @@ export type Layout = {
 	PullLeft: Slot,
 	PullRight: Slot,
 	Bait: Slot,
-	BaitSelector: Slot,
+	-- Botão redondo que troca a isca, ao lado dela e acima do Arpão.
+	BaitSwap: Slot,
 	-- Bastão Atordoante: toma o lugar do Arpão quando há um ladrão por perto.
 	Baton: Slot,
 }
@@ -23,6 +24,19 @@ local SMALL_SCREEN_AXIS = 500
 local GAP = 8
 
 local TouchLayout = {}
+
+-- Linha dos menus, no alto à esquerda (a partir do canto superior esquerdo da área útil).
+TouchLayout.Menu = table.freeze({
+	Left = 16,
+	Top = 8,
+	Gap = GAP,
+	Height = 56,
+	Widths = table.freeze({ Lab = 56, Shop = 56, Catalog = 68 }),
+})
+
+-- As faixas do alto (roubo, evento, tutorial) ficam no centro, com a largura da tela menos isto,
+-- para não cobrir os menus de um lado nem a Gosma do outro.
+TouchLayout.TopReserve = 430
 
 local function square(right: number, bottom: number, size: number): Slot
 	return { Right = right, Bottom = bottom, Width = size, Height = size }
@@ -35,20 +49,16 @@ function TouchLayout.Compute(width: number, height: number): Layout
 	-- Arpão e Puxar ficam à esquerda do pulo, ao alcance do mesmo polegar.
 	local actionRight = jump.Right + jump.Width + GAP + 5
 	local actionBottom = jump.Bottom - 4
-	local harpoon = square(actionRight, actionBottom, if small then 88 else 110)
+	local harpoon = square(actionRight, actionBottom, if small then 96 else 120)
 	local pull = square(actionRight, actionBottom, if small then 104 else 130)
 
-	-- A Isca fica acima do pulo; o seletor, ao lado dela e acima do Puxar.
+	-- A Isca fica acima do pulo; a troca, ao lado dela, alinhada pelo topo.
 	local baitSize = if small then 68 else 84
 	local bait = square(jump.Right + (jump.Width - baitSize) // 2, jump.Bottom + jump.Height + 14, baitSize)
-	local selector: Slot = {
-		Right = bait.Right + bait.Width + GAP,
-		Bottom = pull.Bottom + pull.Height + GAP,
-		Width = if small then 112 else 130,
-		Height = if small then 40 else 44,
-	}
+	local swapSize = if small then 44 else 56
+	local swap = square(bait.Right + bait.Width + GAP, bait.Bottom + bait.Height - swapSize, swapSize)
 
-	local sideSize = if small then 80 else 110
+	local sideSize = if small then 76 else 110
 	local pullLeft = square(actionRight, actionBottom, if small then 88 else 110)
 	local pullRight = square(jump.Right + (jump.Width - sideSize) // 2, bait.Bottom, sideSize)
 
@@ -59,7 +69,7 @@ function TouchLayout.Compute(width: number, height: number): Layout
 		PullLeft = pullLeft,
 		PullRight = pullRight,
 		Bait = bait,
-		BaitSelector = selector,
+		BaitSwap = swap,
 		Baton = harpoon,
 	}
 end

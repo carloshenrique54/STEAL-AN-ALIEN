@@ -17,9 +17,13 @@ local Zones = require(ReplicatedStorage.Shared.Config.Zones)
 local BaseProgress = require(ReplicatedStorage.Shared.Logic.BaseProgress)
 local UpgradeLogic = require(ReplicatedStorage.Shared.Logic.Upgrades)
 local Format = require(ReplicatedStorage.Shared.Util.Format)
+local SettingsController = require(script.Parent.SettingsController)
 local NetClient = require(script.Parent.Parent.Net.NetClient)
-local InputMode = require(script.Parent.Parent.State.InputMode)
+local Icons = require(script.Parent.Parent.UI.Icons)
+local MenuBar = require(script.Parent.Parent.UI.MenuBar)
 local Modal = require(script.Parent.Parent.UI.Modal)
+local Theme = require(script.Parent.Parent.UI.Theme)
+local Widgets = require(script.Parent.Parent.UI.Widgets)
 
 local CYAN = Color3.fromRGB(0, 229, 255)
 local YELLOW = Color3.fromRGB(255, 205, 40)
@@ -55,10 +59,6 @@ function LabController:Start()
 
 	local player = Players.LocalPlayer
 	local modal = Modal.new("LabWindow", player:WaitForChild("PlayerGui"))
-	local touchButtons = scope:Value(false)
-	InputMode.Observe(function(value)
-		touchButtons:set(value)
-	end)
 	local gosma = scope:Value(0)
 	local levels: { [string]: any } = {}
 
@@ -266,29 +266,17 @@ function LabController:Start()
 		end
 	end
 
-	scope:New("ScreenGui")({
-		Name = "LabHud",
-		ResetOnSpawn = false,
-		ZIndexBehavior = Enum.ZIndexBehavior.Sibling,
-		Parent = player:WaitForChild("PlayerGui"),
-		[Children] = {
-			scope:New("TextButton")({
-				Name = "LabButton",
-				Position = UDim2.fromOffset(16, 58),
-				Size = UDim2.fromOffset(150, 36),
-				BackgroundColor3 = CYAN,
-				Font = Enum.Font.FredokaOne,
-				TextSize = 16,
-				TextColor3 = PANEL,
-				Text = "LABORATÓRIO",
-				Visible = touchButtons,
-				[OnEvent("Activated")] = modal.Toggle,
-				[Children] = { scope:New("UICorner")({ CornerRadius = UDim.new(0, 10) }) } :: any,
-			}),
-		},
+	MenuBar.Add({
+		Name = "LabButton",
+		Id = "Lab",
+		Order = 1,
+		Label = "LAB",
+		Color = Theme.Colors.Accent,
+		Icon = "Flask",
+		Activated = modal.Toggle,
 	})
 
-	scope:New("Frame")({
+	local panel = scope:New("Frame")({
 		Name = "LabPanel",
 		Parent = modal.Gui,
 		AnchorPoint = Vector2.new(0.5, 0.5),
@@ -301,7 +289,7 @@ function LabController:Start()
 			scope:New("UICorner")({ CornerRadius = UDim.new(0, 14) }),
 			scope:New("UISizeConstraint")({ MaxSize = Vector2.new(460, 450) }),
 			scope:New("TextLabel")({
-				Size = UDim2.new(1, -70, 0, Modal.CloseSize),
+				Size = UDim2.new(1, -120, 0, Modal.CloseSize),
 				Position = UDim2.fromOffset(12, 6),
 				BackgroundTransparency = 1,
 				Font = Enum.Font.FredokaOne,
@@ -337,6 +325,19 @@ function LabController:Start()
 			}),
 		} :: any,
 	})
+
+	-- A engrenagem das Configurações fica no topo, ao lado do fechar (no teclado, tecla P).
+	local gear = Widgets.Button(panel, "Settings", "", Widgets.Colors.Muted)
+	gear.AnchorPoint = Vector2.new(1, 0)
+	gear.Position = UDim2.new(1, -(Modal.CloseSize + 14), 0, 6)
+	gear.Size = UDim2.fromOffset(Modal.CloseSize, Modal.CloseSize)
+	local icon = Icons.new(gear, "Gear", UDim2.fromOffset(28, 28))
+	icon.AnchorPoint = Vector2.new(0.5, 0.5)
+	icon.Position = UDim2.fromScale(0.5, 0.5)
+	gear.Activated:Connect(function()
+		modal.Close()
+		SettingsController.Open()
+	end)
 
 	UserInputService.InputBegan:Connect(function(input, processed)
 		if not processed and input.KeyCode == Enum.KeyCode.L then

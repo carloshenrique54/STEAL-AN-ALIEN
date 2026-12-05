@@ -46,8 +46,9 @@ se o ladrão se mover mais depressa do que um carregador conseguiria (trapaça).
 - O limite por vítima e o escudo ficam salvos no perfil (v5), então trocar de servidor não zera.
 - Mochila e Arpão de quem já carrega: uma câmara livre fica guardada para o alien roubado, e a
   base não pode ser melhorada no meio do roubo (seria um teleporte para casa).
-- No toque, o celular do Radar de Bolso some enquanto há faixa de roubo (os dois ficam no alto
-  da tela) e volta sozinho depois. No teclado e mouse ele fica embaixo à direita e não some.
+- O Radar de Bolso continua na tela durante o roubo: no toque fica abaixo dos menus, longe da
+  faixa do alto; no teclado e mouse, embaixo à direita. (Antes do refino da HUD ele sumia no
+  toque.)
 
 ## Onde está no código
 
