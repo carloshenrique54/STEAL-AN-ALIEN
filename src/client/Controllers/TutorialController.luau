@@ -15,14 +15,19 @@ local BaseLevels = require(ReplicatedStorage.Shared.Config.BaseLevels)
 local Config = require(ReplicatedStorage.Shared.Config.Tutorial)
 local BaseLayout = require(ReplicatedStorage.Shared.Logic.BaseLayout)
 local Guide = require(ReplicatedStorage.Shared.Logic.Guide)
+local TouchLayout = require(ReplicatedStorage.Shared.Logic.TouchLayout)
 local TutorialLogic = require(ReplicatedStorage.Shared.Logic.Tutorial)
 local NetClient = require(script.Parent.Parent.Net.NetClient)
+local Accessibility = require(script.Parent.Parent.State.Accessibility)
 local Audio = require(script.Parent.Parent.State.Audio)
 local InputMode = require(script.Parent.Parent.State.InputMode)
 local IntroState = require(script.Parent.Parent.State.Intro)
 local PullState = require(script.Parent.Parent.State.PullState)
 local TheftState = require(script.Parent.Parent.State.TheftState)
 local BipFace = require(script.Parent.Parent.UI.BipFace)
+local Icons = require(script.Parent.Parent.UI.Icons)
+local Kit = require(script.Parent.Parent.UI.Kit)
+local Theme = require(script.Parent.Parent.UI.Theme)
 local Widgets = require(script.Parent.Parent.UI.Widgets)
 
 local Colors = Widgets.Colors
@@ -37,6 +42,8 @@ local FLOOR_INSIDE = 1.15
 local FLOOR_OUTSIDE = 0.2
 local BLINK_SECONDS = 0.45
 local DONE_SECONDS = 6
+-- Altura do botão do balão: o mínimo para o dedo.
+local ACTION_HEIGHT = 44
 local POP_ID = "rbxasset://sounds/electronicpingshort.wav"
 
 local player = Players.LocalPlayer
@@ -157,6 +164,9 @@ local function layArrows(arrows: { Arrow }, plot: Model?, base: Model?, points: 
 end
 
 local function confetti(parent: ScreenGui, color: Color3, from: UDim2, spread: number)
+	if Accessibility.ReducedMotion() then
+		return
+	end
 	for _ = 1, 40 do
 		local piece = Instance.new("Frame")
 		piece.AnchorPoint = Vector2.new(0.5, 0.5)
@@ -247,15 +257,8 @@ function TutorialController:Start()
 	marker.Size = UDim2.fromOffset(44, 44)
 	marker.AlwaysOnTop = true
 	marker.Enabled = false
-	local pointer = Instance.new("TextLabel")
-	pointer.Size = UDim2.fromScale(1, 1)
-	pointer.BackgroundTransparency = 1
-	pointer.Font = Enum.Font.FredokaOne
-	pointer.TextScaled = true
-	pointer.TextColor3 = ARROW_COLOR
-	pointer.TextStrokeTransparency = 0
-	pointer.Text = "▼"
-	pointer.Parent = marker
+	local pointer = Icons.new(marker, "Arrow", UDim2.fromScale(1, 1), ARROW_COLOR)
+	pointer.Rotation = 180
 	marker.Parent = anchor
 
 	local gui = Instance.new("ScreenGui")
@@ -270,11 +273,9 @@ function TutorialController:Start()
 	balloon.AnchorPoint = Vector2.new(0.5, 0)
 	balloon.BackgroundColor3 = Color3.new(1, 1, 1)
 	balloon.Visible = false
-	Widgets.Round(balloon, 14)
-	local stroke = Instance.new("UIStroke")
-	stroke.Color = ARROW_COLOR
-	stroke.Thickness = 3
-	stroke.Parent = balloon
+	balloon.BackgroundColor3 = Theme.Colors.Surface
+	Kit.Corner(balloon, Theme.Radius.Large)
+	Kit.Outline(balloon)
 	balloon.Parent = gui
 	local words = Widgets.FitLabel(balloon, "", 19, Colors.Panel)
 	words.TextWrapped = true
@@ -320,13 +321,18 @@ function TutorialController:Start()
 		if mode == "" then
 			return
 		end
-		local new =
-			Widgets.Button(balloon, "Action", if mode == "Skip" then "PULAR" else "OK", Colors.Disabled)
-		new.AnchorPoint = Vector2.new(1, 1)
-		new.Position = UDim2.new(1, -6, 1, -4)
-		new.Size = UDim2.fromOffset(86, 22)
-		new.TextColor3 = Color3.new(1, 1, 1)
-		new.TextSize = 12
+		local new = Widgets.Button(
+			balloon,
+			"Action",
+			if mode == "Skip" then "PULAR" else "OK",
+			Theme.Colors.SurfaceRaised
+		)
+		-- Pendurado na beira de baixo: tem tamanho para o dedo sem roubar espaço do texto.
+		new.AnchorPoint = Vector2.new(1, 0)
+		new.Position = UDim2.new(1, -10, 1, -12)
+		new.Size = UDim2.fromOffset(96, ACTION_HEIGHT)
+		new.TextSize = Theme.TextSize.Small
+		Kit.Outline(new)
 		if mode == "Skip" then
 			Widgets.Confirmed(new, function()
 				NetClient.Send("TutorialSkip")
@@ -348,7 +354,7 @@ function TutorialController:Start()
 		if previousStep == "Hunt" and step == "Unload" then
 			celebrate(Color3.fromRGB(90, 255, 90), UDim2.fromScale(0.5, 0.45))
 		elseif previousStep == "Collect" and step == "Runner" then
-			celebrate(Colors.Cyan, UDim2.new(1, -110, 0, 54))
+			celebrate(Colors.Cyan, UDim2.new(1, -80, 0, 36))
 		elseif previousStep == "Runner" and step == "Done" then
 			doneUntil = os.clock() + DONE_SECONDS
 			celebrate(ARROW_COLOR, UDim2.fromScale(0.5, 0.4))
@@ -487,28 +493,31 @@ function TutorialController:Start()
 				balloon.AnchorPoint = Vector2.new(0.5, if pulling then 1 else 0)
 				balloon.Position = if pulling
 					then UDim2.new(0.5, 0, 1, -8)
-					else UDim2.new(0.5, -76, 0, if event then 80 else 8)
-				balloon.Size = UDim2.fromOffset(math.clamp(camera.ViewportSize.X - 500, 220, 320), 74)
+					else UDim2.new(0.5, 0, 0, if event then 86 else 11)
+				balloon.Size =
+					UDim2.fromOffset(math.clamp(camera.ViewportSize.X - TouchLayout.TopReserve, 220, 320), 74)
 			else
 				balloon.AnchorPoint = Vector2.new(0.5, 0)
-				balloon.Position = UDim2.new(0.5, 0, 0, if event then 100 else 12)
-				-- Janela estreita: encolhe para não cobrir a Mochila nem a Gosma.
+				balloon.Position = UDim2.new(0.5, 0, 0, if event then 103 else 12)
+				-- Janela estreita: encolhe para não cobrir a Gosma.
 				balloon.Size = UDim2.fromOffset(math.clamp(camera.ViewportSize.X - 420, 280, 440), 76)
 			end
 			local width = if touch then 32 else 44
 			face.Size = UDim2.fromOffset(width, width + BipFace.Extra)
 			words.Position = UDim2.fromOffset(width + 14, 4)
-			words.Size = UDim2.new(1, -(width + 22), 1, if showButton then -32 else -8)
+			words.Size = UDim2.new(1, -(width + 22), 1, if showButton then -16 else -8)
 		end
 
 		if target and root and not pulling and not theft then
 			local distance = flat(target - root.Position).Magnitude
-			anchor.Position = target + Vector3.new(0, 6 + math.sin(clock * 5) * 0.7, 0)
+			-- Com menos movimento, a seta não balança e as do chão ficam paradas.
+			local moving = if Accessibility.ReducedMotion() then 0 else clock
+			anchor.Position = target + Vector3.new(0, 6 + math.sin(moving * 5) * 0.7, 0)
 			marker.Enabled = true
 			local points = if plot and base
 				then worldPath(plot, base, root.Position, target)
 				else { root.Position, target }
-			layArrows(arrows, plot, base, if distance > ARRIVED then points else {}, clock)
+			layArrows(arrows, plot, base, if distance > ARRIVED then points else {}, moving)
 		else
 			marker.Enabled = false
 			layArrows(arrows, nil, nil, {}, clock)

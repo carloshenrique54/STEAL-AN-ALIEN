@@ -20,10 +20,14 @@ local Format = require(ReplicatedStorage.Shared.Util.Format)
 local Cable = require(script.Parent.Parent.Effects.Cable)
 local Views = require(script.Parent.Parent.Minigames.Views)
 local NetClient = require(script.Parent.Parent.Net.NetClient)
+local Accessibility = require(script.Parent.Parent.State.Accessibility)
 local AlienPose = require(script.Parent.Parent.State.AlienPose)
 local InputMode = require(script.Parent.Parent.State.InputMode)
 local PullState = require(script.Parent.Parent.State.PullState)
 local TouchSlots = require(script.Parent.Parent.State.TouchSlots)
+local Icons = require(script.Parent.Parent.UI.Icons)
+local Kit = require(script.Parent.Parent.UI.Kit)
+local Theme = require(script.Parent.Parent.UI.Theme)
 
 local CYAN = Color3.fromRGB(0, 229, 255)
 local PANEL = Color3.fromRGB(20, 24, 36)
@@ -31,7 +35,6 @@ local TRACK = Color3.fromRGB(10, 13, 22)
 local GREEN = Color3.fromRGB(90, 230, 120)
 local YELLOW = Color3.fromRGB(255, 205, 40)
 local RED = Color3.fromRGB(255, 70, 70)
-local HELD = Color3.fromRGB(255, 255, 255)
 local FLASH_SECONDS = 0.2
 local WORD_SECONDS = 0.7
 local RESULT_SECONDS = 1.8
@@ -59,6 +62,7 @@ type Session = {
 	FlashGood: boolean,
 	Choices: Frame?,
 	Buttons: { [number]: TextButton },
+	Actions: { [number]: Kit.Button },
 	Slots: { [number]: string },
 	Held: { [number]: Source },
 	Alien: BasePart,
@@ -172,10 +176,12 @@ local function popup(
 	new.RichText = true
 	new.Text = content
 	new.Parent = parent
-	local scale = Instance.new("UIScale")
-	scale.Scale = 0.4
-	scale.Parent = new
-	TweenService:Create(scale, TweenInfo.new(0.2, Enum.EasingStyle.Back), { Scale = 1 }):Play()
+	if not Accessibility.ReducedMotion() then
+		local scale = Instance.new("UIScale")
+		scale.Scale = 0.4
+		scale.Parent = new
+		TweenService:Create(scale, TweenInfo.new(0.2, Enum.EasingStyle.Back), { Scale = 1 }):Play()
+	end
 	task.delay(seconds, function()
 		if new.Parent then
 			TweenService
@@ -209,7 +215,7 @@ function MinigameController:Start()
 		local panel = current.Panel
 		local choices = current.Choices
 		if touch then
-			-- No topo, longe dos polegares, entre a coluna da esquerda e o quadro da Gosma.
+			-- No topo, longe dos polegares (os menus somem no puxão).
 			panel.AnchorPoint = Vector2.new(0.5, 0)
 			panel.Position = UDim2.new(0.5, 0, 0, 8)
 			panel.Size = UDim2.new(1, -430, 0, PANEL_HEIGHT_TOUCH)
@@ -239,9 +245,10 @@ function MinigameController:Start()
 	end)
 
 	local function paint(current: Session)
-		for code, control in current.Buttons do
-			control.BackgroundColor3 = if current.Held[code] then HELD else CYAN
-			control.TextColor3 = if current.Held[code] then PANEL else Color3.new(1, 1, 1)
+		for code, action in current.Actions do
+			local held = current.Held[code] ~= nil
+			action.Face.BackgroundColor3 = if held then Theme.Colors.Light else Theme.Colors.Accent
+			action.SetPressed(held)
 		end
 	end
 
@@ -320,7 +327,7 @@ function MinigameController:Start()
 		local rarityName = if rarity then rarity.DisplayName else ""
 
 		local panel = frame(root, "Panel", UDim2.new(), UDim2.new())
-		panel.BackgroundTransparency = 0.08
+		Accessibility.Backing(panel, 0.08)
 		panel.BackgroundColor3 = PANEL
 		round(panel, UDim.new(0, 14))
 		outline(panel, rarityColor, 2)
@@ -346,7 +353,7 @@ function MinigameController:Start()
 		local overlay = label(inner, "Ready", "PREPARE-SE!", 45, INDICATOR_HEIGHT)
 		overlay.ZIndex = 5
 		overlay.BackgroundColor3 = TRACK
-		overlay.BackgroundTransparency = 0.15
+		Accessibility.Backing(overlay, 0.15)
 		overlay.TextColor3 = YELLOW
 		round(overlay, UDim.new(0, 8))
 		local overlayLimit = overlay:FindFirstChildOfClass("UITextSizeConstraint") :: UITextSizeConstraint
@@ -364,21 +371,32 @@ function MinigameController:Start()
 		hint.TextColor3 = Color3.fromRGB(180, 190, 210)
 
 		local buttons: { [number]: TextButton } = {}
+		local actions: { [number]: Kit.Button } = {}
 		local buttonSlots: { [number]: string } = {}
-		local function actionButton(code: number, name: string, content: string, slot: string)
-			local control = button(root, name, content, CYAN)
-			control.AnchorPoint = Vector2.new(1, 1)
-			round(control, UDim.new(0.5, 0))
-			pressedBy(control, code)
-			buttons[code] = control
+		-- `content` é o texto do botão; `icon`, o desenho que o substitui.
+		local function actionButton(code: number, name: string, content: string, icon: string?, slot: string)
+			local action = Kit.Button(root, name, Theme.Colors.Accent, Theme.Radius.Round)
+			action.Root.AnchorPoint = Vector2.new(1, 1)
+			if icon then
+				local drawing = Icons.new(action.Face, icon, UDim2.fromScale(0.55, 0.55))
+				drawing.AnchorPoint = Vector2.new(0.5, 0.5)
+				drawing.Position = UDim2.fromScale(0.5, 0.5)
+			else
+				local words =
+					Kit.Label(action.Face, "Label", content, Theme.TextSize.Title, Theme.Colors.Text)
+				words.Size = UDim2.fromScale(1, 1)
+			end
+			pressedBy(action.Root, code)
+			buttons[code] = action.Root
+			actions[code] = action
 			buttonSlots[code] = slot
 		end
 
 		local choiceRow: Frame? = nil
 		local choices: { TextButton } = {}
 		if kind.Mode == "sides" then
-			actionButton(2, "PullLeftButton", "◀", "PullLeft")
-			actionButton(3, "PullRightButton", "▶", "PullRight")
+			actionButton(2, "PullLeftButton", "", "Left", "PullLeft")
+			actionButton(3, "PullRightButton", "", "Right", "PullRight")
 		elseif kind.Mode == "choice" then
 			local row = frame(
 				root,
@@ -397,7 +415,7 @@ function MinigameController:Start()
 			end
 			choiceRow = row
 		else
-			actionButton(1, "PullButton", "PUXAR", "Pull")
+			actionButton(1, "PullButton", "PUXAR", nil, "Pull")
 		end
 
 		local character = Players.LocalPlayer.Character
@@ -457,6 +475,7 @@ function MinigameController:Start()
 			Color = rarityColor,
 			Choices = choiceRow,
 			Buttons = buttons,
+			Actions = actions,
 			Slots = buttonSlots,
 			Held = held,
 			Alien = alien,

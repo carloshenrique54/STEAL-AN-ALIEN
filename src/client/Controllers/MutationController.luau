@@ -13,10 +13,13 @@ local Species = require(ReplicatedStorage.Shared.Config.Species)
 local Tutorial = require(ReplicatedStorage.Shared.Config.Tutorial)
 local Format = require(ReplicatedStorage.Shared.Util.Format)
 local NetClient = require(script.Parent.Parent.Net.NetClient)
+local Accessibility = require(script.Parent.Parent.State.Accessibility)
+local Theme = require(script.Parent.Parent.UI.Theme)
 local Widgets = require(script.Parent.Parent.UI.Widgets)
+local Window = require(script.Parent.Parent.UI.Window)
 
 local Colors = Widgets.Colors
-local ROW_HEIGHT = 86
+local ACTION_WIDTH = 132
 local REVEAL_SECONDS = 3
 local BANNER_SECONDS = 4
 local FLASH_SECONDS = 0.7
@@ -30,31 +33,25 @@ end
 local function row(parent: Instance, order: number, alien: any, gosma: number)
 	local species = Species.ById[alien.Species]
 	local rarity = Rarities.ById[species.Rarity]
-	local rarityColor = Color3.fromHex(rarity.Color)
 	local mutation = if alien.Mutation then Mutations.ById[alien.Mutation] else nil
-	local card = Widgets.Card(parent, `Alien{alien.Id}`, order, ROW_HEIGHT, rarityColor)
-
-	local title = Widgets.FitLabel(card, `{species.DisplayName} · {rarity.DisplayName}`, 15, rarityColor)
-	title.Position = UDim2.fromOffset(22, 8)
-	title.Size = UDim2.new(1, -134, 0, 20)
-	local rate = Widgets.Label(card, `{Format.Number(alien.GosmaPerSecond)} Gosma/s`, 13, Color3.new(1, 1, 1))
-	rate.Position = UDim2.fromOffset(22, 30)
-	rate.Size = UDim2.new(1, -134, 0, 18)
-
-	local affordable = gosma >= alien.Cost
-	local mutate = Widgets.Button(
+	local card =
+		Window.Card(parent, `Alien{alien.Id}`, order, Window.TallRowHeight, Color3.fromHex(rarity.Color))
+	Window.Lines(
 		card,
-		"Mutate",
-		`{if affordable then "MUTAR" else "FALTA GOSMA"}\n{if alien.Free
-			then "GRÁTIS"
-			else Format.Number(alien.Cost)}`,
-		if affordable then Colors.Green else Colors.Disabled
+		species.DisplayName,
+		`{rarity.DisplayName}\n{Format.Number(alien.GosmaPerSecond)} Gosma/s`,
+		ACTION_WIDTH + 24
 	)
-	mutate.AnchorPoint = Vector2.new(1, 0)
-	mutate.Position = UDim2.new(1, -8, 0, 8)
-	mutate.Size = UDim2.fromOffset(100, 46)
+
+	local mutate = Window.Action(card, "Mutate", "", Theme.Colors.Warning)
+	Window.AtTopRight(mutate, 8, ACTION_WIDTH)
+	local affordable, text = Window.Price("MUTAR", alien.Cost, gosma)
+	if alien.Free then
+		affordable, text = true, "MUTAR\nGRÁTIS"
+	end
+	mutate.Paint(text, Theme.Colors.Warning, affordable)
 	if affordable then
-		Widgets.Confirmed(mutate, function()
+		Window.Confirmed(mutate, function()
 			NetClient.Send("MutationStart", alien.Id)
 		end)
 	end
@@ -65,9 +62,7 @@ local function row(parent: Instance, order: number, alien: any, gosma: number)
 			mutation
 		then `Já é {mutation.DisplayName} ({times(mutation.Multiplier)}). A nova substitui esta.`
 		else "Sem mutação: qualquer resultado aumenta a produção."
-	local note = Widgets.FitLabel(card, detail, 12, if mutation then Colors.Orange else Colors.Muted)
-	note.Position = UDim2.fromOffset(22, 60)
-	note.Size = UDim2.new(1, -30, 0, 18)
+	Window.Note(card, detail, mutation ~= nil)
 end
 
 local function bigText(parent: Instance, content: string, color: Color3, y: number, height: number): TextLabel
@@ -83,10 +78,9 @@ end
 
 function MutationController:Start()
 	local player = Players.LocalPlayer
-	local panel = Widgets.ListPanel({
+	local panel = Window.ListPanel({
 		Name = "MutationHud",
 		Title = "Câmara de Mutação",
-		TitleColor = Colors.Green,
 		Subtitle = `A mutação é sorteada e leva {Config.DurationSeconds} s, sem produzir.`,
 		Footer = "Mutar de novo troca a mutação atual, até por uma pior.",
 		CloseDistance = Config.UseDistance / 2,
@@ -142,10 +136,12 @@ function MutationController:Start()
 			0.42,
 			24
 		)
-		local scale = Instance.new("UIScale")
-		scale.Scale = 0.3
-		scale.Parent = name
-		TweenService:Create(scale, TweenInfo.new(0.35, Enum.EasingStyle.Back), { Scale = 1 }):Play()
+		if not Accessibility.ReducedMotion() then
+			local scale = Instance.new("UIScale")
+			scale.Scale = 0.3
+			scale.Parent = name
+			TweenService:Create(scale, TweenInfo.new(0.35, Enum.EasingStyle.Back), { Scale = 1 }):Play()
+		end
 	end)
 
 	NetClient.On("MutationAnnounce", function(content: string, mutationId: string, position: Vector3)
@@ -156,7 +152,7 @@ function MutationController:Start()
 		local frame = holder("Banner", BANNER_SECONDS)
 		local band = Instance.new("Frame")
 		band.BackgroundColor3 = Colors.Panel
-		band.BackgroundTransparency = 0.15
+		Accessibility.Backing(band, 0.15)
 		band.BorderSizePixel = 0
 		band.AnchorPoint = Vector2.new(0, 0.5)
 		band.Position = UDim2.fromScale(0, 0.18)
@@ -166,7 +162,11 @@ function MutationController:Start()
 
 		local character = player.Character
 		local root = character and character:FindFirstChild("HumanoidRootPart")
-		if root and root:IsA("BasePart") and (root.Position - position).Magnitude <= Config.FlashRadius then
+		local near = root ~= nil
+			and root:IsA("BasePart")
+			and (root.Position - position).Magnitude <= Config.FlashRadius
+		-- O clarão de tela cheia fica de fora com menos movimento.
+		if near and not Accessibility.ReducedMotion() then
 			local flash = Instance.new("Frame")
 			flash.BackgroundColor3 = Color3.new(1, 1, 1)
 			flash.BackgroundTransparency = 0.25

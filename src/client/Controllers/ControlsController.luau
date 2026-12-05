@@ -6,11 +6,14 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local UserInputService = game:GetService("UserInputService")
 
+local Accessibility = require(script.Parent.Parent.State.Accessibility)
 local InputMode = require(script.Parent.Parent.State.InputMode)
+local Kit = require(script.Parent.Parent.UI.Kit)
+local Theme = require(script.Parent.Parent.UI.Theme)
 
 local CYAN = Color3.fromRGB(0, 229, 255)
 local PANEL = Color3.fromRGB(20, 24, 36)
-local ROW_HEIGHT = 22
+local ROW_HEIGHT = 20
 
 -- Manter em dia com os atalhos dos outros controllers e dos ProximityPrompts.
 local CONTROLS = {
@@ -92,42 +95,41 @@ function ControlsController:Start()
 		)
 	end
 
-	scope:New("ScreenGui")({
+	local panel = scope:New("Frame")({
+		Name = "ControlsPanel",
+		AnchorPoint = Vector2.new(0, 1),
+		Position = UDim2.new(0, 16, 1, -68),
+		Size = UDim2.fromOffset(400, #CONTROLS * ROW_HEIGHT + 20),
+		BackgroundColor3 = PANEL,
+		Visible = scope:Computed(function(use)
+			return use(open) and not use(touchButtons)
+		end),
+		[Children] = rows :: any,
+	})
+	Accessibility.Backing(panel :: any, 0.15)
+	-- As duas colunas não aguentam a folga inteira de texto.
+	panel:SetAttribute("TextRoom", 2)
+
+	local gui = scope:New("ScreenGui")({
 		Name = "ControlsHud",
 		ResetOnSpawn = false,
 		ZIndexBehavior = Enum.ZIndexBehavior.Sibling,
 		Parent = Players.LocalPlayer:WaitForChild("PlayerGui"),
-		[Children] = {
-			scope:New("TextButton")({
-				Name = "ControlsButton",
-				AnchorPoint = Vector2.new(0, 1),
-				Position = UDim2.new(0, 16, 1, -16),
-				Size = UDim2.fromOffset(150, 36),
-				BackgroundColor3 = CYAN,
-				Font = Enum.Font.FredokaOne,
-				TextSize = 16,
-				TextColor3 = PANEL,
-				Text = "CONTROLES (H)",
-				Visible = scope:Computed(function(use)
-					return not use(touchButtons)
-				end),
-				[OnEvent("Activated")] = toggle,
-				[Children] = { scope:New("UICorner")({ CornerRadius = UDim.new(0, 10) }) } :: any,
-			}),
-			scope:New("Frame")({
-				Name = "ControlsPanel",
-				AnchorPoint = Vector2.new(0, 1),
-				Position = UDim2.new(0, 16, 1, -60),
-				Size = UDim2.fromOffset(380, #CONTROLS * ROW_HEIGHT + 20),
-				BackgroundColor3 = PANEL,
-				BackgroundTransparency = 0.15,
-				Visible = scope:Computed(function(use)
-					return use(open) and not use(touchButtons)
-				end),
-				[Children] = rows :: any,
-			}),
-		},
+		[Children] = { panel },
 	})
+
+	local button = Kit.Button(gui, "ControlsButton", Theme.Colors.Surface, Theme.Radius.Large)
+	scope:Hydrate(button.Root)({
+		AnchorPoint = Vector2.new(0, 1),
+		Position = UDim2.new(0, 16, 1, -16),
+		Size = UDim2.fromOffset(160, 44),
+		Visible = scope:Computed(function(use)
+			return not use(touchButtons)
+		end),
+		[OnEvent("Activated")] = toggle,
+	})
+	local words = Kit.Label(button.Face, "Label", "CONTROLES (H)", Theme.TextSize.Body, Theme.Colors.Text)
+	words.Size = UDim2.fromScale(1, 1)
 
 	UserInputService.InputBegan:Connect(function(input, processed)
 		if not processed and input.KeyCode == Enum.KeyCode.H then

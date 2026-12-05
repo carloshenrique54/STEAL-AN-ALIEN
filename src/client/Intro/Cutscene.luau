@@ -21,8 +21,12 @@ local Intro = require(ReplicatedStorage.Shared.Logic.Intro)
 local Curtain = require(script.Parent.Curtain)
 local Props = require(script.Parent.Props)
 local Takeover = require(script.Parent.Takeover)
+local Accessibility = require(script.Parent.Parent.State.Accessibility)
 local Audio = require(script.Parent.Parent.State.Audio)
 local IntroState = require(script.Parent.Parent.State.Intro)
+local Icons = require(script.Parent.Parent.UI.Icons)
+local Kit = require(script.Parent.Parent.UI.Kit)
+local Theme = require(script.Parent.Parent.UI.Theme)
 local Widgets = require(script.Parent.Parent.UI.Widgets)
 
 local Colors = Widgets.Colors
@@ -30,6 +34,8 @@ local PING_ID = "rbxasset://sounds/electronicpingshort.wav"
 local SKIP_ACTION = "IntroSkip"
 local DUSK_CLOCK = 17.7
 local BAR = 0.11
+local SKIP_WIDTH = 112
+local SKIP_HEIGHT = 44
 local IMPACT_AT = 2.6
 local SHIP_FROM = Vector3.new(-520, 360, -260)
 local LIGHT_OFF = Color3.fromRGB(45, 50, 62)
@@ -182,18 +188,25 @@ local function buildHud(): Hud
 	local caption = Widgets.FitLabel(bottom, "", 24, Color3.new(1, 1, 1))
 	caption.AnchorPoint = Vector2.new(0.5, 0.5)
 	caption.Position = UDim2.fromScale(0.5, 0.5)
-	caption.Size = UDim2.new(1, -240, 1, -8)
+	caption.Size = UDim2.new(1, -(SKIP_WIDTH + 24) * 2, 1, -8)
 	caption.TextXAlignment = Enum.TextXAlignment.Center
 	caption.RichText = true
 	caption.ZIndex = 4
 
-	local skip = Widgets.Button(bottom, "Skip", "PULAR ▶▶", Colors.Disabled)
-	skip.AnchorPoint = Vector2.new(1, 0.5)
-	skip.Position = UDim2.new(1, -12, 0.5, 0)
-	skip.Size = UDim2.fromOffset(100, 30)
-	skip.TextColor3 = Color3.new(1, 1, 1)
+	local button = Kit.Button(bottom, "Skip", Theme.Colors.SurfaceRaised, Theme.Radius.Small)
+	local skip = button.Root
+	-- Encosta no canto: no celular a tarja é mais baixa que o dedo e o botão sobe um pouco.
+	skip.AnchorPoint = Vector2.new(1, 1)
+	skip.Position = UDim2.new(1, -12, 1, -4)
+	skip.Size = UDim2.fromOffset(SKIP_WIDTH, SKIP_HEIGHT)
 	skip.Visible = false
 	skip.ZIndex = 5
+	local word = Kit.Label(button.Face, "Label", "PULAR", Theme.TextSize.Small, Theme.Colors.Text)
+	word.Size = UDim2.new(1, -34, 1, 0)
+	word.Position = UDim2.fromOffset(6, 0)
+	local forward = Icons.new(button.Face, "Skip", UDim2.fromOffset(22, 22))
+	forward.AnchorPoint = Vector2.new(1, 0.5)
+	forward.Position = UDim2.new(1, -8, 0.5, 0)
 
 	local title = Widgets.FitLabel(gui, Config.Title, 64, Colors.Yellow)
 	title.AnchorPoint = Vector2.new(0.5, 0)
@@ -273,8 +286,11 @@ local function buildScenes(
 			Color3.new(1, 1, 1),
 			Enum.Material.Neon
 		)
-		hud.Flash.BackgroundTransparency = 0
-		TweenService:Create(hud.Flash, TweenInfo.new(0.9), { BackgroundTransparency = 1 }):Play()
+		-- Sem o clarão de tela cheia para quem pede menos movimento.
+		if not Accessibility.ReducedMotion() then
+			hud.Flash.BackgroundTransparency = 0
+			TweenService:Create(hud.Flash, TweenInfo.new(0.9), { BackgroundTransparency = 1 }):Play()
+		end
 		sound(0.12, 2)
 		sound(0.07, 2)
 	end
@@ -320,7 +336,7 @@ local function buildScenes(
 		impact()
 		local since = inside - IMPACT_AT
 		spread(since)
-		local shake = 4 * math.exp(-since * 2.5)
+		local shake = if Accessibility.ReducedMotion() then 0 else 4 * math.exp(-since * 2.5)
 		local offset =
 			Vector3.new(random:NextNumber(-1, 1), random:NextNumber(-1, 1), random:NextNumber(-1, 1))
 		return view(from + offset * shake, crater + Vector3.new(0, 12, 0) + offset * shake * 0.5)

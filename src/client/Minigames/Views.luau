@@ -7,7 +7,9 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Workspace = game:GetService("Workspace")
 
 local Minigames = require(ReplicatedStorage.Shared.Logic.Minigames)
+local Accessibility = require(script.Parent.Parent.State.Accessibility)
 local AlienPose = require(script.Parent.Parent.State.AlienPose)
+local Icons = require(script.Parent.Parent.UI.Icons)
 
 export type Mode = "hold" | "tap" | "sides" | "choice"
 
@@ -80,6 +82,12 @@ local function text(parent: Instance, content: string, position: UDim2, size: UD
 	return label
 end
 
+local function arrowIcon(parent: Frame, name: string)
+	local drawing = Icons.new(parent, name, UDim2.fromOffset(22, 22))
+	drawing.AnchorPoint = Vector2.new(0.5, 0.5)
+	drawing.Position = UDim2.fromScale(0.5, 0.5)
+end
+
 -- Os dois olhos que fazem uma bolinha da cor da raridade parecer o alien.
 local function face(parent: Frame)
 	for _, x in { 0.32, 0.68 } do
@@ -150,8 +158,8 @@ local function corredor(context: Context): View
 	local track = box(context.Indicator, UDim2.fromOffset(0, 8), UDim2.new(1, 0, 0, 32), TRACK)
 	local left = box(track, UDim2.new(), UDim2.new(0, 44, 1, 0), TRACK)
 	local right = box(track, UDim2.new(1, -44, 0, 0), UDim2.new(0, 44, 1, 0), TRACK)
-	text(left, "◀", UDim2.new(), UDim2.fromScale(1, 1)).TextSize = 18
-	text(right, "▶", UDim2.new(), UDim2.fromScale(1, 1)).TextSize = 18
+	arrowIcon(left, "Left")
+	arrowIcon(right, "Right")
 	box(track, UDim2.new(0.5, -1, 0, 6), UDim2.new(0, 2, 1, -12), Color3.fromRGB(70, 80, 105))
 	local runner = dot(track, context.Alien.Color, 28)
 	runner.ZIndex = 2
@@ -242,7 +250,9 @@ local function brutamontes(context: Context): View
 			end
 			wasHeld = held
 			squeeze = math.max(0, squeeze - dt * 6)
-			local shake = if jerking then math.sin(os.clock() * 45) * 4 else 0
+			-- Com menos movimento o tranco aparece só na corda vermelha.
+			local shaking = jerking and not Accessibility.ReducedMotion()
+			local shake = if shaking then math.sin(os.clock() * 45) * 4 else 0
 			rope.Position = UDim2.new(0, 34, 0.5, shake)
 			rope.Size = UDim2.new(1, -76, 0, 6 + squeeze * 6)
 			rope.BackgroundColor3 = if jerking then RED else CYAN

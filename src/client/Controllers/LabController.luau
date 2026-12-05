@@ -17,333 +17,170 @@ local Zones = require(ReplicatedStorage.Shared.Config.Zones)
 local BaseProgress = require(ReplicatedStorage.Shared.Logic.BaseProgress)
 local UpgradeLogic = require(ReplicatedStorage.Shared.Logic.Upgrades)
 local Format = require(ReplicatedStorage.Shared.Util.Format)
+local SettingsController = require(script.Parent.SettingsController)
 local NetClient = require(script.Parent.Parent.Net.NetClient)
-local InputMode = require(script.Parent.Parent.State.InputMode)
+local Icons = require(script.Parent.Parent.UI.Icons)
+local Kit = require(script.Parent.Parent.UI.Kit)
+local MenuBar = require(script.Parent.Parent.UI.MenuBar)
+local Modal = require(script.Parent.Parent.UI.Modal)
+local Theme = require(script.Parent.Parent.UI.Theme)
+local Window = require(script.Parent.Parent.UI.Window)
 
-local CYAN = Color3.fromRGB(0, 229, 255)
-local YELLOW = Color3.fromRGB(255, 205, 40)
-local GREY = Color3.fromRGB(90, 94, 110)
-local PANEL = Color3.fromRGB(20, 24, 36)
+local Colors = Theme.Colors
+local ACTION_WIDTH = 132
+local RESERVED = ACTION_WIDTH + 24
 -- As credenciais de zona vêm depois da base e dos equipamentos na lista.
 local CREDENTIAL_ORDER = 100
 
+local player = Players.LocalPlayer
+
 local LabController = {}
 
--- Texto do efeito de um equipamento num nível.
-local function effectText(kindId: string, level: number): string
-	if kindId == "Harpoon" then
-		local power = Harpoon.PowerByLevel[math.min(level, #Harpoon.PowerByLevel)]
-		return `Força do puxão ×{power}`
-	elseif kindId == "Detector" then
-		return `Alcance {Detector.RangeByLevel[math.min(level, #Detector.RangeByLevel)]} studs`
-	elseif kindId == "DoorLock" then
-		local seconds = Security.Door.LockSecondsByLevel
-		return `Trava {seconds[math.min(level, #seconds)]} s`
-	elseif kindId == "SealedChamber" then
-		local slots = Security.Seal.SlotsByLevel
-		return `Selos: {slots[math.min(level, #slots)]}`
+-- O que um equipamento faz num nível: nome do efeito, valor e unidade.
+local function effect(kindId: string, level: number): (string, string, string)
+	local function at(values: { number }): string
+		return (string.gsub(tostring(values[math.min(level, #values)]), "%.", ","))
 	end
-	return `Capacidade {Backpack.CapacityByLevel[math.min(level, #Backpack.CapacityByLevel)]} aliens`
+	if kindId == "Harpoon" then
+		return "Força do puxão", `×{at(Harpoon.PowerByLevel)}`, ""
+	elseif kindId == "Detector" then
+		return "Alcance", at(Detector.RangeByLevel), " studs"
+	elseif kindId == "DoorLock" then
+		return "Trava", at(Security.Door.LockSecondsByLevel), " s"
+	elseif kindId == "SealedChamber" then
+		return "Selos", at(Security.Seal.SlotsByLevel), ""
+	end
+	return "Capacidade", at(Backpack.CapacityByLevel), " aliens"
+end
+
+-- Um cartão com o botão de compra à direita.
+local function offer(list: Instance, name: string, order: number, tag: Color3, title: string)
+	local card = Window.Card(list, name, order, Window.RowHeight, tag)
+	local heading, detail = Window.Lines(card, title, "", RESERVED)
+	local buy = Window.Action(card, "Buy", "", Colors.Warning)
+	Window.AtRight(buy, 8, ACTION_WIDTH)
+	return heading, detail, buy
+end
+
+-- Pinta o botão de uma melhoria: preço, quanto falta ou "no máximo".
+local function paintUpgrade(buy: Window.Action, cost: number?)
+	if not cost then
+		buy.Paint("NO MÁXIMO", Colors.Warning, false)
+		return
+	end
+	local enabled, text = Window.Price("MELHORAR", cost, Window.Number(player, "Gosma", 0))
+	buy.Paint(text, Colors.Warning, enabled)
+end
+
+local function baseRow(list: Instance)
+	local heading, detail, buy = offer(list, "Base", 0, Colors.Accent, "")
+	Window.Watch(player, { "BaseLevel", "Gosma" }, function()
+		local level = math.clamp(Window.Number(player, "BaseLevel", 1), 1, BaseLevels.Max)
+		local current = BaseLevels.List[level]
+		local nextOne = BaseProgress.Next(BaseLevels.List, level)
+		heading.Text = current.Name
+		detail.Text = if nextOne
+			then `Sua base · {current.Chambers} → {nextOne.Chambers} câmaras`
+			else `Sua base · {current.Chambers} câmaras`
+		paintUpgrade(buy, if nextOne then nextOne.Cost else nil)
+	end)
+	buy.Root.Activated:Connect(function()
+		NetClient.Send("BaseUpgrade")
+	end)
+end
+
+local function upgradeRow(list: Instance, kind: Upgrades.Kind)
+	local _, detail, buy = offer(list, kind.Id, kind.Order, Colors.Accent, kind.DisplayName)
+	local attribute = `Upgrade_{kind.Id}`
+	Window.Watch(player, { attribute, "Gosma" }, function()
+		local level = Window.Number(player, attribute, 1)
+		local top = UpgradeLogic.MaxLevel(kind.Costs)
+		local name, value, unit = effect(kind.Id, level)
+		if level < top then
+			local _, upcoming = effect(kind.Id, level + 1)
+			value ..= ` → {upcoming}`
+		end
+		detail.Text = `Nv {level}/{top} · {name} {value}{unit}`
+		paintUpgrade(buy, UpgradeLogic.NextCost(kind.Costs, level))
+	end)
+	buy.Root.Activated:Connect(function()
+		NetClient.Send("UpgradeBuy", kind.Id)
+	end)
+end
+
+local function credentialRow(list: Instance, zone: Zones.Zone, order: number)
+	local tag = Color3.fromHex(zone.FenceColor or "#FFFFFF")
+	local _, detail, buy =
+		offer(list, `Credential{zone.Id}`, order, tag, zone.CredentialName or zone.DisplayName)
+	detail.Text = `{zone.DisplayName} · até {Rarities.ById[zone.MaxRarity].DisplayName}`
+
+	local required = if zone.Requires then Zones.ById[zone.Requires] else nil
+	local cost = zone.CredentialCost :: number
+	local attributes = { `Credential_{zone.Id}`, "Gosma" }
+	if required then
+		table.insert(attributes, `Credential_{required.Id}`)
+	end
+	Window.Watch(player, attributes, function()
+		if player:GetAttribute(`Credential_{zone.Id}`) == true then
+			buy.Paint("LIBERADA", Colors.Positive, true)
+		elseif required and player:GetAttribute(`Credential_{required.Id}`) ~= true then
+			-- "Credencial Azul" vira "AZUL": o nome inteiro não cabe no botão.
+			local short = string.gsub(required.CredentialName or required.DisplayName, "^Credencial ", "")
+			buy.Paint(`REQUER A\n{Format.Upper(short)}`, Colors.Warning, false)
+		else
+			local enabled, text = Window.Price("LIBERAR", cost, Window.Number(player, "Gosma", 0))
+			buy.Paint(text, Colors.Warning, enabled)
+		end
+	end)
+	buy.Root.Activated:Connect(function()
+		NetClient.Send("CredentialBuy", zone.Id)
+	end)
 end
 
 function LabController:Start()
-	local Fusion =
-		require(ReplicatedStorage:WaitForChild("Packages"):WaitForChild("Fusion") :: ModuleScript) :: any
-	local scope = Fusion.scoped(Fusion)
-	local Children, OnEvent = Fusion.Children, Fusion.OnEvent
+	local modal = Modal.new("LabWindow", player:WaitForChild("PlayerGui"))
+	-- Em telas baixas (celular) a janela ocupa a altura toda e a lista rola.
+	local panel =
+		Window.new(modal.Gui, "LabPanel", "Laboratório", UDim2.new(0, 460, 1, -8), Vector2.new(460, 450))
+	panel.Close.Activated:Connect(modal.Close)
 
-	local player = Players.LocalPlayer
-	local open = scope:Value(false)
-	local touchButtons = scope:Value(false)
-	InputMode.Observe(function(value)
-		touchButtons:set(value)
-	end)
-	local gosma = scope:Value(0)
-	local levels: { [string]: any } = {}
-
-	local function bind(name: string, state: any, default: number)
-		local function sync()
-			local value = player:GetAttribute(name)
-			state:set(if type(value) == "number" then value else default)
-		end
-		player:GetAttributeChangedSignal(name):Connect(sync)
-		sync()
-	end
-	local function bindFlag(name: string, state: any)
-		local function sync()
-			state:set(player:GetAttribute(name) == true)
-		end
-		player:GetAttributeChangedSignal(name):Connect(sync)
-		sync()
-	end
-	bind("Gosma", gosma, 0)
+	local list = Window.List(panel.Root, Window.ContentTop, 6)
+	baseRow(list)
 	for _, kind in Upgrades.List do
-		levels[kind.Id] = scope:Value(1)
-		bind(`Upgrade_{kind.Id}`, levels[kind.Id], 1)
-	end
-
-	local function toggle()
-		open:set(not Fusion.peek(open))
-	end
-
-	local function row(kind: Upgrades.Kind)
-		local level = levels[kind.Id]
-		return scope:New("Frame")({
-			Name = kind.Id,
-			Size = UDim2.new(1, 0, 0, 62),
-			BackgroundTransparency = 1,
-			LayoutOrder = kind.Order,
-			[Children] = {
-				scope:New("TextLabel")({
-					Size = UDim2.fromScale(0.62, 1),
-					BackgroundTransparency = 1,
-					Font = Enum.Font.FredokaOne,
-					TextSize = 14,
-					TextXAlignment = Enum.TextXAlignment.Left,
-					TextWrapped = true,
-					TextColor3 = Color3.new(1, 1, 1),
-					Text = scope:Computed(function(use)
-						local current = use(level)
-						local top = UpgradeLogic.MaxLevel(kind.Costs)
-						local text = `{kind.DisplayName}  Nv {current}/{top}\n{effectText(kind.Id, current)}`
-						if current < top then
-							text ..= `  →  {effectText(kind.Id, current + 1)}`
-						end
-						return text
-					end),
-				}),
-				scope:New("TextButton")({
-					AnchorPoint = Vector2.new(1, 0.5),
-					Position = UDim2.fromScale(1, 0.5),
-					Size = UDim2.fromScale(0.36, 0.7),
-					Font = Enum.Font.FredokaOne,
-					TextSize = 14,
-					TextColor3 = Color3.fromRGB(20, 24, 36),
-					BackgroundColor3 = scope:Computed(function(use)
-						local cost = UpgradeLogic.NextCost(kind.Costs, use(level))
-						if not cost then
-							return GREY
-						end
-						return if use(gosma) >= cost then YELLOW else GREY
-					end),
-					Text = scope:Computed(function(use)
-						local cost = UpgradeLogic.NextCost(kind.Costs, use(level))
-						return if cost then `Melhorar\n{Format.Number(cost)}` else "MÁXIMO"
-					end),
-					[OnEvent("Activated")] = function()
-						NetClient.Send("UpgradeBuy", kind.Id)
-					end,
-					[Children] = { scope:New("UICorner")({ CornerRadius = UDim.new(0, 8) }) } :: any,
-				}),
-			} :: any,
-		})
-	end
-
-	local baseLevel = scope:Value(1)
-	bind("BaseLevel", baseLevel, 1)
-
-	local function baseRow()
-		local function nextLevel(use: any): BaseProgress.Level?
-			return BaseProgress.Next(BaseLevels.List, use(baseLevel))
-		end
-		return scope:New("Frame")({
-			Name = "Base",
-			Size = UDim2.new(1, 0, 0, 62),
-			BackgroundTransparency = 1,
-			LayoutOrder = 0,
-			[Children] = {
-				scope:New("TextLabel")({
-					Size = UDim2.fromScale(0.62, 1),
-					BackgroundTransparency = 1,
-					Font = Enum.Font.FredokaOne,
-					TextSize = 14,
-					TextXAlignment = Enum.TextXAlignment.Left,
-					TextWrapped = true,
-					TextColor3 = Color3.new(1, 1, 1),
-					Text = scope:Computed(function(use)
-						local current = BaseLevels.List[math.clamp(use(baseLevel), 1, BaseLevels.Max)]
-						local text = `Base: {current.Name}\n{current.Chambers} câmaras`
-						local nextOne = nextLevel(use)
-						if nextOne then
-							text ..= `  →  {nextOne.Chambers} câmaras`
-						end
-						return text
-					end),
-				}),
-				scope:New("TextButton")({
-					AnchorPoint = Vector2.new(1, 0.5),
-					Position = UDim2.fromScale(1, 0.5),
-					Size = UDim2.fromScale(0.36, 0.7),
-					Font = Enum.Font.FredokaOne,
-					TextSize = 14,
-					TextColor3 = Color3.fromRGB(20, 24, 36),
-					BackgroundColor3 = scope:Computed(function(use)
-						local nextOne = nextLevel(use)
-						return if nextOne and use(gosma) >= nextOne.Cost then YELLOW else GREY
-					end),
-					Text = scope:Computed(function(use)
-						local nextOne = nextLevel(use)
-						return if nextOne then `Melhorar\n{Format.Number(nextOne.Cost)}` else "MÁXIMO"
-					end),
-					[OnEvent("Activated")] = function()
-						NetClient.Send("BaseUpgrade")
-					end,
-					[Children] = { scope:New("UICorner")({ CornerRadius = UDim.new(0, 8) }) } :: any,
-				}),
-			} :: any,
-		})
-	end
-
-	local function credentialRow(zone: Zones.Zone, order: number)
-		local owned = scope:Value(false)
-		bindFlag(`Credential_{zone.Id}`, owned)
-		local required = if zone.Requires then Zones.ById[zone.Requires] else nil
-		local requiredOwned = scope:Value(required == nil)
-		if required then
-			bindFlag(`Credential_{required.Id}`, requiredOwned)
-		end
-		local cost = zone.CredentialCost :: number
-		local rarity = Rarities.ById[zone.MaxRarity]
-
-		return scope:New("Frame")({
-			Name = `Credential{zone.Id}`,
-			Size = UDim2.new(1, 0, 0, 62),
-			BackgroundTransparency = 1,
-			LayoutOrder = order,
-			[Children] = {
-				scope:New("TextLabel")({
-					Size = UDim2.fromScale(0.62, 1),
-					BackgroundTransparency = 1,
-					Font = Enum.Font.FredokaOne,
-					TextSize = 14,
-					TextXAlignment = Enum.TextXAlignment.Left,
-					TextWrapped = true,
-					TextColor3 = Color3.fromHex(zone.FenceColor or "#FFFFFF"),
-					Text = `{zone.CredentialName}\n{zone.DisplayName} · até {rarity.DisplayName}`,
-				}),
-				scope:New("TextButton")({
-					AnchorPoint = Vector2.new(1, 0.5),
-					Position = UDim2.fromScale(1, 0.5),
-					Size = UDim2.fromScale(0.36, 0.7),
-					Font = Enum.Font.FredokaOne,
-					TextSize = 14,
-					TextColor3 = Color3.fromRGB(20, 24, 36),
-					BackgroundColor3 = scope:Computed(function(use)
-						if use(owned) then
-							return CYAN
-						end
-						return if use(requiredOwned) and use(gosma) >= cost then YELLOW else GREY
-					end),
-					Text = scope:Computed(function(use)
-						if use(owned) then
-							return "LIBERADA"
-						elseif required and not use(requiredOwned) then
-							return `Requer a\n{required.CredentialName}`
-						end
-						return `Liberar\n{Format.Number(cost)}`
-					end),
-					TextWrapped = true,
-					[OnEvent("Activated")] = function()
-						NetClient.Send("CredentialBuy", zone.Id)
-					end,
-					[Children] = { scope:New("UICorner")({ CornerRadius = UDim.new(0, 8) }) } :: any,
-				}),
-			} :: any,
-		})
-	end
-
-	local rows: { any } = {
-		scope:New("UIListLayout")({ SortOrder = Enum.SortOrder.LayoutOrder, Padding = UDim.new(0, 6) }),
-		scope:New("UIPadding")({
-			PaddingLeft = UDim.new(0, 12),
-			PaddingRight = UDim.new(0, 16),
-		}),
-	}
-	table.insert(rows, baseRow())
-	for _, kind in Upgrades.List do
-		table.insert(rows, row(kind))
+		upgradeRow(list, kind)
 	end
 	for index, zone in Zones.List do
 		if zone.CredentialCost then
-			table.insert(rows, credentialRow(zone, CREDENTIAL_ORDER + index))
+			credentialRow(list, zone, CREDENTIAL_ORDER + index)
 		end
 	end
 
-	scope:New("ScreenGui")({
-		Name = "LabHud",
-		ResetOnSpawn = false,
-		ZIndexBehavior = Enum.ZIndexBehavior.Sibling,
-		Parent = player:WaitForChild("PlayerGui"),
-		[Children] = {
-			scope:New("TextButton")({
-				Name = "LabButton",
-				Position = UDim2.fromOffset(16, 58),
-				Size = UDim2.fromOffset(150, 36),
-				BackgroundColor3 = CYAN,
-				Font = Enum.Font.FredokaOne,
-				TextSize = 16,
-				TextColor3 = PANEL,
-				Text = "LABORATÓRIO",
-				Visible = touchButtons,
-				[OnEvent("Activated")] = toggle,
-				[Children] = { scope:New("UICorner")({ CornerRadius = UDim.new(0, 10) }) } :: any,
-			}),
-			scope:New("Frame")({
-				Name = "LabPanel",
-				AnchorPoint = Vector2.new(0.5, 0.5),
-				Position = UDim2.fromScale(0.5, 0.45),
-				-- Em telas baixas (celular) o painel encolhe e a lista rola.
-				Size = UDim2.new(0, 400, 0.7, 0),
-				BackgroundColor3 = PANEL,
-				BackgroundTransparency = 0.1,
-				Active = true,
-				Visible = open,
-				[Children] = {
-					scope:New("UICorner")({ CornerRadius = UDim.new(0, 14) }),
-					scope:New("UISizeConstraint")({ MaxSize = Vector2.new(400, 450) }),
-					scope:New("TextLabel")({
-						Size = UDim2.new(1, -50, 0, 32),
-						Position = UDim2.fromOffset(12, 4),
-						BackgroundTransparency = 1,
-						Font = Enum.Font.FredokaOne,
-						TextSize = 20,
-						TextXAlignment = Enum.TextXAlignment.Left,
-						TextColor3 = CYAN,
-						Text = "Laboratório",
-					}),
-					scope:New("TextButton")({
-						Name = "Close",
-						AnchorPoint = Vector2.new(1, 0),
-						Position = UDim2.new(1, -8, 0, 4),
-						Size = UDim2.fromOffset(30, 28),
-						BackgroundColor3 = Color3.fromRGB(255, 90, 90),
-						Font = Enum.Font.FredokaOne,
-						TextSize = 16,
-						TextColor3 = Color3.new(1, 1, 1),
-						Text = "X",
-						[OnEvent("Activated")] = toggle,
-						[Children] = { scope:New("UICorner")({ CornerRadius = UDim.new(0, 8) }) } :: any,
-					}),
-					scope:New("ScrollingFrame")({
-						Name = "Rows",
-						Position = UDim2.fromOffset(0, 40),
-						Size = UDim2.new(1, 0, 1, -48),
-						BackgroundTransparency = 1,
-						BorderSizePixel = 0,
-						CanvasSize = UDim2.fromOffset(0, 0),
-						AutomaticCanvasSize = Enum.AutomaticSize.Y,
-						ScrollingDirection = Enum.ScrollingDirection.Y,
-						ScrollBarThickness = 6,
-						[Children] = rows :: any,
-					}),
-				} :: any,
-			}),
-		},
-	})
+	-- A engrenagem das Configurações fica no topo, ao lado do fechar (no teclado, tecla P).
+	local gear = Kit.Button(panel.Root, "Settings", Colors.SurfaceRaised, Theme.Radius.Small)
+	gear.Root.AnchorPoint = Vector2.new(1, 0)
+	gear.Root.Position = UDim2.new(1, -(Modal.CloseSize + 16), 0, panel.Title.Position.Y.Offset)
+	gear.Root.Size = UDim2.fromOffset(Modal.CloseSize, Modal.CloseSize)
+	panel.Title.Size = UDim2.new(1, -(Modal.CloseSize * 2 + 40), 0, Modal.CloseSize)
+	local icon = Icons.new(gear.Face, "Gear", UDim2.fromOffset(28, 28))
+	icon.AnchorPoint = Vector2.new(0.5, 0.5)
+	icon.Position = UDim2.fromScale(0.5, 0.5)
+	gear.Root.Activated:Connect(function()
+		modal.Close()
+		SettingsController.Open()
+	end)
 
+	MenuBar.Add({
+		Name = "LabButton",
+		Id = "Lab",
+		Order = 1,
+		Label = "LAB",
+		Color = Colors.Accent,
+		Icon = "Flask",
+		Activated = modal.Toggle,
+	})
 	UserInputService.InputBegan:Connect(function(input, processed)
 		if not processed and input.KeyCode == Enum.KeyCode.L then
-			toggle()
+			modal.Toggle()
 		end
 	end)
 end

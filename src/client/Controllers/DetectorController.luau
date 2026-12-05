@@ -1,9 +1,9 @@
 --!strict
 -- Detector: perto de uma rocha com alien, ela treme e solta faíscas e o bipe fica mais rápido e
--- agudo. Quem comprou o Radar de Bolso (atributo Gadget_Radar) pode tirar o celular (tecla V),
--- que mostra a direção dos sinais no lugar do bipe. O som desliga à parte (tecla M ou
--- Configurações). Só
--- feedback local; o alcance vem do atributo DetectorRange e rocha vazia não dá sinal.
+-- agudo. Quem comprou o Radar de Bolso (atributo Gadget_Radar) pode tirá-lo (tecla V; no toque,
+-- tocando nele), e ele mostra a direção dos sinais no lugar do bipe. O som desliga à parte
+-- (tecla M ou Configurações). Só feedback local; o alcance vem do atributo DetectorRange e rocha
+-- vazia não dá sinal.
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -21,13 +21,11 @@ local IntroState = require(script.Parent.Parent.State.Intro)
 local InputMode = require(script.Parent.Parent.State.InputMode)
 local PullState = require(script.Parent.Parent.State.PullState)
 local SettingsState = require(script.Parent.Parent.State.Settings)
-local TheftState = require(script.Parent.Parent.State.TheftState)
 local Radar = require(script.Parent.Parent.UI.Radar)
 
 local SHAKE_STUDS = 0.35
 local BEEP_ID = "rbxasset://sounds/electronicpingshort.wav"
 local CYAN = Color3.fromRGB(0, 229, 255)
-local PANEL = Color3.fromRGB(20, 24, 36)
 
 type Signal = { Rock: BasePart, Position: Vector3, Distance: number }
 
@@ -71,42 +69,15 @@ function DetectorController:Start()
 	sparks.LightEmission = 1
 	sparks.Color = ColorSequence.new(CYAN)
 
-	local radar = Radar.new(playerGui)
-
-	-- Botão de toque, na coluna da esquerda abaixo do CATÁLOGO (o CONFIG fica ao lado).
-	local buttons = Instance.new("ScreenGui")
-	buttons.Name = "DetectorHud"
-	buttons.ResetOnSpawn = false
-	buttons.Parent = playerGui
-
-	local radarButton = Instance.new("TextButton")
-	radarButton.Name = "RadarButton"
-	radarButton.Position = UDim2.fromOffset(16, 150)
-	radarButton.Size = UDim2.fromOffset(72, 36)
-	radarButton.BackgroundColor3 = CYAN
-	radarButton.Font = Enum.Font.FredokaOne
-	radarButton.TextSize = 15
-	radarButton.TextColor3 = PANEL
-	local corner = Instance.new("UICorner")
-	corner.CornerRadius = UDim.new(0, 10)
-	corner.Parent = radarButton
-	radarButton.Parent = buttons
-
-	local function refresh()
-		radarButton.Visible = hasRadar
-		radarButton.Text = if radarOut then "RADAR" else "BIPE"
-		buttons.Enabled = touch
-		radar.SetTouch(touch)
-	end
-
 	local function toggleRadar()
 		if not hasRadar then
 			ChatFeedbackController.Show("Você ainda não tem o Radar de Bolso. Compre na LOJA (tecla B).")
 			return
 		end
 		radarOut = not radarOut
-		refresh()
 	end
+	-- No toque, tocar no radar guarda; tocar no botão que fica no lugar tira de novo.
+	local radar = Radar.new(playerGui, toggleRadar)
 
 	-- Ao ganhar o radar (compra ou perfil carregado), o celular já aparece.
 	local function syncRadar()
@@ -115,10 +86,8 @@ function DetectorController:Start()
 			hasRadar = owned
 			radarOut = owned
 		end
-		refresh()
 	end
 
-	radarButton.Activated:Connect(toggleRadar)
 	UserInputService.InputBegan:Connect(function(input, processed)
 		if processed then
 			return
@@ -131,12 +100,10 @@ function DetectorController:Start()
 	end)
 	InputMode.Observe(function(value)
 		touch = value
-		refresh()
+		radar.SetTouch(value)
 	end)
 	player:GetAttributeChangedSignal("Gadget_Radar"):Connect(syncRadar)
 	syncRadar()
-	-- Ao sair do menu, os botões voltam como o modo de controle pede.
-	IntroState.Observe(refresh)
 
 	local shaking: BasePart? = nil
 	local shakeOrigin = Vector3.zero
@@ -203,8 +170,12 @@ function DetectorController:Start()
 			end
 		end
 
-		local caption = if nearest then `SINAL A {math.floor(nearest.Distance)} m` else "SEM SINAL"
-		if not touch then
+		local caption: string
+		if touch then
+			-- Na etiqueta pequena cabe só a distância.
+			caption = if nearest then `{math.floor(nearest.Distance)} m` else "sem sinal"
+		else
+			caption = if nearest then `SINAL A {math.floor(nearest.Distance)} m` else "SEM SINAL"
 			caption ..= `\nV guardar · M {if SettingsState.DetectorSound() then "tirar o som" else "som"}`
 		end
 		radar.Draw(blips, sweep, caption)
@@ -227,13 +198,14 @@ function DetectorController:Start()
 		if not (root and root:IsA("BasePart")) or type(range) ~= "number" or IntroState.IsActive() then
 			stopShake()
 			radar.SetVisible(false)
+			radar.SetStowed(false)
 			return
 		end
 
 		local signals, nearest = findSignals(root, range)
-		-- No toque o celular ocupa o alto da tela, onde aparece a faixa de roubo.
-		local showRadar = radarOut and not PullState.IsActive() and not (touch and TheftState.IsAlert())
+		local showRadar = radarOut and not PullState.IsActive()
 		radar.SetVisible(showRadar)
+		radar.SetStowed(hasRadar and not radarOut and not PullState.IsActive())
 		if showRadar then
 			drawRadar(root, range, signals, nearest)
 		end

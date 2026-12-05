@@ -77,7 +77,7 @@ câmera e os atores em `client/Intro/Cutscene` e `Props`, criados no aparelho e 
 
 ## 5. Configurações
 
-Abre pelo menu, pela tecla **P** ou pelo botão CONFIG (toque). Só o básico:
+Abre pelo menu, pela tecla **P** ou pela engrenagem no topo do Laboratório. Só o básico:
 
 - **Som do jogo:** volume de 0 a 100% em passos de 25.
 - **Bipe do Detector:** ligado ou desligado (é a mesma escolha da tecla M).

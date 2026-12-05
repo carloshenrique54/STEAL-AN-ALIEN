@@ -1,16 +1,22 @@
 --!strict
--- Tela de configurações: volume e bipe do Detector. Abre pelo menu, pela tecla P ou, no toque,
--- pelo botão CONFIG da coluna da esquerda.
+-- Tela de configurações: volume e bipe do Detector. Abre pelo menu, pela tecla P ou pela
+-- engrenagem no topo do Laboratório.
 
 local Players = game:GetService("Players")
 local UserInputService = game:GetService("UserInputService")
 
 local Takeover = require(script.Parent.Parent.Intro.Takeover)
-local InputMode = require(script.Parent.Parent.State.InputMode)
 local SettingsState = require(script.Parent.Parent.State.Settings)
-local Widgets = require(script.Parent.Parent.UI.Widgets)
+local Icons = require(script.Parent.Parent.UI.Icons)
+local Theme = require(script.Parent.Parent.UI.Theme)
+local Window = require(script.Parent.Parent.UI.Window)
 
-local Colors = Widgets.Colors
+local Colors = Theme.Colors
+local ROW_HEIGHT = 60
+local STEP_WIDTH = 52
+local VALUE_WIDTH = 60
+local TOGGLE_WIDTH = STEP_WIDTH * 2 + VALUE_WIDTH
+local FOOTER_HEIGHT = 28
 
 local SettingsController = {}
 
@@ -28,32 +34,31 @@ local function toggle()
 	end
 end
 
-local function screen(name: string, order: number): ScreenGui
-	local gui = Instance.new("ScreenGui")
-	gui.Name = name
-	gui.ResetOnSpawn = false
-	gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
-	gui.DisplayOrder = order
-	return gui
+local function row(parent: Instance, name: string, title: string, index: number): Frame
+	local card = Window.Card(parent, name, index, ROW_HEIGHT)
+	card.Position = UDim2.fromOffset(12, Window.ContentTop + (index - 1) * (ROW_HEIGHT + 8))
+	card.Size = UDim2.new(1, -24, 0, ROW_HEIGHT)
+	local label = Window.Text(card, "Title", title, Theme.TextSize.Body, Colors.Text)
+	label.Position = UDim2.fromOffset(14, 0)
+	label.Size = UDim2.new(1, -(TOGGLE_WIDTH + 30), 1, 0)
+	return card
 end
 
-local function row(parent: Instance, name: string, y: number)
-	local label = Widgets.FitLabel(parent, name, 17, Color3.new(1, 1, 1))
-	label.Position = UDim2.fromOffset(18, y)
-	label.Size = UDim2.new(1, -196, 0, 38)
-end
-
-local function control(parent: Instance, name: string, text: string, x: number, y: number, width: number)
-	local new = Widgets.Button(parent, name, text, Colors.Cyan)
-	new.AnchorPoint = Vector2.new(1, 0)
-	new.Position = UDim2.new(1, x, 0, y)
-	new.Size = UDim2.fromOffset(width, 38)
-	new.TextSize = 18
-	return new
+local function step(card: Frame, name: string, icon: string, offset: number): Window.Action
+	local button = Window.Action(card, name, "", Colors.Accent)
+	Window.AtRight(button, offset, STEP_WIDTH)
+	local drawing = Icons.new(button.Face, icon, UDim2.fromOffset(24, 24))
+	drawing.AnchorPoint = Vector2.new(0.5, 0.5)
+	drawing.Position = UDim2.fromScale(0.5, 0.5)
+	return button
 end
 
 local function buildWindow(playerGui: Instance): ScreenGui
-	local gui = screen("SettingsHud", 22)
+	local gui = Instance.new("ScreenGui")
+	gui.Name = "SettingsHud"
+	gui.ResetOnSpawn = false
+	gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
+	gui.DisplayOrder = 22
 	gui.IgnoreGuiInset = true
 	gui.Enabled = false
 	-- Também é usada por cima do menu.
@@ -70,94 +75,58 @@ local function buildWindow(playerGui: Instance): ScreenGui
 	shade.BorderSizePixel = 0
 	shade.Parent = gui
 
-	local panel = Instance.new("Frame")
-	panel.Name = "Window"
-	panel.Active = true
-	panel.AnchorPoint = Vector2.new(0.5, 0.5)
-	panel.Position = UDim2.fromScale(0.5, 0.5)
-	panel.Size = UDim2.fromOffset(360, 190)
-	panel.BackgroundColor3 = Colors.Panel
-	panel.ZIndex = 2
-	Widgets.Round(panel, 14)
-	local stroke = Instance.new("UIStroke")
-	stroke.Color = Colors.Cyan
-	stroke.Thickness = 2
-	stroke.Parent = panel
-	panel.Parent = gui
+	local height = Window.ContentTop + 2 * (ROW_HEIGHT + 8) + FOOTER_HEIGHT
+	local panel = Window.new(gui, "Window", "Configurações", UDim2.fromOffset(400, height))
+	panel.Root.ZIndex = 2
 
-	local title = Widgets.Label(panel, "CONFIGURAÇÕES", 20, Colors.Cyan)
-	title.Position = UDim2.fromOffset(18, 10)
-	title.Size = UDim2.new(1, -70, 0, 28)
-
-	local exit = control(panel, "Close", "X", -10, 8, 34)
-	exit.Size = UDim2.fromOffset(34, 30)
-	exit.BackgroundColor3 = Colors.Red
-	exit.TextColor3 = Color3.new(1, 1, 1)
-
-	row(panel, "Som do jogo", 52)
-	local less = control(panel, "Less", "-", -132, 52, 42)
-	local value = Widgets.Label(panel, "", 17, Colors.Yellow)
-	value.Name = "Volume"
-	value.AnchorPoint = Vector2.new(1, 0)
-	value.Position = UDim2.new(1, -66, 0, 52)
-	value.Size = UDim2.fromOffset(60, 38)
+	local sound = row(panel.Root, "Sound", "Som do jogo", 1)
+	local less = step(sound, "Less", "Minus", 8 + STEP_WIDTH + VALUE_WIDTH)
+	local value = Window.Text(sound, "Volume", "", Theme.TextSize.Body, Colors.Text)
 	value.TextXAlignment = Enum.TextXAlignment.Center
-	local more = control(panel, "More", "+", -18, 52, 42)
+	value.AnchorPoint = Vector2.new(1, 0)
+	value.Position = UDim2.new(1, -(8 + STEP_WIDTH), 0, 0)
+	value.Size = UDim2.new(0, VALUE_WIDTH, 1, 0)
+	local more = step(sound, "More", "Plus", 8)
 
-	row(panel, "Bipe do Detector", 100)
-	local detector = control(panel, "Detector", "", -18, 100, 156)
+	local beep = row(panel.Root, "Beep", "Bipe do Detector", 2)
+	local detector = Window.Action(beep, "Detector", "", Colors.Positive)
+	Window.AtRight(detector, 8, TOGGLE_WIDTH)
 
-	local footer = Widgets.FitLabel(panel, "As escolhas ficam salvas no seu perfil.", 13, Colors.Muted)
-	footer.Position = UDim2.new(0, 18, 1, -34)
-	footer.Size = UDim2.new(1, -36, 0, 20)
+	local footer = Window.Text(
+		panel.Root,
+		"Footer",
+		"As escolhas ficam salvas no seu perfil.",
+		Theme.TextSize.Tiny,
+		Colors.TextMuted
+	)
 	footer.TextXAlignment = Enum.TextXAlignment.Center
+	footer.Position = UDim2.new(0, 16, 1, -FOOTER_HEIGHT)
+	footer.Size = UDim2.new(1, -32, 0, 18)
 
 	local function close()
 		gui.Enabled = false
 	end
 	shade.Activated:Connect(close)
-	exit.Activated:Connect(close)
-	less.Activated:Connect(function()
+	panel.Close.Activated:Connect(close)
+	less.Root.Activated:Connect(function()
 		SettingsState.StepVolume(-1)
 	end)
-	more.Activated:Connect(function()
+	more.Root.Activated:Connect(function()
 		SettingsState.StepVolume(1)
 	end)
-	detector.Activated:Connect(SettingsState.ToggleDetectorSound)
+	detector.Root.Activated:Connect(SettingsState.ToggleDetectorSound)
 	SettingsState.Observe(function()
 		value.Text = `{SettingsState.Volume()}%`
-		detector.Text = if SettingsState.DetectorSound() then "LIGADO" else "DESLIGADO"
-		detector.BackgroundColor3 = if SettingsState.DetectorSound() then Colors.Green else Colors.Disabled
+		local on = SettingsState.DetectorSound()
+		detector.Paint(if on then "LIGADO" else "DESLIGADO", Colors.Positive, on)
 	end)
 
 	gui.Parent = playerGui
 	return gui
 end
 
--- Botão de toque, na linha do radar (coluna da esquerda, abaixo do CATÁLOGO).
-local function buildButton(player: Player, playerGui: Instance)
-	local gui = screen("SettingsButton", 0)
-	local new = Widgets.Button(gui, "Open", "CONFIG", Colors.Cyan)
-	new.Size = UDim2.fromOffset(72, 36)
-	new.TextSize = 15
-	new.Activated:Connect(toggle)
-
-	local function place()
-		new.Position = UDim2.fromOffset(if player:GetAttribute("Gadget_Radar") == true then 94 else 16, 150)
-	end
-	player:GetAttributeChangedSignal("Gadget_Radar"):Connect(place)
-	place()
-	InputMode.Observe(function(touch)
-		new.Visible = touch
-	end)
-	gui.Parent = playerGui
-end
-
 function SettingsController:Start()
-	local player = Players.LocalPlayer
-	local playerGui = player:WaitForChild("PlayerGui")
-	window = buildWindow(playerGui)
-	buildButton(player, playerGui)
+	window = buildWindow(Players.LocalPlayer:WaitForChild("PlayerGui"))
 	UserInputService.InputBegan:Connect(function(input, processed)
 		if not processed and input.KeyCode == Enum.KeyCode.P then
 			toggle()

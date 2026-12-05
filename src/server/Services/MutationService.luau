@@ -199,7 +199,7 @@ local function showBusy(player: Player, entry: Entry)
 	if frame then
 		local mutation = Mutations.ById[frame.Id]
 		local name = Format.Upper(mutation.DisplayName)
-		setSign(spot, if landed then `★ {name} ★` else name, Color3.fromHex(mutation.Color), landed)
+		setSign(spot, if landed then `{name}!` else name, Color3.fromHex(mutation.Color), landed)
 	else
 		setSign(spot, "? ? ?", Color3.new(1, 1, 1), false)
 	end

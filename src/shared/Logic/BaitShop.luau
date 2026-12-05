@@ -29,4 +29,18 @@ function BaitShop.Plan(
 	return { Count = count, Cost = count * price, Limit = limit }
 end
 
+export type Badge = { Text: string, Tone: "Free" | "Stock" | "Waiting" | "Empty" }
+
+-- O selo do botão da isca: grátis pronta, quantidade guardada ou quanto falta para a grátis.
+function BaitShop.Badge(stock: number, hasFree: boolean, freeIn: number): Badge
+	if hasFree and freeIn <= 0 then
+		return { Text = "GRÁTIS", Tone = "Free" }
+	elseif stock > 0 then
+		return { Text = tostring(stock), Tone = "Stock" }
+	elseif hasFree then
+		return { Text = `{math.ceil(freeIn)}s`, Tone = "Waiting" }
+	end
+	return { Text = "0", Tone = "Empty" }
+end
+
 return BaitShop
