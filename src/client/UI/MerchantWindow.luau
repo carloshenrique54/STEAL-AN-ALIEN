@@ -148,7 +148,6 @@ function MerchantWindow.new(playerGui: Instance, merchant: Config.Merchant): Mer
 		Tip = true,
 	})
 	panel.Close.Activated:Connect(modal.Close)
-	panel.Say(merchant.Pitch)
 
 	local list = Window.List(panel.Body, 0, 0)
 	list.Position = UDim2.fromOffset(0, 0)
@@ -166,16 +165,33 @@ function MerchantWindow.new(playerGui: Instance, merchant: Config.Merchant): Mer
 	end
 
 	local openedAt: Vector3? = nil
+	-- os.clock() em que o estoque volta (só para quem tem ciclo).
+	local restockAt: number? = nil
+	local function tell()
+		local left = restockAt and math.ceil(restockAt - os.clock())
+		if not left then
+			panel.Say(merchant.Pitch)
+		elseif left > 0 then
+			panel.Say(`Estoque novo em {string.format("%d:%02d", left // 60, left % 60)}.`)
+		else
+			panel.Say("Chegou estoque novo! Feche e fale comigo de novo.")
+		end
+	end
 	-- Saiu de perto de onde abriu: a janela some.
 	RunService.Heartbeat:Connect(function()
 		local from, now = openedAt, rootPosition()
 		if modal.Gui.Enabled and from and now and (now - from).Magnitude > Config.Reach then
 			modal.Close()
 		end
+		if modal.Gui.Enabled and restockAt then
+			tell()
+		end
 	end)
 
 	return {
 		Show = function(offers: any)
+			restockAt = if type(offers.RestockIn) == "number" then os.clock() + offers.RestockIn else nil
+			tell()
 			for _, child in list:GetChildren() do
 				if child:IsA("GuiObject") then
 					child:Destroy()

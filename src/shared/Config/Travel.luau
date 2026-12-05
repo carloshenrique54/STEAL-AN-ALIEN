@@ -5,15 +5,35 @@
 export type Destination = {
 	Id: string,
 	Label: string,
+	-- A linha pequena do botão (teclado e mouse).
+	Detail: string,
 	Icon: string,
 	-- Cor do botão (hex).
 	Color: string,
 }
 
 local list: { Destination } = {
-	table.freeze({ Id = "Base", Label = "BASE", Icon = "Flask", Color = "#5CE1E6" }),
-	table.freeze({ Id = "Sucateiro", Label = "SUCATA", Icon = "Bag", Color = "#FF9F1C" }),
-	table.freeze({ Id = "Cometa", Label = "COMETA", Icon = "Drop", Color = "#7FD8F0" }),
+	table.freeze({
+		Id = "Base",
+		Label = "BASE",
+		Detail = "Meu laboratório",
+		Icon = "Home",
+		Color = "#2FB8C6",
+	}),
+	table.freeze({
+		Id = "Sucateiro",
+		Label = "SUCATA",
+		Detail = "Vender aliens",
+		Icon = "Coin",
+		Color = "#E8860C",
+	}),
+	table.freeze({
+		Id = "Cometa",
+		Label = "COMETA",
+		Detail = "Comprar iscas",
+		Icon = "Comet",
+		Color = "#7A5CF0",
+	}),
 }
 
 return table.freeze({

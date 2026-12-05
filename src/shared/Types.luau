@@ -22,6 +22,8 @@ export type PlayerData = {
 	Backpack: { string },
 	-- [baitId] = quantidade de iscas compradas e ainda não usadas
 	BaitStock: { [string]: number },
+	-- [mercadorId] = ciclo de estoque e quanto de cada isca já comprou nele
+	Restock: { [string]: { Cycle: number, Bought: { [string]: number } } },
 	-- [gadgetId] = true para aparelhos comprados na loja (Config/Gadgets)
 	Gadgets: { [string]: boolean },
 	-- [alienId] = true para aliens em Câmara Selada

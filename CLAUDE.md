@@ -194,6 +194,8 @@ executados por `shared/Util/Loader`.
   em `Logic/Merchants`.
 - `MerchantService`: dois fixos (Zé Sucata compra da mochila; Dona Cometa vende iscas) e os
   especiais que se revezam (atributos `MerchantSpecial`, `MerchantSpecialEndsAt` no Workspace).
+  A Dona Cometa tem estoque por jogador que volta a cada 30 min (`Restock`, `Merchants.Cycle`,
+  `data.Restock`).
   Barracas em `server/Merchants/StallBuilder` (roupa de cada mercador em `Look`); janela no `MerchantController`.
 - O cliente só pede `MerchantSell(mercador, alien)` ou `MerchantBuy(mercador, isca, qtd)`; o servidor
   confere distância, o que o mercador aceita, cota da visita e preço. Debug:
