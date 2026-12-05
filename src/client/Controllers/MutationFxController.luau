@@ -11,6 +11,7 @@ local Workspace = game:GetService("Workspace")
 
 local Config = require(ReplicatedStorage.Shared.Config.MutationChamber)
 local Mutations = require(ReplicatedStorage.Shared.Config.Mutations)
+local AlienPaint = require(ReplicatedStorage.Shared.Visual.AlienPaint)
 
 local SHAKE_STUDS = 0.18
 
@@ -135,6 +136,7 @@ local function animateAliens(now: number)
 		local step = math.floor(now * 7)
 		if glitch then
 			body.Color = Color3.fromHSV((step * 0.37) % 1, 0.85, 1)
+			AlienPaint.Skin(body)
 		end
 		for index, child in body:GetChildren() do
 			if not child:IsA("BasePart") then
@@ -153,9 +155,14 @@ local function animateAliens(now: number)
 			else
 				local angle, radius = child:GetAttribute("Angle"), child:GetAttribute("Radius")
 				if type(angle) == "number" and type(radius) == "number" then
-					local turn = angle + now * 1.8
+					local speed = child:GetAttribute("Speed")
+					local height = child:GetAttribute("Height")
+					local tilt = child:GetAttribute("Tilt")
+					local turn = angle + now * (if type(speed) == "number" then speed else 1.8)
+					local lean = if typeof(tilt) == "Vector3" then tilt else Vector3.new(0.35, 0, 0.2)
 					child.CFrame = body.CFrame
-						* CFrame.Angles(0.35, 0, 0.2)
+						* CFrame.new(0, if type(height) == "number" then height else 0, 0)
+						* CFrame.Angles(lean.X, lean.Y, lean.Z)
 						* CFrame.new(math.cos(turn) * radius, 0, math.sin(turn) * radius)
 				end
 			end

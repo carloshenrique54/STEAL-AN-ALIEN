@@ -31,8 +31,18 @@ TouchLayout.Menu = table.freeze({
 	Top = 8,
 	Gap = GAP,
 	Height = 56,
-	Widths = table.freeze({ Lab = 56, Shop = 56, Catalog = 68 }),
+	Widths = table.freeze({ Shop = 56, Watch = 68 }),
 })
+
+-- Botões de teleporte, numa segunda linha abaixo dos menus.
+TouchLayout.Travel = table.freeze({
+	Top = 8 + 56 + GAP,
+	Height = 44,
+	Width = 56,
+})
+
+-- O radar do toque fica abaixo dos teleportes.
+TouchLayout.RadarTop = 8 + 56 + GAP + 44 + GAP
 
 -- As faixas do alto (roubo, evento, tutorial) ficam no centro, com a largura da tela menos isto,
 -- para não cobrir os menus de um lado nem a Gosma do outro.

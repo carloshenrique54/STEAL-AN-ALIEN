@@ -20,7 +20,7 @@ local list: { Rarity } = {
 	{
 		Id = "Common",
 		Order = 1,
-		DisplayName = "Common",
+		DisplayName = "Comum",
 		Color = "#B0B0B0",
 		Weight = 60,
 		ValueSeconds = 15,
@@ -30,7 +30,7 @@ local list: { Rarity } = {
 	{
 		Id = "Uncommon",
 		Order = 2,
-		DisplayName = "Uncommon",
+		DisplayName = "Incomum",
 		Color = "#4CD964",
 		Weight = 25,
 		ValueSeconds = 30,
@@ -40,7 +40,7 @@ local list: { Rarity } = {
 	{
 		Id = "Rare",
 		Order = 3,
-		DisplayName = "Rare",
+		DisplayName = "Raro",
 		Color = "#2F8CFF",
 		Weight = 10,
 		ValueSeconds = 60,
@@ -50,7 +50,7 @@ local list: { Rarity } = {
 	{
 		Id = "Epic",
 		Order = 4,
-		DisplayName = "Epic",
+		DisplayName = "Épico",
 		Color = "#A54CFF",
 		Weight = 4,
 		ValueSeconds = 120,
@@ -60,7 +60,7 @@ local list: { Rarity } = {
 	{
 		Id = "Legendary",
 		Order = 5,
-		DisplayName = "Legendary",
+		DisplayName = "Lendário",
 		Color = "#FFC21A",
 		Weight = 0.9,
 		ValueSeconds = 240,
@@ -70,7 +70,7 @@ local list: { Rarity } = {
 	{
 		Id = "Mythic",
 		Order = 6,
-		DisplayName = "Mythic",
+		DisplayName = "Mítico",
 		Color = "#FF4F7B",
 		Weight = 0.09,
 		ValueSeconds = 480,
@@ -80,7 +80,7 @@ local list: { Rarity } = {
 	{
 		Id = "Secret",
 		Order = 7,
-		DisplayName = "Secret",
+		DisplayName = "Secreto",
 		Color = "#111111",
 		Weight = 0.01,
 		ValueSeconds = 960,

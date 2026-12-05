@@ -3,6 +3,8 @@
 local Check = require("./lib/Check")
 local Backpack = require("../src/shared/Config/Backpack")
 local Config = require("../src/shared/Config/Loadout")
+local Gadgets = require("../src/shared/Config/Gadgets")
+local Upgrades = require("../src/shared/Config/Upgrades")
 local GearLayout = require("../src/shared/Logic/GearLayout")
 local Logic = require("../src/shared/Logic/Loadout")
 
@@ -27,12 +29,16 @@ return function()
 	end
 
 	local default = Config.Default
-	Check.that(
-		Logic.Valid(Config, default.Tool, default.ToolColor, default.Pack, default.PackColor),
-		"o padrão é válido"
-	)
-	Check.that(not Logic.Valid(Config, "Bazuca", "Cyan", "Tank", "Cyan"), "ferramenta inventada")
-	Check.that(not Logic.Valid(Config, "Harpoon", "Cyan", "Tank", "Ouro"), "cor inventada")
+	Check.that(Logic.Valid(Config, default), "o padrão é válido")
+	local function with(field: string, value: string)
+		local choice = table.clone(default)
+		choice[field] = value
+		return choice
+	end
+	Check.that(not Logic.Valid(Config, with("Tool", "Bazuca")), "ferramenta inventada")
+	Check.that(not Logic.Valid(Config, with("PackColor", "Ouro")), "cor inventada")
+	Check.that(not Logic.Valid(Config, with("Watch", "Ampulheta")), "relógio inventado")
+	Check.that(not Logic.Valid(Config, with("WatchColor", "Ouro")), "cor de relógio inventada")
 	local clean = Logic.Sanitize(Config, { Tool = "Vacuum", Pack = "Sumiu", Chosen = true })
 	Check.that(clean.Tool == "Vacuum" and clean.Pack == default.Pack, "troca só o que não existe")
 	Check.that(clean.ToolColor == default.ToolColor and clean.Chosen, "completa o que falta")
@@ -52,6 +58,29 @@ return function()
 		local r = tonumber(string.sub(tool.Cable.Color, 2, 3), 16) :: number
 		local g = tonumber(string.sub(tool.Cable.Color, 4, 5), 16) :: number
 		Check.that(g > r * 0.9, `{tool.Id}: cabo sem tom de vermelho`)
+	end
+
+	-- Figuras do relógio: toda melhoria tem a sua (Arpão e Mochila usam o modelo do jogador).
+	local needed = { "Base", "Credential", "Bait" }
+	for _, gadget in Gadgets.List do
+		table.insert(needed, gadget.Id)
+	end
+	for _, kind in Upgrades.List do
+		if kind.Id ~= "Harpoon" and kind.Id ~= "Backpack" then
+			table.insert(needed, kind.Id)
+		end
+	end
+	for _, id in needed do
+		Check.that(GearLayout.Figures[id] ~= nil, `{id}: tem figura`)
+	end
+	for id, figure in GearLayout.Figures do
+		Check.that(string.match(figure.Color, "^#%x%x%x%x%x%x$") ~= nil, `{id}: cor válida`)
+		Check.that(#figure.Parts >= 4 and #figure.Parts <= 16, `{id}: número de peças`)
+		for _, part in figure.Parts do
+			for _, edge in { bounds(part) } do
+				Check.that(math.abs(edge) <= 1.7, `{id}/{part.Name}: cabe na moldura`)
+			end
+		end
 	end
 
 	-- Caixa das bolinhas com a capacidade máxima.

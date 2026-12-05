@@ -22,6 +22,9 @@ export type Merchant = {
 	Baits: { string }?,
 	Discount: number?,
 	PerVisit: { [string]: number }?,
+	-- Fixo com estoque: a cada Seconds (contados no relógio, igual em todo servidor) cada jogador
+	-- ganha a cota de novo.
+	Restock: Restock?,
 	-- Roupa do personagem na barraca (server/Npc/CatalogNpc): itens do catálogo, do próprio Roblox
 	-- ou de criador verificado.
 	Look: Look,
@@ -37,6 +40,8 @@ export type Look = {
 	Face: { number }?,
 	Scale: number?,
 }
+
+export type Restock = { Seconds: number, Quota: { [string]: number } }
 
 export type Spot = { Degrees: number, Distance: number }
 
@@ -77,10 +82,14 @@ local fixed = {
 			Id = "Cometa",
 			DisplayName = "Dona Cometa",
 			Kind = "Baits",
-			Pitch = "Iscas 20% mais baratas que na loja.",
+			Pitch = "Iscas 20% mais baratas. O estoque volta a cada 30 minutos.",
 			Color = "#00C8E0",
 			Baits = { "Common", "Radioactive" },
 			Discount = 0.2,
+			Restock = table.freeze({
+				Seconds = 30 * 60,
+				Quota = table.freeze({ Common = 30, Radioactive = 10 }),
+			}),
 			Look = {
 				Skin = "#BE8664",
 				Under = "#2A2350",

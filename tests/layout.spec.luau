@@ -85,6 +85,23 @@ return function()
 					`{tag}: feixe dentro do corredor`
 				)
 			end
+			-- Computador do Laboratório: encostado na parede esquerda, sem esbarrar em nada.
+			local computer = room.LabComputer
+			local halfWidth = BaseLayout.COMPUTER_WIDTH / 2
+			local halfDepth = BaseLayout.COMPUTER_DEPTH / 2
+			Check.that(
+				computer.X - halfDepth >= -room.Width / 2 and computer.Z + halfWidth <= room.Depth / 2,
+				`{tag}: computador dentro da sala`
+			)
+			Check.that(distance(computer, lock) >= 10, `{tag}: computador longe da Trava`)
+			Check.that(distance(computer, machine) > reach + 4, `{tag}: computador longe da máquina`)
+			for i, chamber in room.Chambers do
+				Check.that(
+					math.abs(chamber.X - computer.X) >= half + halfDepth + 2
+						or math.abs(chamber.Z - computer.Z) >= half + halfWidth,
+					`{tag}: computador livre da câmara {i}`
+				)
+			end
 			local outside = BaseLayout.OutsideDoor(room)
 			Check.that(
 				not BaseLayout.Contains(room, outside.X, outside.Z, 1),

@@ -15,7 +15,6 @@ local GAME_KEYS = {
 	Enum.KeyCode.G,
 	Enum.KeyCode.T,
 	Enum.KeyCode.B,
-	Enum.KeyCode.L,
 	Enum.KeyCode.K,
 	Enum.KeyCode.H,
 	Enum.KeyCode.V,

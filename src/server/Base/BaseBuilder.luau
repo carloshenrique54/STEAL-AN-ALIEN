@@ -14,6 +14,7 @@
 --                              Phase, tag SecurityLaser) com os feixes
 --     MutationMachine (Model)  Pad (com o Attachment AlienSpot), PadLight, Tube, Cap e
 --                              Console (com Screen)
+--     LabComputer (Model)      mesa, gabinete e Monitor (com Screen): abre o Laboratório
 --     Spawn (Part)             onde o dono aparece
 
 local CollectionService = game:GetService("CollectionService")
@@ -41,6 +42,7 @@ local Colors = {
 	Mutation = Color3.fromRGB(150, 255, 90),
 	Danger = Color3.fromRGB(255, 45, 45),
 	LampOff = Color3.fromRGB(110, 40, 40),
+	ScreenDark = Color3.fromRGB(30, 33, 62),
 }
 
 type PartSpec = {
@@ -375,6 +377,107 @@ local function buildMachine(point: BaseLayout.Point, pivot: CFrame, parent: Inst
 	machine.Parent = parent
 end
 
+-- Computador do Laboratório: mesa com gabinete, teclado e monitor, na parede esquerda. A frente
+-- (-Z local) aponta para o meio da sala.
+local function buildComputer(point: BaseLayout.Point, pivot: CFrame, parent: Instance)
+	local width, depth = BaseLayout.COMPUTER_WIDTH, BaseLayout.COMPUTER_DEPTH
+	local base = pivot * CFrame.new(point.X, FLOOR_HEIGHT, point.Z) * CFrame.Angles(0, -math.pi / 2, 0)
+
+	local computer = Instance.new("Model")
+	computer.Name = "LabComputer"
+
+	local function piece(
+		name: string,
+		size: Vector3,
+		offset: Vector3,
+		color: Color3,
+		material: Enum.Material?,
+		solid: boolean?
+	): Part
+		return makePart({
+			Name = name,
+			Size = size,
+			CFrame = base * CFrame.new(offset),
+			Color = color,
+			Material = material,
+			CanCollide = solid == true,
+		}, computer)
+	end
+
+	piece("Desk", Vector3.new(width, 0.4, depth), Vector3.new(0, 2.8, 0), Colors.Wall, nil, true)
+	piece(
+		"DeskStripe",
+		Vector3.new(width, 0.15, 0.15),
+		Vector3.new(0, 2.8, -depth / 2 - 0.05),
+		Colors.Neon,
+		Enum.Material.Neon
+	)
+	for _, side in { -1, 1 } do
+		piece(
+			"Leg",
+			Vector3.new(0.4, 2.6, depth - 0.4),
+			Vector3.new(side * (width / 2 - 0.3), 1.3, 0),
+			Colors.Metal,
+			Enum.Material.Metal,
+			true
+		)
+	end
+	piece(
+		"Tower",
+		Vector3.new(1.2, 2.2, 2),
+		Vector3.new(1.7, 1.1, 0.2),
+		Colors.Metal,
+		Enum.Material.Metal,
+		true
+	)
+	piece(
+		"TowerLight",
+		Vector3.new(0.2, 1.4, 0.1),
+		Vector3.new(1.7, 1.2, -0.85),
+		Colors.Mutation,
+		Enum.Material.Neon
+	)
+	piece("Keyboard", Vector3.new(2.6, 0.2, 1), Vector3.new(-0.4, 3.1, -0.6), Colors.Metal)
+	piece("Keys", Vector3.new(2.3, 0.08, 0.7), Vector3.new(-0.4, 3.22, -0.6), Colors.Neon, Enum.Material.Neon)
+	piece("Stand", Vector3.new(0.5, 1, 0.4), Vector3.new(0, 3.5, 0.8), Colors.Metal, Enum.Material.Metal)
+
+	local monitor = piece(
+		"Monitor",
+		Vector3.new(4.6, 3, 0.4),
+		Vector3.new(0, 5.3, 0.8),
+		Colors.Metal,
+		Enum.Material.Metal,
+		true
+	)
+	local screen = makePart({
+		Name = "Screen",
+		Size = Vector3.new(4.1, 2.5, 0.1),
+		CFrame = monitor.CFrame * CFrame.new(0, 0, -0.24),
+		Color = Colors.ScreenDark,
+		CanCollide = false,
+	}, monitor)
+	piece("Lamp", Vector3.new(0.5, 0.5, 0.5), Vector3.new(1.9, 7.05, 0.8), Colors.Stripe, Enum.Material.Neon).Shape =
+		Enum.PartType.Ball
+
+	local gui = Instance.new("SurfaceGui")
+	gui.Face = Enum.NormalId.Front
+	gui.SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud
+	gui.PixelsPerStud = 40
+	gui.LightInfluence = 0
+	gui.Parent = screen
+	local words = Instance.new("TextLabel")
+	words.Size = UDim2.new(1, -16, 1, -16)
+	words.Position = UDim2.fromOffset(8, 8)
+	words.BackgroundTransparency = 1
+	words.Font = Enum.Font.FredokaOne
+	words.TextScaled = true
+	words.TextColor3 = Colors.Neon
+	words.Text = "LAB"
+	words.Parent = gui
+
+	computer.Parent = parent
+end
+
 local BaseBuilder = {}
 
 -- Porta Blindada fechada ou aberta. Nível 1: tábuas; nível 2 em diante: metal.
@@ -429,6 +532,7 @@ function BaseBuilder.Build(level: number, pivot: CFrame, ownerName: string): Mod
 	end
 
 	buildMachine(room.MutationMachine, pivot, base)
+	buildComputer(room.LabComputer, pivot, base)
 
 	-- Spawn olhando para as câmaras (fundo da sala).
 	makePart({

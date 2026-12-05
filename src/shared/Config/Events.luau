@@ -23,7 +23,7 @@ local list: { Event } = {
 		Seconds = 90,
 		Color = "#5FE8FF",
 		WarningHint = "A Cratera vai abrir: vá para o centro!",
-		Hint = "Cratera aberta! Cápsulas com aliens, Rare+ em dobro.",
+		Hint = "Cratera aberta! Cápsulas com aliens, Raro+ em dobro.",
 		Command = "ovnis",
 	},
 	{

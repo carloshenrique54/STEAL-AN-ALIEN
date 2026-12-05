@@ -49,7 +49,9 @@ local definitions: { [string]: Definition } = {
 		Validators = { Validators.String(16) },
 		MaxPerSecond = 2,
 	},
-	-- Melhorar um equipamento no Laboratório ("Harpoon", "Detector" ou "Backpack").
+	-- O dono usou o computador da base: abre a janela do Laboratório.
+	LabOpen = { Direction = "ToClient" },
+	-- Melhorar um equipamento no computador do Laboratório ("Harpoon", "Detector" ou "Backpack").
 	UpgradeBuy = {
 		Direction = "ToServer",
 		Validators = { Validators.String(16) },
@@ -112,16 +114,31 @@ local definitions: { [string]: Definition } = {
 		Validators = {},
 		MaxPerSecond = 2,
 	},
-	-- Gravar as configurações: (volume em %, bipe do Detector).
+	-- Vai começar a cena do primeiro encontro com a espécie.
+	EncounterSeen = {
+		Direction = "ToServer",
+		Validators = { Validators.String(24) },
+		MaxPerSecond = 2,
+	},
+	-- Gravar as configurações: (volume em %, bipe do Detector, cenas animadas).
 	SettingsSet = {
 		Direction = "ToServer",
-		Validators = { Validators.Integer(0, 100), Validators.Boolean },
+		Validators = { Validators.Integer(0, 100), Validators.Boolean, Validators.Boolean },
 		MaxPerSecond = 4,
 	},
-	-- Aparência: (ferramenta, cor dela, mochila, cor dela), ids de Config/Loadout.
+	-- Abriu ou fechou o relógio (só para os outros verem a pose).
+	WatchState = {
+		Direction = "ToServer",
+		Validators = { Validators.Boolean },
+		MaxPerSecond = 8,
+	},
+	-- Aparência: (ferramenta, cor dela, mochila, cor dela, relógio, cor dele), ids de
+	-- Config/Loadout.
 	LoadoutSet = {
 		Direction = "ToServer",
 		Validators = {
+			Validators.String(16),
+			Validators.String(16),
 			Validators.String(16),
 			Validators.String(16),
 			Validators.String(16),
@@ -159,6 +176,13 @@ local definitions: { [string]: Definition } = {
 
 	-- Um soldado atirou num invasor de zona restrita: (UserId do alvo).
 	GuardShot = { Direction = "ToClient" },
+
+	-- Teleporte pelos botões da tela (id de Config/Travel). O servidor confere e move.
+	Travel = {
+		Direction = "ToServer",
+		Validators = { Validators.String(16) },
+		MaxPerSecond = 3,
+	},
 
 	-- Mercadores. Abrir (pelo ProximityPrompt ou depois de um negócio): (id do mercador, ofertas).
 	MerchantOpen = { Direction = "ToClient" },

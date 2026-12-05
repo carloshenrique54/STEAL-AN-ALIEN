@@ -7,6 +7,13 @@ local Rarities = require("../src/shared/Config/Rarities")
 local Merchants = require("../src/shared/Logic/Merchants")
 
 return function()
+	do
+		local Rules = require("../src/shared/Logic/Merchants")
+		local cycle, left = Rules.Cycle(3599, 1800)
+		Check.that(cycle == 1 and left == 1, "fim do ciclo de estoque")
+		local following, full = Rules.Cycle(3600, 1800)
+		Check.that(following == 2 and full == 1800, "ciclo novo começa cheio")
+	end
 	Check.that(#Config.Fixed == 2, "2 mercadores fixos")
 	Check.that(#Config.Special >= 2, "mais de um especial")
 	local seen = {}

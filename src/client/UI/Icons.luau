@@ -102,6 +102,14 @@ local SHAPES: { [string]: { Shape } } = {
 		body(16, 19.5, 23, 19, Colors.Surface, 0.2),
 		detail(16, 20, 8, 8, Colors.Positive, 0.5),
 	},
+	-- Relógio do laboratório.
+	Watch = {
+		body(16, 5, 11, 8, Colors.SurfaceRaised, 0.2),
+		body(16, 27, 11, 8, Colors.SurfaceRaised, 0.2),
+		body(16, 16, 21, 19, Colors.Surface, 0.3),
+		detail(16, 16, 14, 12, Colors.Accent, 0.25),
+		detail(16, 16, 8, 2.5, ink, 0.5),
+	},
 	-- Livro do Catálogo.
 	Book = {
 		body(16, 16, 22, 26, Colors.Accent, 0.15),
@@ -177,6 +185,28 @@ local SHAPES: { [string]: { Shape } } = {
 		detail(16, 10, 2.5, 12, Colors.Accent, 0.5),
 		detail(21.5, 19, 6, 6, Colors.Positive, 0.5),
 		detail(16, 16, 4, 4, Colors.Light, 0.5),
+	},
+	-- Casa: teleporte para a base.
+	Home = {
+		body(16, 10.5, 15, 15, Colors.Danger, 0.12, 45),
+		body(16, 20.5, 20, 15, Colors.Light, 0.12),
+		detail(16, 23.5, 6, 9, ink, 0.2),
+	},
+	-- Moeda: o mercador que compra.
+	Coin = {
+		body(16, 16, 27, 27, Colors.Warning, 0.5),
+		detail(16, 16, 18, 18, ink, 0.5),
+		detail(16, 16, 14, 14, Colors.Warning, 0.5),
+		detail(16, 16, 4, 9, ink, 0.5),
+		detail(10, 9.5, 5, 3, Colors.Light, 0.5, -40),
+	},
+	-- Cometa: a barraca das iscas.
+	Comet = {
+		body(9, 9, 15, 4, Colors.Light, 0.5, 45),
+		body(7, 17, 12, 3.5, Colors.Light, 0.5, 45),
+		body(17, 7, 12, 3.5, Colors.Light, 0.5, 45),
+		body(20, 20, 18, 18, Colors.Accent, 0.5),
+		detail(17, 17, 5, 5, Colors.Light, 0.5),
 	},
 	-- O fechar das janelas.
 	Close = {

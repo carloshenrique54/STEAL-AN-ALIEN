@@ -14,6 +14,7 @@ local BaseService = require(script.Parent.BaseService)
 local CurrencyService = require(script.Parent.CurrencyService)
 local DataService = require(script.Parent.DataService)
 local DetectorService = require(script.Parent.DetectorService)
+local LabService = require(script.Parent.LabService)
 local NetServer = require(script.Parent.Parent.Net.NetServer)
 
 local UpgradeService = {}
@@ -28,7 +29,7 @@ end
 local function onBuy(player: Player, ...: any)
 	local kind = Upgrades.ById[(...) :: string]
 	local data = DataService:GetData(player)
-	if not kind or not data then
+	if not kind or not data or not LabService:Require(player) then
 		return
 	end
 	local levels = data.Upgrades :: any
@@ -51,7 +52,7 @@ end
 
 local function onBaseUpgrade(player: Player)
 	local data = DataService:GetData(player)
-	if not data then
+	if not data or not LabService:Require(player) then
 		return
 	end
 	-- Refazer a base leva o dono para casa: não pode servir de atalho a quem foge com um alien.

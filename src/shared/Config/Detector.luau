@@ -11,5 +11,5 @@ return table.freeze({
 	-- Radar: tempo de uma volta da varredura e diâmetro na tela do celular (pixels).
 	RadarSweepSeconds = 1.6,
 	RadarSize = 140,
-	RadarTouchSize = 80,
+	RadarTouchSize = 68,
 })

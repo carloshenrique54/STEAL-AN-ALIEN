@@ -52,7 +52,7 @@ executados por `shared/Util/Loader`.
 - `PlotService` atribui um dos 8 terrenos (anel de raio `Plots.RingRadius`, perto da borda do mapa)
   quando o perfil carrega e libera na saída.
 - `BaseService` monta a base via `server/Base/BaseBuilder` (greybox). A hierarquia
-  documentada no topo do BaseBuilder (Door, Chambers/ChamberN, CollectPanel, Spawn)
+  documentada no topo do BaseBuilder (Door, Chambers/ChamberN, CollectPanel, LabComputer, Spawn)
   é o contrato dos outros sistemas: manter os nomes ao trocar pela arte final.
 - Geometria pura em `shared/Logic/BaseLayout` (testada no Lune).
 
@@ -103,7 +103,8 @@ executados por `shared/Util/Loader`.
   (`HuntService:Claim`, atômico) e o puxão. Com a mochila cheia o disparo é recusado.
 - Puxão = um minigame por comportamento de fuga (`Logic/Minigames`, puro e testado; valores em
   `Config/Minigames`, dificuldade em `Config/Harpoon`; ver `docs/MINIGAMES.md`). Cliente:
-  `MinigameController` (barra, cabo, comandos) e `client/Minigames/Views` (desenho). Os
+  `MinigameController` (cabo, comandos), `client/Minigames/Board` (quadro, selos e resultado, no
+  desenho da carta) e `client/Minigames/Views` (cada desafio). Os
   sinais vêm do mundo (alien, cabo vermelho): nada de aviso "solte agora".
 - Mochila: `data.Backpack` (ids de `data.Aliens`, fora das câmaras), capacidade por nível em
   `Config/Backpack`. `AlienService` (AddToBackpack, UnloadBackpack) guarda as regras;
@@ -127,14 +128,15 @@ executados por `shared/Util/Loader`.
 - Estoque de iscas: `data.BaitStock[baitId]` (v4 do perfil), máx. `Baits.MaxStock`. A loja
   (`BaitBuy(id, qtd)`, botão LOJA/tecla B) compra pelo `BaitService` com `Logic/BaitShop.Plan`
   (puro, testado); jogar a isca consome 1 do estoque (a Comum também é grátis a cada 30 s).
-  Estoque replicado nos atributos `BaitStock_<Id>` do Player.
+  Estoque replicado nos atributos `BaitStock_<Id>` do Player. A janela (`UI/ShopWindow`) usa o
+  desenho da carta, com abas ISCAS e APARELHOS.
 - Detector (`DetectorService`, `Config/Detector`, `Logic/Detector`): atributo `DetectorRange` por
   nível; `client/Controllers/DetectorController` treme a rocha ocupada mais próxima (State Hidden)
   e bipa. Quem tem o Radar de Bolso vê o celular no canto da tela (`client/UI/Radar`, geometria
   em `Logic/Detector.RadarPoint`) com ping no lugar do bipe. Controles: G joga a isca, T troca de
-  isca, V tira/guarda o radar (vale só na sessão), M liga e desliga o bipe (salvo nas
-  Configurações); no toque, o radar fica abaixo dos menus, tocar nele guarda e o botão pequeno que
-  sobra tira de novo.
+  isca, V tira/guarda o radar (vale só na sessão); o bipe liga e desliga nas Configurações (salvo);
+  no toque, o radar fica abaixo dos menus, tocar nele guarda e o botão pequeno que sobra tira de
+  novo.
 - Aparelhos da loja (`Config/Gadgets`, `GadgetService`): compra única em Gosma
   (`GadgetBuy(id)`), gravada em `data.Gadgets[id]` e replicada no atributo `Gadget_<Id>`. Hoje só o
   Radar. A janela da loja (`ShopHud`, no `BaitController`) lista iscas e aparelhos.
@@ -148,6 +150,21 @@ executados por `shared/Util/Loader`.
 - Arpoado, o alien para (o Flutuante sobe). O alien nunca sai do anel da zona dele.
 - Dorminhoco volta a se enterrar em 6 s; Brutamontes derruba quem continua puxando no tranco
   (`KnockedDown`).
+
+## Corpos e animações dos aliens
+- Detalhes em `docs/ALIENS.md`. 8 famílias (`Species.Rig`; o GDD previa 3, mudança do usuário).
+- `Logic/AlienRig` (peças por espécie) e `Logic/AlienAnimation` são puros e testados;
+  `server/Aliens/AlienRigBuilder` monta com `Motor6D` na peça `Alien` (o corpo continua sendo ela);
+  `AlienAnimationController` anima no cliente, só perto da câmera, sem mudar tamanho de peça.
+- Espécie em `Config/AlienMeshes` (hoje o Zorp) usa malha feita no Blender (`tools/blender`),
+  baixada por `server/Aliens/AlienMeshTemplates`; o corpo por peças é a reserva.
+- Aparição própria por espécie em `client/Effects/Appearances` (`AppearanceController`,
+  `State/AlienAct`; só visual). Cartinha em `Config/AlienCards` + `client/UI/AlienCard`, mostrada
+  na primeira captura (`AlienCardController`).
+- O visual das mutações vale igual para todos os aliens (`MutationLooks`). Cenas de encontro,
+  captura e fuga são do cliente e respeitam a configuração "Cenas animadas".
+- Peça presa por `Motor6D` segue o corpo sozinha; só os enfeites ancorados de mutação (atributo
+  `Local`) precisam ser movidos. Peça com atributo `Shade` é repintada por `Visual/AlienPaint`.
 
 ## Zonas e credenciais (5c)
 - `Config/Zones`: anéis de contorno irregular (perfis `Inner`/`Outer`): Cratera no meio, Cânion em
@@ -177,23 +194,33 @@ executados por `shared/Util/Loader`.
   em `Logic/Merchants`.
 - `MerchantService`: dois fixos (Zé Sucata compra da mochila; Dona Cometa vende iscas) e os
   especiais que se revezam (atributos `MerchantSpecial`, `MerchantSpecialEndsAt` no Workspace).
+  A Dona Cometa tem estoque por jogador que volta a cada 30 min (`Restock`, `Merchants.Cycle`,
+  `data.Restock`).
   Barracas em `server/Merchants/StallBuilder` (roupa de cada mercador em `Look`); janela no `MerchantController`.
 - O cliente só pede `MerchantSell(mercador, alien)` ou `MerchantBuy(mercador, isca, qtd)`; o servidor
   confere distância, o que o mercador aceita, cota da visita e preço. Debug:
   `/mercador [colecionador|cosmico|fim]`.
 
-## Aparência (ferramenta e mochila)
+## Aparência (ferramenta, mochila e relógio)
 - Detalhes e roteiro de teste em `docs/APARENCIA.md`. Opções em `Config/Loadout`, modelos como listas
   de peças em `Logic/GearLayout` (puro, testado), montados por `shared/Visual/Gear`.
 - É só visual: Arpão, Aspirador e Raio Trator têm o mesmo alcance e puxão; as mochilas, a mesma
   capacidade. No código o sistema de captura continua se chamando Arpão (`Harpoon`).
 - `data.Loadout` salvo no perfil; `LoadoutSet` validado no `LoadoutService`, que replica `GearTool`,
-  `GearToolColor`, `GearPack`, `GearPackColor`, `GearChosen` e põe a ferramenta na mão. Quem ocupa a
+  `GearToolColor`, `GearPack`, `GearPackColor`, `GearWatch`, `GearWatchColor`, `GearChosen` e põe a
+  ferramenta na mão. O relógio no pulso é do `WatchService` (modelos em `Logic/WatchLayout`, montados
+  por `Gear.Watch`); a cor dele pinta o holograma (`Watch.Accent`, `Gear.WatchGlow`). Quem ocupa a
   mão usa `LoadoutService:Stow`.
 - Tela em `WardrobeController` (prévia em `client/UI/GearPreview`): obrigatória no primeiro JOGAR,
-  depois pelo botão APARÊNCIA do menu e pela camiseta no topo do Laboratório.
+  depois pelo botão APARÊNCIA do menu e pela camiseta no topo do Laboratório (no computador da base).
 - Toda ferramenta nova mantém o aviso de tranco: o cabo (`client/Effects/Cable`, estilo em
   `Config/Loadout`) fica vermelho e treme, e nenhum estilo usa vermelho fora disso.
+
+## Teleporte
+- Botões na tela (`TravelController`; `Config/Travel`): base e mercadores fixos. O cliente manda só
+  `Travel(destino)`; o `TravelService` recusa quem carrega um alien roubado, puxa ou está atordoado
+  (`Logic/Travel`, testado), aplica a recarga e move o personagem. No toque ficam numa linha abaixo
+  dos menus (`TouchLayout.Travel`), com o radar abaixo deles (`TouchLayout.RadarTop`).
 
 ## Economia (Etapa 5)
 - Venda: `AlienService:Sell` paga `Logic/Upgrades.SellValue` (valor base = Gosma/s × `ValueSeconds`
@@ -207,8 +234,11 @@ executados por `shared/Util/Loader`.
   `InMVP`, hoje até o 3), cobra `BaseLevels.Cost`, sobe `data.BaseLevel` e chama
   `BaseService:Rebuild` (refaz a base no mesmo terreno; `Built` repovoa câmaras e painéis e o
   dono volta ao Spawn). O nível vai ao cliente no atributo `BaseLevel`.
-- Tela do Laboratório: `LabController` (botão LAB / tecla L); no topo, a camiseta abre a Aparência e
-  a engrenagem, as Configurações.
+- Tela do Laboratório: aberta no computador da base (`LabService`, prompt "Usar", remote `LabOpen`;
+  `Config/Lab`). Toda compra dela passa por `LabService:Require` (junto ao próprio computador).
+  `LabController`: janela no desenho da carta
+  (`UI/Plate.Window`) com figura 3D e nível em pontinhos por item; no topo, a camiseta abre a
+  Aparência.
 
 ## Câmara de Mutação (Etapa 6)
 - `MutationService`: prompt "Mutar" no console da máquina (só o dono) → `MutationOffers`; o cliente
@@ -223,9 +253,10 @@ executados por `shared/Util/Loader`.
   no resultado `HoldSeconds` antes do fim.
 - Janelas de lista usam `client/UI/Window` (`Window.ListPanel`). Detalhes em `docs/MUTACAO.md`. Debug:
   `/mutacoes [n]`.
-- Toda janela é feita com `client/UI/Window` (faixa de segurança, cartões, `Window.Action` e
-  `Window.Price`) dentro de um `client/UI/Modal` (véu, acima do HUD, uma por vez). As
-  Configurações têm tela própria, por cima do menu.
+- Toda janela fica dentro de um `client/UI/Modal` (véu, acima do HUD, uma por vez). O desenho
+  novo é o da carta (`client/UI/Plate`: placa azul-escura, aba do nome, molduras, dica do BIP),
+  usado pelo menu, Laboratório e Aparência; loja, mercadores, mutação e as demais ainda usam
+  `client/UI/Window` (faixa de segurança), do qual `Window.Action` e `Window.Price` valem nas duas.
   Refino da HUD em `docs/HUD.md`.
 
 ## Roubo e defesa (Etapa 7)
@@ -270,7 +301,8 @@ executados por `shared/Util/Loader`.
 - Câmara de Mutação fechada nos 5 primeiros minutos do novato; a primeira é grátis (Radioativo).
 - Ganhos offline: `OfflineService` + `Logic/Offline` (50%, teto 4 h); janela no `OfflineController`.
 - Catálogo: `data.Catalog`, `Logic/Catalog`, atributos `Catalog_<Especie>`, `CatalogController`
-  (botão CATÁLOGO / tecla K). Todo jeito novo de ganhar alien passa pelo `AlienService`, que registra.
+  (aba do menu do relógio, tecla K). Todo jeito novo de ganhar alien passa pelo `AlienService`, que
+  registra.
 - Aviso que o novato precisa ver vai como `Toast` (tela); `Notice` só aparece no chat.
 - Debug: `/tutorial [reiniciar|pular|mutacao]`, `/fora <minutos>`.
 
@@ -283,9 +315,21 @@ executados por `shared/Util/Loader`.
   cima do menu leva o atributo `Takeover.Attribute`; quem redesenha a cada quadro confere o estado.
 - Proteção contra roubo no menu: `IntroService:GetMenuProtection` (acaba no `IntroFinished` ou em
   60 s), regra `VictimInMenu` em `Logic/Steal`.
-- Configurações (`SettingsController`, tecla P / engrenagem do Laboratório): volume e bipe do Detector, em
-  `data.Settings`, com `SettingsSet` validado no `SettingsService` e `State/Settings` no cliente.
+- Configurações (`SettingsController`, aba do menu / tecla P; na tela inicial, janela própria):
+  volume, bipe do Detector e cenas animadas, em `data.Settings`, com `SettingsSet` validado no `SettingsService` e `State/Settings` no cliente.
   Todo som novo entra no grupo do jogo com `State/Audio.Add`.
+
+## Relógio holográfico
+- Detalhes em `docs/RELOGIO.md`. O menu do jogo é o relógio (botão RELÓGIO no toque, MENU / tecla M
+  no teclado), com as abas Catálogo, Configurações e Controles em `client/UI/Watch` (`Watch.Add`).
+  Laboratório, Aparência, LOJA, mercadores e consoles do mundo continuam janelas. Ideia de
+  computador de pulso, com desenho próprio (nada de arte ou layout de outro jogo).
+- No fim do tutorial o BIP sai do relógio (`Effects/WatchBip`, quando fala) e convida a abri-lo.
+- `WatchController` cuida de pose (`Effects/WatchPose`), câmera, feixe e fechamento;
+  `WatchService` põe o relógio no pulso, no modelo e na cor escolhidos, e o atributo `WatchOpen`
+  (só visual).
+- Figuras 3D: `PortraitService` monta `ReplicatedStorage.Portraits`; o cliente usa `UI/Portrait`.
+  Cartas: `Config/AlienCards` (todas as espécies), `UI/AlienCard` e `UI/CardReveal`.
 
 ## HUD
 - Refino em `docs/HUD.md`. Peças da HUD usam o tema: `client/UI/Theme` (cores, textos, cantos,
@@ -297,11 +341,12 @@ executados por `shared/Util/Loader`.
 - O servidor replica nos atributos do Player: `Gosma` (CurrencyService), `GosmaPerSecond` e
   `GosmaPending` (ChamberService, 1x/s). O HUD só lê atributos; nunca calcula economia.
 - Botões de ação e de menus só aparecem fora do teclado e mouse (`client/State/InputMode`,
-  por `UserInputService.PreferredInput`). No teclado há o quadro da isca, a dica do minigame e a
-  lista de controles (`ControlsController`, tecla H). Atalho novo entra também nessa lista.
+  por `UserInputService.PreferredInput`). No teclado há o quadro da isca, a dica do minigame, o
+  botão MENU (M) e a lista de controles na aba Controles do menu (`ControlsController`, tecla H).
+  Atalho novo entra também nessa lista.
 - No toque o meio da tela fica livre: Arpão (ou Bastão, com um ladrão perto), Isca, troca de isca
   e os botões do minigame se agrupam em volta do pulo do Roblox (`Logic/TouchLayout`, testado no
-  Lune; `client/State/TouchSlots`); LAB, LOJA e CATÁLOGO ficam numa linha no alto à esquerda
+  Lune; `client/State/TouchSlots`); LOJA e RELÓGIO ficam numa linha no alto à esquerda
   (`client/UI/MenuBar`), o radar abaixo dela (sem descer até o analógico), faixas de aviso no centro
   do alto com `TouchLayout.TopReserve`, e a barra do puxão vai para o topo.
 - Preferências do jogador (`client/State/Accessibility`): movimento novo na interface, na câmera ou

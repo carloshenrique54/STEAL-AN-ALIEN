@@ -40,6 +40,13 @@ function Merchants.NextVisit(config: VisitConfig, previous: Visit, roll: number)
 	return { Number = previous.Number + 1, StartsAt = startsAt, EndsAt = startsAt + config.StaySeconds }
 end
 
+-- Ciclo de estoque em que está o instante `now` (segundos do relógio) e quanto falta para o
+-- próximo.
+function Merchants.Cycle(now: number, seconds: number): (number, number)
+	local cycle = math.floor(now / seconds)
+	return cycle, math.ceil((cycle + 1) * seconds - now)
+end
+
 -- Índice (1..count) de quem faz a visita: os especiais se revezam.
 function Merchants.Turn(visitNumber: number, count: number): number
 	return (visitNumber - 1) % count + 1

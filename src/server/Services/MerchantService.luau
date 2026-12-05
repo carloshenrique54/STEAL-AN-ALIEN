@@ -108,7 +108,31 @@ local function reach(player: Player, merchantId: string): Present?
 	return entry
 end
 
+-- Quanto o jogador já comprou do estoque no ciclo atual (gravado no perfil: trocar de servidor
+-- não zera). nil sem perfil.
+local function restocked(player: Player, merchant: Config.Merchant): { [string]: number }?
+	local data = DataService:GetData(player)
+	local restock = merchant.Restock
+	if not data or not restock then
+		return nil
+	end
+	local cycle = Merchants.Cycle(os.time(), restock.Seconds)
+	local saved = data.Restock[merchant.Id]
+	if saved and saved.Cycle == cycle then
+		return saved.Bought
+	end
+	local fresh: { [string]: number } = {}
+	data.Restock[merchant.Id] = { Cycle = cycle, Bought = fresh }
+	return fresh
+end
+
 local function remaining(player: Player, merchant: Config.Merchant, baitId: string): number?
+	local restock = merchant.Restock
+	if restock then
+		local limit = restock.Quota[baitId]
+		local mine = restocked(player, merchant)
+		return if limit and mine then math.max(0, limit - (mine[baitId] or 0)) else nil
+	end
 	local limit = merchant.PerVisit and merchant.PerVisit[baitId]
 	if not limit then
 		return nil
@@ -132,7 +156,12 @@ local function offers(player: Player, merchant: Config.Merchant): { [string]: an
 				Left = remaining(player, merchant, baitId),
 			})
 		end
-		return { Items = items }
+		local restockIn: number? = nil
+		if merchant.Restock then
+			local _, left = Merchants.Cycle(os.time(), merchant.Restock.Seconds)
+			restockIn = left
+		end
+		return { Items = items, RestockIn = restockIn }
 	end
 	local aliens = {}
 	for _, alienId in AlienService:GetBackpack(player) do
@@ -154,6 +183,20 @@ function MerchantService:Open(player: Player, merchantId: string)
 	if entry and DataService:GetData(player) then
 		NetServer.Send(player, "MerchantOpen", merchantId, offers(player, entry.Merchant))
 	end
+end
+
+-- Em frente à barraca de um mercador fixo, virado para ela; nil para os outros.
+function MerchantService:GetArrival(merchantId: string, distance: number): CFrame?
+	for _, fixed in Config.Fixed do
+		local entry = present[merchantId]
+		if fixed.Merchant.Id == merchantId and entry then
+			local stall = entry.Position
+			local inward = Vector3.new(-stall.X, 0, -stall.Z).Unit
+			local lift = Vector3.new(0, 4, 0)
+			return CFrame.lookAt(stall + inward * distance + lift, stall + lift)
+		end
+	end
+	return nil
 end
 
 local function onSell(player: Player, ...: any)
@@ -202,14 +245,20 @@ local function onBuy(player: Player, ...: any)
 	local count = quantity :: number
 	if left then
 		if left <= 0 then
-			notify(player, `Acabou a cota de iscas {bait.DisplayName} desta visita.`, "info")
+			local until_ = if merchant.Restock then "até o estoque voltar" else "nesta visita"
+			notify(player, `Acabaram as iscas {bait.DisplayName} {until_}.`, "info")
 			return
 		end
 		count = math.min(count, left)
 	end
 	local got = BaitService:Buy(player, bait.Id, count, Merchants.Price(bait.Price, merchant.Discount or 0))
 	if got > 0 then
-		if left then
+		if merchant.Restock then
+			local mine = restocked(player, merchant)
+			if mine then
+				mine[bait.Id] = (mine[bait.Id] or 0) + got
+			end
+		elseif left then
 			local mine = bought[player.UserId] or {}
 			mine[bait.Id] = (mine[bait.Id] or 0) + got
 			bought[player.UserId] = mine

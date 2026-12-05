@@ -3,6 +3,16 @@
 Situação (05/12/2026): rascunho e melhorias aprovados; os passos 1 a 6 da ordem de trabalho
 estão feitos (branch `refino-hud`). A nota abaixo é a de antes.
 
+## Mudou depois (relógio, `docs/RELOGIO.md`)
+
+O Laboratório saiu da HUD (05/12/2026): é um computador dentro da base. Sem botão LAB nem tecla L;
+no alto à esquerda ficam LOJA e RELÓGIO.
+
+O catálogo, as configurações e a lista de controles viraram abas do menu do relógio (tecla M; no
+toque, botão RELÓGIO no lugar de CATÁLOGO). O Laboratório e a Aparência usam o desenho da carta
+(`UI/Plate`). A tecla M deixou de ligar o bipe do Detector. O que está abaixo registra o refino
+anterior.
+
 ## Passo 1: janelas por cima da HUD (feito)
 
 - `client/UI/Modal`: Laboratório, Loja e Catálogo abrem em `DisplayOrder` 10, com véu que

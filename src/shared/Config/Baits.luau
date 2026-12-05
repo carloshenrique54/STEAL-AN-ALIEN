@@ -8,6 +8,8 @@ export type Bait = {
 	Order: number,
 	DisplayName: string,
 	Price: number,
+	-- O que o BIP diz dela na LOJA.
+	Pitch: string,
 	-- Cor da isca (hex): bolinha no esconderijo, seletor e loja, para saber qual está em uso.
 	Color: string,
 	-- Se definido, o jogador ganha uma isca grátis a cada tantos segundos (só a Comum).
@@ -21,6 +23,7 @@ local list: { Bait } = {
 		Order = 1,
 		DisplayName = "Comum",
 		Price = 20,
+		Pitch = "A Comum ainda sai de graça a cada 30 s, chefe.",
 		Color = "#FFD21F",
 		FreeEverySeconds = 30,
 		Multipliers = {},
@@ -31,6 +34,7 @@ local list: { Bait } = {
 		Order = 2,
 		DisplayName = "Radioativa",
 		Price = 2_000,
+		Pitch = "Radioativa: o dobro de chance de Raro ou melhor.",
 		Color = "#39FF14",
 		Multipliers = { Rare = 2, Epic = 2, Legendary = 2, Mythic = 2 },
 	},
@@ -40,6 +44,7 @@ local list: { Bait } = {
 		Order = 3,
 		DisplayName = "Cósmica",
 		Price = 250_000,
+		Pitch = "Cósmica: triplo de Épico ou melhor, e a única que atrai Secreto.",
 		Color = "#B14DFF",
 		Multipliers = { Epic = 3, Legendary = 3, Mythic = 3, Secret = 100 },
 	},

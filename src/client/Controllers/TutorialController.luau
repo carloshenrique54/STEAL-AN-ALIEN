@@ -19,6 +19,7 @@ local Guide = require(ReplicatedStorage.Shared.Logic.Guide)
 local TouchLayout = require(ReplicatedStorage.Shared.Logic.TouchLayout)
 local TutorialLogic = require(ReplicatedStorage.Shared.Logic.Tutorial)
 local Ground = require(ReplicatedStorage.Shared.Util.Ground)
+local WatchBip = require(script.Parent.Parent.Effects.WatchBip)
 local NetClient = require(script.Parent.Parent.Net.NetClient)
 local Accessibility = require(script.Parent.Parent.State.Accessibility)
 local Audio = require(script.Parent.Parent.State.Audio)
@@ -30,6 +31,7 @@ local BipFace = require(script.Parent.Parent.UI.BipFace)
 local Icons = require(script.Parent.Parent.UI.Icons)
 local Kit = require(script.Parent.Parent.UI.Kit)
 local Theme = require(script.Parent.Parent.UI.Theme)
+local Watch = require(script.Parent.Parent.UI.Watch)
 local Widgets = require(script.Parent.Parent.UI.Widgets)
 
 local Colors = Widgets.Colors
@@ -44,6 +46,8 @@ local FLOOR_INSIDE = 1.15
 local FLOOR_OUTSIDE = 0.2
 local BLINK_SECONDS = 0.45
 local DONE_SECONDS = 6
+-- Quanto o convite para o relógio fica na tela sem ser tocado.
+local WATCH_SECONDS = 25
 -- Altura do botão do balão: o mínimo para o dedo.
 local ACTION_HEIGHT = 44
 local POP_ID = "rbxasset://sounds/electronicpingshort.wav"
@@ -311,6 +315,14 @@ function TutorialController:Start()
 	-- Mutação grátis: o balão pode ser dispensado (volta na próxima vez que entrar).
 	local mutationDismissed = false
 	local doneUntil = 0
+	-- Depois do fim, o BIP apresenta o relógio até ele ser aberto (ou até aqui).
+	local watchUntil = 0
+	Watch.Observe(function(open)
+		if open then
+			watchUntil = 0
+		end
+	end)
+	local bip = WatchBip.new()
 
 	local button: TextButton? = nil
 	local buttonMode = ""
@@ -329,7 +341,7 @@ function TutorialController:Start()
 		local new = Widgets.Button(
 			balloon,
 			"Action",
-			if mode == "Skip" then "PULAR" else "OK",
+			if mode == "Skip" then "PULAR" elseif mode == "Watch" then "ABRIR" else "OK",
 			Theme.Colors.SurfaceRaised
 		)
 		-- Pendurado na beira de baixo: tem tamanho para o dedo sem roubar espaço do texto.
@@ -341,6 +353,10 @@ function TutorialController:Start()
 		if mode == "Skip" then
 			Widgets.Confirmed(new, function()
 				NetClient.Send("TutorialSkip")
+			end)
+		elseif mode == "Watch" then
+			new.Activated:Connect(function()
+				Watch.Open("Catalog")
 			end)
 		else
 			new.Activated:Connect(function()
@@ -362,6 +378,7 @@ function TutorialController:Start()
 			celebrate(Colors.Cyan, UDim2.new(1, -80, 0, 36))
 		elseif previousStep == "Runner" and step == "Done" then
 			doneUntil = os.clock() + DONE_SECONDS
+			watchUntil = doneUntil + WATCH_SECONDS
 			celebrate(ARROW_COLOR, UDim2.fromScale(0.5, 0.4))
 		end
 		previousStep = step
@@ -398,6 +415,7 @@ function TutorialController:Start()
 			marker.Enabled = false
 			layArrows(arrows, nil, nil, {}, clock)
 			blink(nil, clock)
+			bip(false)
 			return
 		end
 		local step = player:GetAttribute("TutorialStep")
@@ -468,6 +486,9 @@ function TutorialController:Start()
 			target = if panel then panel.Position else nil
 		elseif clock < doneUntil then
 			content = Config.Texts.Done
+		elseif clock < watchUntil then
+			mode = "Watch"
+			content = Config.Texts.Watch
 		elseif
 			player:GetAttribute("MutationState") == "Free"
 			and not mutationDismissed
@@ -487,6 +508,8 @@ function TutorialController:Start()
 		local camera = Workspace.CurrentCamera
 		local theft = TheftState.IsAlert()
 		balloon.Visible = content ~= nil and not theft
+		-- No puxão e com o menu aberto ele fica guardado, para não tapar a vista.
+		bip(balloon.Visible and not pulling and not Watch.IsOpen())
 		if content and camera then
 			local gear = player:GetAttribute("GearTool")
 			local tool = (type(gear) == "string" and Loadout.ToolById[gear])

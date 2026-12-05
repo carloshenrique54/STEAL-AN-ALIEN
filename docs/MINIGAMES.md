@@ -22,8 +22,9 @@ uma tática, e a raridade deixa o mesmo minigame mais longo ou mais rápido.
 - Preparo de `Minigames.PrepSeconds` antes de valer: toques e escolhas são ignorados; segurar
   um comando já vale quando começar.
 - Captura perfeita (nenhum erro) paga na hora `Harpoon.PerfectBonusFraction` do valor de venda.
-- Quadro na tela: nome e raridade, minigame, barra que vai do vermelho ao verde, palavras de
-  acerto e erro e cartaz do resultado (ver `PESQUISA-MINIGAMES.md`).
+- Quadro na tela (desenho da carta, `client/Minigames/Board`): figura 3D do alien, nome, raridade,
+  minigame com o próprio alien, barra que vai do vermelho ao verde e a instrução na faixa amarela do
+  BIP; selos de acerto e erro e cartaz do resultado (ver `PESQUISA-MINIGAMES.md`).
 - A força do Arpão (`Harpoon.PowerByLevel`) multiplica o avanço da barra.
 - Nenhum puxão passa de `Harpoon.MaxPullSeconds`.
 - Não há aviso de "solte agora": o sinal vem do mundo (o alien, o cabo vermelho).

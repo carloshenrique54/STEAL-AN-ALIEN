@@ -1,9 +1,9 @@
 --!strict
 -- Detector: perto de uma rocha com alien, ela treme e solta faíscas e o bipe fica mais rápido e
 -- agudo. Quem comprou o Radar de Bolso (atributo Gadget_Radar) pode tirá-lo (tecla V; no toque,
--- tocando nele), e ele mostra a direção dos sinais no lugar do bipe. O som desliga à parte
--- (tecla M ou Configurações). Só feedback local; o alcance vem do atributo DetectorRange e rocha
--- vazia não dá sinal.
+-- tocando nele), e ele mostra a direção dos sinais no lugar do bipe. O som desliga à parte, nas
+-- Configurações. Só feedback local; o alcance vem do atributo DetectorRange e rocha vazia não dá
+-- sinal.
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -94,8 +94,6 @@ function DetectorController:Start()
 		end
 		if input.KeyCode == Enum.KeyCode.V then
 			toggleRadar()
-		elseif input.KeyCode == Enum.KeyCode.M then
-			SettingsState.ToggleDetectorSound()
 		end
 	end)
 	InputMode.Observe(function(value)
@@ -182,7 +180,7 @@ function DetectorController:Start()
 			caption = if nearest then `{math.floor(nearest.Distance)} m` else "sem sinal"
 		else
 			caption = if nearest then `SINAL A {math.floor(nearest.Distance)} m` else "SEM SINAL"
-			caption ..= `\nV guardar · M {if SettingsState.DetectorSound() then "tirar o som" else "som"}`
+			caption ..= "\nV guardar"
 		end
 		radar.Draw(blips, sweep, caption)
 

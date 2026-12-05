@@ -1,9 +1,10 @@
 --!strict
 -- Espécies do MVP (GDD seção 4). Behavior = comportamento de fuga na caçada (seção 9).
--- Rig = família de rig compartilhada (Biped, Blob, Floater) — atribuição provisória até a arte.
+-- Rig = família do corpo e da animação (Logic/AlienRig e Logic/AlienAnimation). O GDD previa três
+-- (Biped, Blob, Floater); o usuário pediu mais.
 
 export type Behavior = "Dorminhoco" | "Corredor" | "Saltador" | "Brutamontes" | "Teleportador" | "Flutuante"
-export type Rig = "Biped" | "Blob" | "Floater"
+export type Rig = "Blob" | "Biped" | "Beast" | "Bug" | "Tentacle" | "Brute" | "Floater" | "Ghost"
 
 export type Species = {
 	Id: string,
@@ -32,7 +33,7 @@ local list: { Species } = {
 		Rarity = "Common",
 		GosmaPerSecond = 1,
 		Behavior = "Corredor",
-		Rig = "Biped",
+		Rig = "Beast",
 	},
 	{
 		Id = "Blib",
@@ -41,7 +42,7 @@ local list: { Species } = {
 		Rarity = "Common",
 		GosmaPerSecond = 3,
 		Behavior = "Saltador",
-		Rig = "Blob",
+		Rig = "Bug",
 	},
 	{
 		Id = "Pipoco",
@@ -77,7 +78,7 @@ local list: { Species } = {
 		Rarity = "Uncommon",
 		GosmaPerSecond = 18,
 		Behavior = "Corredor",
-		Rig = "Blob",
+		Rig = "Tentacle",
 	},
 	{
 		Id = "Glorbo",
@@ -86,7 +87,7 @@ local list: { Species } = {
 		Rarity = "Rare",
 		GosmaPerSecond = 60,
 		Behavior = "Brutamontes",
-		Rig = "Biped",
+		Rig = "Brute",
 	},
 	{
 		Id = "Bonk",
@@ -95,7 +96,7 @@ local list: { Species } = {
 		Rarity = "Rare",
 		GosmaPerSecond = 75,
 		Behavior = "Brutamontes",
-		Rig = "Biped",
+		Rig = "Brute",
 	},
 	{
 		Id = "Sputnik",
@@ -113,7 +114,7 @@ local list: { Species } = {
 		Rarity = "Epic",
 		GosmaPerSecond = 400,
 		Behavior = "Brutamontes",
-		Rig = "Biped",
+		Rig = "Brute",
 	},
 	{
 		Id = "Xyron",
@@ -122,7 +123,7 @@ local list: { Species } = {
 		Rarity = "Epic",
 		GosmaPerSecond = 500,
 		Behavior = "Teleportador",
-		Rig = "Biped",
+		Rig = "Ghost",
 	},
 	{
 		Id = "ReiQuasar",
@@ -140,7 +141,7 @@ local list: { Species } = {
 		Rarity = "Legendary",
 		GosmaPerSecond = 3500,
 		Behavior = "Flutuante",
-		Rig = "Floater",
+		Rig = "Tentacle",
 	},
 	{
 		Id = "Abduktor",
@@ -158,7 +159,7 @@ local list: { Species } = {
 		Rarity = "Secret",
 		GosmaPerSecond = 200000,
 		Behavior = "Teleportador",
-		Rig = "Biped",
+		Rig = "Ghost",
 	},
 }
 

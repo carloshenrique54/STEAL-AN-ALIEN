@@ -58,7 +58,7 @@ function BackpackFullController:Start()
 		Name = "BackpackFullHud",
 		Title = "Base cheia!",
 		Subtitle = "Sem câmara livre. Venda ou troque:",
-		Footer = "Ou melhore a base no Laboratório: mais câmaras.",
+		Footer = "Ou melhore a base no computador: mais câmaras.",
 		CloseDistance = BackpackConfig.ManageDistance / 2,
 	})
 

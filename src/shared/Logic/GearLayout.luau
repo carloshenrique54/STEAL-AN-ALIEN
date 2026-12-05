@@ -162,4 +162,105 @@ local packs: { [string]: Model } = {
 	},
 }
 
-return table.freeze({ Tools = tools, Packs = packs })
+-- Figuras que o relógio mostra e que não existem como modelo no jogo. A origem é o meio da figura
+-- e a frente é -Z.
+export type Figure = {
+	Parts: { Part },
+	-- Cor das peças "Main" e "Glow".
+	Color: string,
+}
+
+local figures: { [string]: Figure } = {
+	Detector = {
+		Color = "#3DD6F5",
+		Parts = {
+			block("Grip", "Dark", { 0.45, 0.9, 0.4 }, { 0, -0.85, 0 }),
+			block("Body", "Main", { 1.4, 1.1, 0.5 }, { 0, 0.1, 0 }),
+			block("Screen", "Dark", { 1.05, 0.7, 0.08 }, { 0, 0.15, -0.27 }),
+			ball("Blip", "Glow", 0.2, { 0.22, 0.28, -0.32 }),
+			ball("Dot", "Glow", 0.12, { -0.2, 0.02, -0.32 }),
+			tube("Antenna", "Metal", "Y", 0.7, 0.12, { 0.45, 0.95, 0 }),
+			ball("Tip", "Glow", 0.3, { 0.45, 1.35, 0 }),
+		},
+	},
+	DoorLock = {
+		Color = "#FFCD28",
+		Parts = {
+			block("Body", "Main", { 1.5, 1.25, 0.55 }, { 0, -0.4, 0 }),
+			tube("Left", "Metal", "Y", 0.75, 0.24, { -0.42, 0.55, 0 }),
+			tube("Right", "Metal", "Y", 0.75, 0.24, { 0.42, 0.55, 0 }),
+			tube("Top", "Metal", "X", 1.08, 0.24, { 0, 0.95, 0 }),
+			ball("Hole", "Dark", 0.32, { 0, -0.3, -0.24 }),
+			block("Slot", "Dark", { 0.15, 0.4, 0.1 }, { 0, -0.55, -0.27 }),
+		},
+	},
+	SealedChamber = {
+		Color = "#96FF5A",
+		Parts = {
+			tube("Foot", "Metal", "Y", 0.35, 1.4, { 0, -0.95, 0 }),
+			tube("Glass", "Glass", "Y", 1.55, 1.15, { 0, 0, 0 }),
+			tube("Cap", "Metal", "Y", 0.3, 1.4, { 0, 0.92, 0 }),
+			ball("Guest", "Glow", 0.6, { 0, -0.35, 0 }),
+			tube("Seal", "Main", "Y", 0.2, 1.25, { 0, 0.35, 0 }),
+			ball("Knob", "Dark", 0.3, { 0, 1.2, 0 }),
+		},
+	},
+	Base = {
+		Color = "#00E5FF",
+		Parts = {
+			block("House", "Main", { 2.1, 0.95, 1.4 }, { 0, -0.55, 0 }),
+			block("Roof", "Metal", { 2.3, 0.18, 1.6 }, { 0, 0.02, 0 }),
+			ball("Dome", "Glass", 1.1, { -0.25, 0.25, 0 }),
+			block("Door", "Dark", { 0.48, 0.6, 0.08 }, { 0, -0.72, -0.72 }),
+			block("WindowLeft", "Glow", { 0.34, 0.26, 0.08 }, { -0.65, -0.45, -0.72 }),
+			block("WindowRight", "Glow", { 0.34, 0.26, 0.08 }, { 0.65, -0.45, -0.72 }),
+			tube("Antenna", "Metal", "Y", 0.8, 0.1, { 0.8, 0.5, 0.3 }),
+			ball("Light", "Glow", 0.24, { 0.8, 0.98, 0.3 }),
+		},
+	},
+	-- Pote de isca; a cor de verdade é a de cada isca.
+	Bait = {
+		Color = "#FFD21F",
+		Parts = {
+			tube("Foot", "Dark", "Y", 0.22, 1.5, { 0, -1.05, 0 }),
+			tube("Jar", "Glass", "Y", 1.6, 1.4, { 0, -0.14, 0 }),
+			ball("Lure", "Glow", 0.86, { 0, -0.38, 0 }),
+			ball("Bit", "Main", 0.4, { 0.26, 0.24, -0.2 }),
+			ball("Speck", "Main", 0.26, { -0.3, 0.14, -0.24 }),
+			tube("Lid", "Metal", "Y", 0.3, 1.55, { 0, 0.8, 0 }),
+			tube("Cap", "Main", "Y", 0.24, 0.8, { 0, 1.06, 0 }),
+			ball("Knob", "Dark", 0.3, { 0, 1.28, 0 }),
+		},
+	},
+	-- O Radar de Bolso: um celular de caçador.
+	Radar = {
+		Color = "#7CFF6B",
+		Parts = {
+			block("Case", "Dark", { 1.5, 2.3, 0.35 }, { 0, -0.1, 0 }),
+			block("Screen", "Metal", { 1.2, 1.35, 0.06 }, { 0, 0.18, -0.19 }),
+			tube("Dial", "Dark", "Z", 0.08, 1.05, { 0, 0.18, -0.2 }),
+			ball("Center", "Glow", 0.18, { 0, 0.18, -0.26 }),
+			ball("Blip", "Glow", 0.24, { 0.28, 0.42, -0.26 }),
+			block("Button", "Main", { 0.6, 0.24, 0.1 }, { 0, -0.88, -0.2 }),
+			tube("Antenna", "Metal", "Y", 0.45, 0.14, { 0.45, 1.25, 0 }),
+			ball("Tip", "Glow", 0.26, { 0.45, 1.5, 0 }),
+		},
+	},
+	-- A cor de verdade é a da cerca da zona.
+	Credential = {
+		Color = "#4FA8FF",
+		Parts = {
+			block("Badge", "Main", { 1.6, 2, 0.16 }, { 0, -0.1, 0 }),
+			block("Stripe", "Dark", { 1.6, 0.3, 0.06 }, { 0, 0.6, -0.1 }),
+			block("Photo", "Metal", { 0.75, 0.68, 0.06 }, { 0, 0.02, -0.1 }),
+			ball("EyeLeft", "Dark", 0.15, { -0.16, 0.08, -0.14 }),
+			ball("EyeRight", "Dark", 0.15, { 0.16, 0.08, -0.14 }),
+			block("Line", "Dark", { 1.1, 0.12, 0.06 }, { 0, -0.55, -0.1 }),
+			block("Short", "Dark", { 0.7, 0.12, 0.06 }, { -0.2, -0.82, -0.1 }),
+			block("Clip", "Metal", { 0.45, 0.3, 0.22 }, { 0, 1.05, 0 }),
+			ball("Stamp", "Glow", 0.28, { 0.5, -0.82, -0.1 }),
+		},
+	},
+}
+
+return table.freeze({ Tools = tools, Packs = packs, Figures = figures })

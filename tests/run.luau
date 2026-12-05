@@ -4,6 +4,7 @@ local process = require("@lune/process")
 local Check = require("./lib/Check")
 
 local specs = {
+	"travel",
 	"config",
 	"data",
 	"layout",
@@ -29,6 +30,8 @@ local specs = {
 	"intrusion",
 	"merchants",
 	"loadout",
+	"alienrig",
+	"watch",
 }
 
 for _, name in specs do

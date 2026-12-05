@@ -1,5 +1,12 @@
 # Mercadores
 
+A janela dos mercadores usa o desenho da carta (`client/UI/MerchantWindow`), e os botões SUCATA e
+COMETA da tela teleportam para os fixos (`Config/Travel`).
+
+Estoque da Dona Cometa (pedido do usuário): cada jogador pode comprar 30 Comuns e 10 Radioativas
+por ciclo de 30 minutos, que vira na hora cheia e na meia hora; o que comprou fica no perfil. A
+janela mostra quanto falta. Valores preliminares.
+
 Pedido do usuário em 05/12/2026: dois mercadores fixos e alguns especiais que vão aparecendo. Não
 está no GDD. Tudo em Gosma, sem Robux. Valores preliminares em `Config/Merchants`.
 

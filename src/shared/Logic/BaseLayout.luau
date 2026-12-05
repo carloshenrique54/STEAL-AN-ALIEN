@@ -17,6 +17,8 @@ export type Room = {
 	MutationMachine: Point,
 	-- Botão da Trava da Porta (parede esquerda, depois do Painel de Descarga).
 	LockPanel: Point,
+	-- Computador do Laboratório (parede esquerda, depois da Trava), virado para o meio da sala.
+	LabComputer: Point,
 }
 
 local CHAMBER_SPACING = 12
@@ -29,6 +31,9 @@ BaseLayout.CHAMBER_SIZE = 8
 BaseLayout.CHAMBER_SPACING = CHAMBER_SPACING
 -- Lado da base da Câmara de Mutação; o console fica ao lado, virado para o meio da sala.
 BaseLayout.MACHINE_SIZE = 9
+-- Mesa do computador: largura ao longo da parede e fundo.
+BaseLayout.COMPUTER_WIDTH = 6
+BaseLayout.COMPUTER_DEPTH = 3
 -- Comprimento das paredes do corredor de segurança (lasers), a partir da porta.
 BaseLayout.CORRIDOR_LENGTH = 8
 -- Distância, para fora da porta, onde é posto quem é expulso de uma base trancada.
@@ -87,6 +92,7 @@ function BaseLayout.Room(chamberCount: number): Room
 		UnloadPanel = { X = -(width / 2 - 4), Z = -depth / 2 + 6 },
 		MutationMachine = { X = width / 2 - 6, Z = -depth / 2 + 18 },
 		LockPanel = { X = -(width / 2 - 4), Z = -depth / 2 + 17 },
+		LabComputer = { X = -(width / 2 - 2), Z = -depth / 2 + 28 },
 	}
 end
 

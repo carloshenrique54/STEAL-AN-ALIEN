@@ -1,7 +1,8 @@
 --!strict
 -- Aparência do caçador (Config/Loadout): grava a escolha, replica nos atributos do Player
--- (GearTool, GearToolColor, GearPack, GearPackColor, GearChosen) e põe a ferramenta na mão do
--- personagem. A mochila nas costas é do BackpackService, que escuta Changed.
+-- (GearTool, GearToolColor, GearPack, GearPackColor, GearWatch, GearWatchColor, GearChosen) e põe
+-- a ferramenta na mão do personagem. A mochila nas costas é do BackpackService, que escuta Changed,
+-- e o relógio é do WatchService.
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -26,6 +27,8 @@ local function sync(player: Player, data: Types.PlayerData)
 	player:SetAttribute("GearToolColor", loadout.ToolColor)
 	player:SetAttribute("GearPack", loadout.Pack)
 	player:SetAttribute("GearPackColor", loadout.PackColor)
+	player:SetAttribute("GearWatch", loadout.Watch)
+	player:SetAttribute("GearWatchColor", loadout.WatchColor)
 	player:SetAttribute("GearChosen", loadout.Chosen)
 end
 
@@ -83,19 +86,29 @@ local function refreshTool(player: Player)
 end
 
 local function onSet(player: Player, ...: any)
-	local tool, toolColor, pack, packColor = ...
+	local tool, toolColor, pack, packColor, watch, watchColor = ...
 	local data = DataService:GetData(player)
 	-- No meio de um puxão a ferramenta não troca (o cabo está preso nela).
 	if not data or HarpoonService:IsPulling(player) then
 		return
 	end
-	if not Logic.Valid(Config, tool :: string, toolColor :: string, pack :: string, packColor :: string) then
+	local choice: Logic.Choice = {
+		Tool = tool :: string,
+		ToolColor = toolColor :: string,
+		Pack = pack :: string,
+		PackColor = packColor :: string,
+		Watch = watch :: string,
+		WatchColor = watchColor :: string,
+	}
+	if not Logic.Valid(Config, choice) then
 		return
 	end
-	data.Loadout.Tool = tool :: string
-	data.Loadout.ToolColor = toolColor :: string
-	data.Loadout.Pack = pack :: string
-	data.Loadout.PackColor = packColor :: string
+	data.Loadout.Tool = choice.Tool
+	data.Loadout.ToolColor = choice.ToolColor
+	data.Loadout.Pack = choice.Pack
+	data.Loadout.PackColor = choice.PackColor
+	data.Loadout.Watch = choice.Watch
+	data.Loadout.WatchColor = choice.WatchColor
 	data.Loadout.Chosen = true
 	sync(player, data)
 	task.spawn(refreshTool, player)

@@ -26,6 +26,7 @@ local Takeover = require(script.Parent.Takeover)
 local Accessibility = require(script.Parent.Parent.State.Accessibility)
 local Audio = require(script.Parent.Parent.State.Audio)
 local IntroState = require(script.Parent.Parent.State.Intro)
+local Typing = require(script.Parent.Parent.Effects.Typing)
 local Icons = require(script.Parent.Parent.UI.Icons)
 local Kit = require(script.Parent.Parent.UI.Kit)
 local Theme = require(script.Parent.Parent.UI.Theme)
@@ -37,6 +38,8 @@ local SKIP_ACTION = "IntroSkip"
 local DUSK_CLOCK = 17.1
 local BAR = 0.11
 local SKIP_WIDTH = 112
+-- Tom das teclas: o BIP digita mais agudo que a narração.
+local BIP_PITCH = 1.35
 local SKIP_HEIGHT = 44
 local IMPACT_AT = 2.6
 local SHIP_FROM = Vector3.new(-520, 360, -260)
@@ -603,6 +606,10 @@ local function run(hud: Hud, scenes: { [string]: Scene })
 		end
 	end
 	hud.Skip.Activated:Connect(skip)
+	local press = Typing.Keys(hud.Gui)
+	local typing = ""
+	local letters: { string } = {}
+	local shown = 0
 	ContextActionService:BindActionAtPriority(
 		SKIP_ACTION,
 		function(_, state: Enum.UserInputState)
@@ -633,12 +640,28 @@ local function run(hud: Hud, scenes: { [string]: Scene })
 			camera.CFrame = scene(inside)
 		end
 		local caption = shot.Caption
-		if caption and inside >= (CAPTION_AT[shot.Id] or 0) then
-			hud.Caption.Text = if shot.Speaker
-				then `<font color="#00E5FF">{shot.Speaker}:</font> {caption}`
-				else caption
-		else
+		local since = inside - (CAPTION_AT[shot.Id] or 0)
+		if not caption or since < 0 then
+			typing = ""
 			hud.Caption.Text = ""
+		else
+			-- O nome de quem fala aparece inteiro; a fala é digitada.
+			local prefix = if shot.Speaker then `{shot.Speaker}: ` else ""
+			if typing ~= caption then
+				typing = caption
+				letters = Typing.Letters(caption)
+				shown = 0
+				hud.Caption.MaxVisibleGraphemes = #Typing.Letters(prefix)
+				hud.Caption.Text = if shot.Speaker
+					then `<font color="#00E5FF">{shot.Speaker}:</font> {caption}`
+					else caption
+			end
+			local count = math.min(math.floor(since * Typing.LettersPerSecond) + 1, #letters)
+			while shown < count do
+				shown += 1
+				hud.Caption.MaxVisibleGraphemes = #Typing.Letters(prefix) + shown
+				press(letters[shown], if shot.Speaker then BIP_PITCH else 1)
+			end
 		end
 		hud.Skip.Visible = Intro.CanSkip(t, Config.SkipAfterSeconds)
 		RunService.RenderStepped:Wait()

@@ -217,10 +217,13 @@ local function buildCarried(record: Types.AlienRecord, character: Model): Model?
 		end
 	end
 	for _, part in parts do
-		local weld = Instance.new("WeldConstraint")
-		weld.Part0 = torso
-		weld.Part1 = part
-		weld.Parent = part
+		-- As peças do corpo já vêm presas por juntas e seguem o corpo (e continuam se mexendo).
+		if not part:FindFirstChildOfClass("Motor6D") then
+			local weld = Instance.new("WeldConstraint")
+			weld.Part0 = torso
+			weld.Part1 = part
+			weld.Parent = part
+		end
 		part.CanCollide = false
 		part.CanQuery = false
 		part.CanTouch = false

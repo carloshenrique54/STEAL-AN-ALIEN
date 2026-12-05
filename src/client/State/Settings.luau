@@ -15,6 +15,7 @@ local player = Players.LocalPlayer
 local changed = Signal.new() :: Signal.Signal<boolean>
 local volume: number = Config.Defaults.Volume
 local detectorSound: boolean = Config.Defaults.DetectorSound
+local animations: boolean = Config.Defaults.Animations
 local edited = false
 local latest = 0
 
@@ -31,6 +32,10 @@ local function load()
 	end
 	local savedVolume = player:GetAttribute("Setting_Volume")
 	local savedDetector = player:GetAttribute("Setting_DetectorSound")
+	local savedAnimations = player:GetAttribute("Setting_Animations")
+	if type(savedAnimations) == "boolean" then
+		animations = savedAnimations
+	end
 	if type(savedVolume) == "number" then
 		volume = savedVolume
 	end
@@ -47,7 +52,7 @@ local function save()
 	local mine = latest
 	task.delay(Config.SendDelaySeconds, function()
 		if mine == latest then
-			NetClient.Send("SettingsSet", volume, detectorSound)
+			NetClient.Send("SettingsSet", volume, detectorSound, animations)
 		end
 	end)
 end
@@ -58,6 +63,15 @@ end
 
 function SettingsState.DetectorSound(): boolean
 	return detectorSound
+end
+
+function SettingsState.Animations(): boolean
+	return animations
+end
+
+function SettingsState.ToggleAnimations()
+	animations = not animations
+	save()
 end
 
 -- Um passo para mais (1) ou para menos (-1).
@@ -79,6 +93,7 @@ end
 
 player:GetAttributeChangedSignal("Setting_Volume"):Connect(load)
 player:GetAttributeChangedSignal("Setting_DetectorSound"):Connect(load)
+player:GetAttributeChangedSignal("Setting_Animations"):Connect(load)
 load()
 
 return SettingsState

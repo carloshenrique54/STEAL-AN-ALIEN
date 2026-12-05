@@ -8,6 +8,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TweenService = game:GetService("TweenService")
 
 local DetectorConfig = require(ReplicatedStorage.Shared.Config.Detector)
+local TouchLayout = require(ReplicatedStorage.Shared.Logic.TouchLayout)
 local Accessibility = require(script.Parent.Parent.State.Accessibility)
 local Icons = require(script.Parent.Icons)
 local Kit = require(script.Parent.Kit)
@@ -27,7 +28,7 @@ local MARGIN = 5
 local CAPTION_HEIGHT = 32
 -- Mostrador do toque: aro em volta da tela e o lugar dele, abaixo da linha dos menus.
 local RIM = 4
-local DISC_AT = UDim2.fromOffset(19, 75)
+local DISC_AT = UDim2.fromOffset(19, TouchLayout.RadarTop)
 local STOWED_SIZE = 56
 local SLIDE_IN = TweenInfo.new(0.35, Enum.EasingStyle.Back, Enum.EasingDirection.Out)
 local SLIDE_OUT = TweenInfo.new(0.4, Enum.EasingStyle.Quad, Enum.EasingDirection.In)

@@ -22,6 +22,8 @@ export type PlayerData = {
 	Backpack: { string },
 	-- [baitId] = quantidade de iscas compradas e ainda não usadas
 	BaitStock: { [string]: number },
+	-- [mercadorId] = ciclo de estoque e quanto de cada isca já comprou nele
+	Restock: { [string]: { Cycle: number, Bought: { [string]: number } } },
 	-- [gadgetId] = true para aparelhos comprados na loja (Config/Gadgets)
 	Gadgets: { [string]: boolean },
 	-- [alienId] = true para aliens em Câmara Selada
@@ -49,17 +51,22 @@ export type PlayerData = {
 	},
 	-- Já saiu do menu alguma vez (a abertura não toca de novo sozinha).
 	IntroSeen: boolean,
-	-- Aparência da ferramenta de captura e da mochila (Config/Loadout); Chosen depois da primeira
-	-- confirmação.
+	-- Aparência da ferramenta de captura, da mochila e do relógio (Config/Loadout); Chosen depois da
+	-- primeira confirmação.
 	Loadout: {
 		Tool: string,
 		ToolColor: string,
 		Pack: string,
 		PackColor: string,
+		Watch: string,
+		WatchColor: string,
 		Chosen: boolean,
 	},
+	-- Espécies cuja cena de primeiro encontro o jogador já viu.
+	Encounters: { [string]: boolean },
 	-- Tela de configurações (Config/Settings).
 	Settings: {
+		Animations: boolean,
 		Volume: number,
 		DetectorSound: boolean,
 	},

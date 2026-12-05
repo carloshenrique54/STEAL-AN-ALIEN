@@ -1,6 +1,6 @@
 --!strict
--- Monta as peças de Logic/GearLayout. Usado pelo servidor (no personagem) e pela prévia da tela
--- de aparência no cliente.
+-- Monta as peças de Logic/GearLayout e Logic/WatchLayout. Usado pelo servidor (no personagem) e
+-- pela prévia da tela de aparência no cliente.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
@@ -8,6 +8,7 @@ local BackpackConfig = require(ReplicatedStorage.Shared.Config.Backpack)
 local Loadout = require(ReplicatedStorage.Shared.Config.Loadout)
 local BackpackLogic = require(ReplicatedStorage.Shared.Logic.Backpack)
 local GearLayout = require(ReplicatedStorage.Shared.Logic.GearLayout)
+local WatchLayout = require(ReplicatedStorage.Shared.Logic.WatchLayout)
 
 local METAL = Color3.fromRGB(150, 160, 176)
 local DARK = Color3.fromRGB(46, 50, 62)
@@ -150,6 +151,73 @@ function Gear.Pack(
 		ball.Material = Enum.Material.SmoothPlastic
 		ball.Color = color
 		ball.CFrame = origin * CFrame.new(x, y, 0)
+	end
+	return model
+end
+
+-- Uma figura de item (Logic/GearLayout.Figures) com o meio em `origin`; `color` troca a dela.
+function Gear.Figure(figureId: string, origin: CFrame, color: Color3?): Model
+	local figure = GearLayout.Figures[figureId]
+	local model = Instance.new("Model")
+	for _, spec in figure.Parts do
+		build(model, spec, color or Color3.fromHex(figure.Color), origin)
+	end
+	return model
+end
+
+Gear.WatchName = "Watch"
+
+local WATCH_COLORS: { [string]: Color3 } = {
+	Ink = Color3.fromHex("#0E1016"),
+	Shell = Color3.fromHex("#ECF2F7"),
+	Warn = Color3.fromHex("#FFCD28"),
+}
+
+-- O brilho do relógio na cor escolhida: a tela, o holograma e o feixe.
+function Gear.WatchGlow(colorId: any): Color3
+	local id = if type(colorId) == "string" then colorId else Loadout.Default.WatchColor
+	return colorOf(id, Loadout.Default.WatchColor):Lerp(Color3.new(1, 1, 1), 0.35)
+end
+
+-- O antebraço esquerdo (R15) ou a metade de baixo do braço (R6): a peça, o comprimento e o meio.
+function Gear.ForearmOf(character: Instance): (BasePart?, number, number)
+	local lower = character:FindFirstChild("LeftLowerArm")
+	if lower and lower:IsA("BasePart") then
+		return lower, lower.Size.Y, 0
+	end
+	local arm = character:FindFirstChild("Left Arm")
+	if arm and arm:IsA("BasePart") then
+		return arm, arm.Size.Y / 2, -arm.Size.Y / 4
+	end
+	return nil, 0, 0
+end
+
+-- O relógio para um antebraço de tamanho `arm` (largura, comprimento, fundo) centrado em `origin`.
+function Gear.Watch(styleId: any, colorId: any, arm: Vector3, origin: CFrame): Model
+	local style = if type(styleId) == "string" then styleId else Loadout.Default.Watch
+	local id = if type(colorId) == "string" then colorId else Loadout.Default.WatchColor
+	local main = colorOf(id, Loadout.Default.WatchColor)
+	local model = Instance.new("Model")
+	model.Name = Gear.WatchName
+	for _, spec in WatchLayout.Pieces(arm.X, arm.Y, arm.Z, style) do
+		local part = newPart(spec.Name, model)
+		if spec.Shape == "Ball" then
+			part.Shape = Enum.PartType.Ball
+		elseif spec.Shape == "Disc" then
+			part.Shape = Enum.PartType.Cylinder
+		end
+		part.Size = Vector3.new(spec.Size[1], spec.Size[2], spec.Size[3])
+		part.CFrame = origin * CFrame.new(spec.Offset[1], spec.Offset[2], spec.Offset[3])
+		if spec.Role == "Main" then
+			part.Color = main
+			part.Material = Enum.Material.SmoothPlastic
+		elseif spec.Role == "Glow" then
+			part.Color = Gear.WatchGlow(id)
+			part.Material = Enum.Material.Neon
+		else
+			part.Color = WATCH_COLORS[spec.Role]
+			part.Material = Enum.Material.SmoothPlastic
+		end
 	end
 	return model
 end

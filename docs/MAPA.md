@@ -184,8 +184,7 @@ quando for efeito de tela. Som ambiente depois, pelo `State/Audio`.
 
 ### Animações próprias
 
-Aliens com amassa-e-estica feito por código (respirar, piscar, pular), uma base para cada uma das 3
-famílias do GDD. Animações do personagem (montar, carregar, arpoar) precisam ser publicadas na sua
+Aliens: feito (8 famílias, ver `docs/ALIENS.md`). Animações do personagem (montar, carregar, arpoar) precisam ser publicadas na sua
 conta; ficam por último.
 
 ## Etapas

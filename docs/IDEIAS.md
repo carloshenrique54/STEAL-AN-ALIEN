@@ -3,6 +3,14 @@
 Ideias anotadas para depois. Nada aqui está aprovado para começar; o GDD continua sendo a fonte do
 design.
 
+## Próximo bloco: VFX e animações (pedido em 05/12/2026)
+
+Começa depois dos menus (relógio e janelas, `docs/RELOGIO.md`).
+
+- [ ] VFX do jogo.
+- [ ] Animações, inclusive dos jogadores.
+- [ ] Depois: sons e trilha sonora.
+
 ## Mapa vivo (anotado em 05/12/2026)
 
 Plano e andamento em `docs/MAPA.md`.
