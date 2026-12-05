@@ -18,6 +18,7 @@ local Species = require(ReplicatedStorage.Shared.Config.Species)
 local Steal = require(ReplicatedStorage.Shared.Logic.Steal)
 local Format = require(ReplicatedStorage.Shared.Util.Format)
 local NetClient = require(script.Parent.Parent.Net.NetClient)
+local Audio = require(script.Parent.Parent.State.Audio)
 local InputMode = require(script.Parent.Parent.State.InputMode)
 local PullState = require(script.Parent.Parent.State.PullState)
 local TheftState = require(script.Parent.Parent.State.TheftState)
@@ -276,6 +277,7 @@ function TheftController:Start()
 	local siren = Instance.new("Sound")
 	siren.SoundId = BEEP_ID
 	siren.Volume = 0.6
+	Audio.Add(siren)
 	siren.Parent = SoundService
 
 	InputMode.Observe(function(value)

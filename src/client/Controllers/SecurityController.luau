@@ -11,6 +11,7 @@ local Workspace = game:GetService("Workspace")
 
 local Security = require(ReplicatedStorage.Shared.Config.Security)
 local Laser = require(ReplicatedStorage.Shared.Logic.Laser)
+local Audio = require(script.Parent.Parent.State.Audio)
 local PullState = require(script.Parent.Parent.State.PullState)
 local TheftState = require(script.Parent.Parent.State.TheftState)
 
@@ -80,6 +81,7 @@ local function updateAlarm(base: Instance, clock: number)
 		new.Volume = 0.8
 		new.RollOffMaxDistance = 140
 		new.RollOffMinDistance = 12
+		Audio.Add(new)
 		new.Parent = lamp
 		sound = new
 	end

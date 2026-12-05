@@ -2,7 +2,8 @@
 -- Regras puras da abertura (testáveis no Lune): em que quadro a cutscene está, quando dá para
 -- pular e quanto resta da proteção de quem está no menu.
 
-export type Shot = { Id: string, Seconds: number }
+-- Mesmo formato dos quadros de Config/Intro (a lógica só olha para os segundos).
+export type Shot = { Id: string, Seconds: number, Caption: string?, Speaker: string? }
 
 local Intro = {}
 

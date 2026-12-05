@@ -14,7 +14,9 @@ local Workspace = game:GetService("Workspace")
 local DetectorConfig = require(ReplicatedStorage.Shared.Config.Detector)
 local Detector = require(ReplicatedStorage.Shared.Logic.Detector)
 local ChatFeedbackController = require(script.Parent.ChatFeedbackController)
+local Audio = require(script.Parent.Parent.State.Audio)
 local Credentials = require(script.Parent.Parent.State.Credentials)
+local IntroState = require(script.Parent.Parent.State.Intro)
 local InputMode = require(script.Parent.Parent.State.InputMode)
 local PullState = require(script.Parent.Parent.State.PullState)
 local TheftState = require(script.Parent.Parent.State.TheftState)
@@ -44,6 +46,7 @@ function DetectorController:Start()
 	local beep = Instance.new("Sound")
 	beep.SoundId = BEEP_ID
 	beep.Volume = 0.5
+	Audio.Add(beep)
 	beep.Parent = SoundService
 
 	-- O mesmo ping, grave e com eco, lembra um sonar.
@@ -56,6 +59,7 @@ function DetectorController:Start()
 	echo.Feedback = 0.35
 	echo.WetLevel = -6
 	echo.Parent = ping
+	Audio.Add(ping)
 	ping.Parent = SoundService
 
 	local sparks = Instance.new("ParticleEmitter")
@@ -145,6 +149,8 @@ function DetectorController:Start()
 	end)
 	player:GetAttributeChangedSignal("Gadget_Radar"):Connect(syncRadar)
 	syncRadar()
+	-- Ao sair do menu, os botões voltam como o modo de controle pede.
+	IntroState.Observe(refresh)
 
 	local shaking: BasePart? = nil
 	local shakeOrigin = Vector3.zero
@@ -232,7 +238,7 @@ function DetectorController:Start()
 		local character = player.Character
 		local root = character and character:FindFirstChild("HumanoidRootPart")
 		local range = player:GetAttribute("DetectorRange")
-		if not (root and root:IsA("BasePart")) or type(range) ~= "number" then
+		if not (root and root:IsA("BasePart")) or type(range) ~= "number" or IntroState.IsActive() then
 			stopShake()
 			radar.SetVisible(false)
 			return
