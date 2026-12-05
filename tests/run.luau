@@ -37,6 +37,7 @@ local specs = {
 	"actionfx",
 	"npcmoves",
 	"shoplayout",
+	"shoproutine",
 }
 
 for _, name in specs do

@@ -75,7 +75,8 @@ local function place(merchant: Config.Merchant, spot: Config.Spot)
 		detail(merchant),
 		Color3.fromHex(merchant.Color),
 		CFrame.lookAt(position, Vector3.new(0, position.Y, 0)),
-		Config.PromptDistance
+		Config.PromptDistance,
+		if merchant.Kind == "Collector" then wanted else nil
 	)
 	model.Parent = folder
 	present[merchant.Id] = { Merchant = merchant, Model = model, Position = position }

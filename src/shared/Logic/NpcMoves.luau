@@ -42,17 +42,17 @@ local function idle(id: string, time: number): Pose
 	local result = pose()
 	local joints = result.Joints
 	if id == "Sucateiro" then
-		-- Martela o balcão e, de tempos em tempos, coça o capacete.
+		-- Apoiado no balcão e, de tempos em tempos, coça o capacete.
 		local scratching = time % 9 > 6.5
-		local strike = math.abs(wave(time, 1.3)) ^ 3
-		arm(joints, "Right", 40 + 35 * strike, 35 + 40 * strike, 6, -20)
+		local breath = wave(time, 2.6)
+		arm(joints, "Right", 38 + 3 * breath, 34, 8, -10)
 		if scratching then
 			arm(joints, "Left", 135, 105 + 12 * wave(time, 0.22), 22)
 		else
-			arm(joints, "Left", 38, 30, 4)
+			arm(joints, "Left", 38 - 3 * breath, 34, 8)
 		end
-		joints.UpperTorso = { -12 + 3 * strike, 0, 0 }
-		joints.Head = { -12, 0, if scratching then 12 else 0 }
+		joints.UpperTorso = { -12 + 2 * breath, 0, 0 }
+		joints.Head = { 4, 10 * wave(time, 7), if scratching then 12 else 0 }
 	elseif id == "Cometa" then
 		-- Balança no ritmo e arruma os óculos.
 		local fixing = time % 7 > 5.6
@@ -144,8 +144,177 @@ local function deal(id: string, time: number, part: number): Pose
 	return result
 end
 
+local function bump(time: number, period: number, shift: number?): number
+	return math.abs(wave(time, period, shift))
+end
+
+-- Quanto o martelo está erguido (0 a 1): sobe devagar e desce de uma vez.
+local function hammer(time: number, period: number, strike: number): number
+	local part = (time / period) % 1
+	local drop = strike - 0.12
+	if part < drop then
+		local up = part / drop
+		return up * up * (3 - 2 * up)
+	elseif part < strike then
+		return 1 - (part - drop) / 0.12
+	end
+	return 0
+end
+
+NpcMoves.HammerPeriod = 0.9
+NpcMoves.HammerStrike = 0.75
+
+-- A batida aconteceu entre os dois instantes?
+function NpcMoves.Struck(before: number, after: number): boolean
+	local period, strike = NpcMoves.HammerPeriod, NpcMoves.HammerStrike
+	return math.floor(after / period - strike) > math.floor(before / period - strike)
+end
+
+local activities: { [string]: (time: number, result: Pose) -> () } = {
+	Hammer = function(time, result)
+		local up = hammer(time, NpcMoves.HammerPeriod, NpcMoves.HammerStrike)
+		arm(result.Joints, "Right", 40 + 70 * up, 30 + 60 * up, 8)
+		arm(result.Joints, "Left", 45, 35, -6)
+		result.Joints.UpperTorso = { -16 + 14 * up, -8 * up, 0 }
+		result.Joints.Head = { -16 + 6 * up, 0, 0 }
+	end,
+	Tinker = function(time, result)
+		arm(result.Joints, "Right", 55 + 4 * wave(time, 0.8), 40, -6, 30 * wave(time, 0.42))
+		arm(result.Joints, "Left", 55, 40, -6)
+		result.Joints.UpperTorso = { -18, 4 * wave(time, 2.6), 0 }
+		result.Joints.Head = { -20, 0, 7 * wave(time, 3.4) }
+	end,
+	Sort = function(time, result)
+		local reach = wave(time, 1.3)
+		arm(result.Joints, "Right", 62 + 26 * reach, 24, 6)
+		arm(result.Joints, "Left", 62 - 26 * reach, 24, 6)
+		result.Joints.UpperTorso = { -34 + 8 * wave(time, 0.65), 10 * reach, 0 }
+		result.Joints.Head = { -14, 8 * reach, 0 }
+	end,
+	Weigh = function(time, result)
+		local heft = wave(time, 2.4)
+		arm(result.Joints, "Right", 55 + 18 * heft, 36, -8)
+		arm(result.Joints, "Left", 55 + 18 * heft, 36, -8)
+		result.Joints.UpperTorso = { -12 + 6 * heft, 0, 0 }
+		result.Joints.Head = { -18, 0, 9 * wave(time, 3.1) }
+	end,
+	Wipe = function(time, result)
+		-- Enxuga a testa e sacode a mão.
+		arm(result.Joints, "Right", 118, 124, -10 + 12 * wave(time, 0.8))
+		arm(result.Joints, "Left", 12, 62, 28)
+		result.Joints.UpperTorso = { 6, 0, 3 }
+		result.Joints.Head = { 12, 8 * wave(time, 1.6), 0 }
+	end,
+	Jar = function(time, result)
+		-- Sacode o pote e depois olha contra a luz.
+		if time % 3.5 < 2 then
+			local shake = wave(time, 0.2)
+			arm(result.Joints, "Right", 82 + 9 * shake, 68 + 14 * wave(time, 0.2, 0.25), 6)
+			arm(result.Joints, "Left", 20, 50, 22)
+			result.Joints.Head = { -2, -8, 5 * shake }
+		else
+			arm(result.Joints, "Right", 132, 28, 8)
+			arm(result.Joints, "Left", 12, 62, 28)
+			result.Joints.Head = { 24, -12, 0 }
+		end
+		result.Joints.UpperTorso = { 3, 0, 0 }
+	end,
+	Count = function(time, result)
+		arm(result.Joints, "Left", 45, 70, -8)
+		arm(result.Joints, "Right", 46 + 9 * bump(time, 0.9), 68, -16)
+		result.Joints.UpperTorso = { -8, 0, 0 }
+		result.Joints.Head = { -22, 0, 6 * wave(time, 1.8) }
+	end,
+	Stir = function(time, result)
+		local round = wave(time, 1.4)
+		arm(result.Joints, "Right", 55 + 13 * round, 35, 10 * wave(time, 1.4, 0.25))
+		arm(result.Joints, "Left", 18, 42, 20)
+		result.Joints.UpperTorso = { -12, 7 * wave(time, 1.4, 0.25), 0 }
+		result.Joints.Head = { -15, 0, 0 }
+	end,
+	Feed = function(time, result)
+		arm(result.Joints, "Right", 82, 30, 2, 24 * bump(time, 0.7))
+		arm(result.Joints, "Left", 34, 80, -10)
+		result.Joints.UpperTorso = { -10, 0, 0 }
+		result.Joints.Head = { -12, 0, 10 * wave(time, 2.8) }
+	end,
+	Dance = function(time, result)
+		local beat = wave(time, 0.9)
+		arm(result.Joints, "Right", 118 + 42 * beat, 40, 30)
+		arm(result.Joints, "Left", 118 - 42 * beat, 40, 30)
+		result.Joints.UpperTorso = { 0, 14 * wave(time, 1.8), 10 * beat }
+		result.Joints.Head = { 6, 0, -10 * beat }
+		result.Lift = 0.32 * bump(time, 0.9)
+	end,
+	Inspect = function(time, result)
+		local lean = math.max(0, wave(time, 4))
+		arm(result.Joints, "Right", 80, 90, -14)
+		arm(result.Joints, "Left", -34, 18, -6)
+		result.Joints.UpperTorso = { -14 - 10 * lean, 0, 0 }
+		result.Joints.Head = { -8, 11 * wave(time, 3), 0 }
+	end,
+	Polish = function(time, result)
+		arm(result.Joints, "Right", 76 + 15 * wave(time, 0.9), 30, 12 * wave(time, 0.9, 0.25))
+		arm(result.Joints, "Left", 36, 40, 6)
+		result.Joints.UpperTorso = { -10, 5 * wave(time, 0.9), 0 }
+		result.Joints.Head = { -5, 0, 0 }
+	end,
+	Notes = function(time, result)
+		local looking = time % 5 > 3.8
+		arm(result.Joints, "Left", 46, 84, -10)
+		arm(result.Joints, "Right", 50 + 3 * wave(time, 0.23), 80 + 5 * wave(time, 0.31), -22)
+		result.Joints.UpperTorso = { -6, 0, 0 }
+		result.Joints.Head = if looking then { 8, 28, 0 } else { -22, 0, 0 }
+	end,
+	Ponder = function(time, result)
+		arm(result.Joints, "Right", 50, 125, -18)
+		arm(result.Joints, "Left", 20, 80, -30)
+		result.Joints.UpperTorso = { 3, 0, 0 }
+		result.Joints.Head = { 6, 14 * wave(time, 4.5), 9 }
+	end,
+	Juggle = function(time, result)
+		local toss = wave(time, 0.75)
+		arm(result.Joints, "Right", 55 + 13 * toss, 62 - 14 * toss, 10)
+		arm(result.Joints, "Left", 55 - 13 * toss, 62 + 14 * toss, 10)
+		result.Joints.UpperTorso = { 4, 0, 0 }
+		result.Joints.Head = { 14, 9 * toss, 0 }
+		result.Lift = 0.45 + 0.15 * wave(time, 3)
+	end,
+	Charge = function(time, result)
+		local buzz = wave(time, 0.18)
+		arm(result.Joints, "Right", 80, 22, 6, 12 * buzz)
+		arm(result.Joints, "Left", 80, 22, 6, -12 * buzz)
+		result.Joints.UpperTorso = { -8, 0, 0 }
+		result.Joints.Head = { -8, 0, 4 * buzz }
+		result.Lift = 0.6 + 0.18 * wave(time, 1.6)
+	end,
+	Meditate = function(time, result)
+		local float = wave(time, 4)
+		for _, side in { "Right", "Left" } do
+			arm(result.Joints, side, 40, 70, 40 + 4 * float)
+			local sign = if side == "Right" then 1 else -1
+			result.Joints[side .. "UpperLeg"] = { 72, 0, 26 * sign }
+			result.Joints[side .. "LowerLeg"] = { -104, 0, 0 }
+			result.Joints[side .. "Foot"] = { 20, 0, 0 }
+		end
+		result.Joints.UpperTorso = { 2, 0, 0 }
+		result.Joints.Head = { 8, 0, 0 }
+		result.Lift = 1.6 + 0.28 * float
+	end,
+}
+
+NpcMoves.Activities = activities
+
 local function rest(): Angles
 	return { 0, 0, 0 }
+end
+
+-- Mãos ocupadas carregando uma peça de sucata (vai por cima dos braços do passo).
+function NpcMoves.Carry(): { [string]: Angles }
+	local joints: { [string]: Angles } = {}
+	arm(joints, "Right", 46, 52, -10)
+	arm(joints, "Left", 46, 52, -10)
+	return joints
 end
 
 -- Passa de `from` para `to`; junta que só um dos dois toma vai e volta do descanso.
@@ -183,9 +352,17 @@ end
 
 export type Moment = { Name: "Greet" | "Deal", Elapsed: number, Duration: number }
 
--- A pose do mercador: o parado dele e, por cima, o momento em curso.
-function NpcMoves.Merchant(id: string, time: number, moment: Moment?, fade: number): Pose
-	local base = idle(id, time)
+-- A pose do mercador: a atividade da rotina (sem ela, ou atendendo, o parado dele) e, por cima, o
+-- momento em curso.
+function NpcMoves.Merchant(id: string, activity: string?, time: number, moment: Moment?, fade: number): Pose
+	local base: Pose
+	local act = activity and activities[activity]
+	if act then
+		base = pose()
+		act(time, base)
+	else
+		base = idle(id, time)
+	end
 	if not moment then
 		return base
 	end

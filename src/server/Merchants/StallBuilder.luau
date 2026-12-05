@@ -1,20 +1,31 @@
 --!strict
--- Barraca de mercador em blocos: estrado, balcão, toldo listrado, o mercador (personagem do
--- Roblox; um boneco de blocos segura o lugar até ele chegar), um facho para ser visto de longe, a placa e o ProximityPrompt "Negociar". O pivô fica no chão e
--- a frente (-Z) olha para o centro do mapa.
+-- A loja de cada mercador (peças de Logic/ShopLayout), o mercador (personagem do Roblox; um boneco
+-- de blocos segura o lugar até ele chegar), um facho para ser visto de longe, a placa e o
+-- ProximityPrompt "Negociar". A origem (atributo Origin) fica no chão e a frente (-Z) olha para o
+-- centro do mapa. Peças que se mexem levam Motion, Group e Pivot; quem mexe é o cliente.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Merchants = require(ReplicatedStorage.Shared.Config.Merchants)
+local ShopLayout = require(ReplicatedStorage.Shared.Logic.ShopLayout)
 local CatalogNpc = require(script.Parent.Parent.Npc.CatalogNpc)
 
 local Stall = {}
 
-local WOOD = Color3.fromRGB(150, 104, 70)
 local DARK = Color3.fromRGB(78, 62, 54)
-local CREAM = Color3.fromRGB(245, 232, 205)
--- Altura do degrau do mercador.
-local STEP_TOP = 1.6
+-- Maior lado da figura de um alien dentro da redoma.
+local DISPLAY_SIZE = 2.3
+local MARKER_HEIGHT = 21
+
+local MATERIALS: { [string]: Enum.Material } = {
+	Plastic = Enum.Material.SmoothPlastic,
+	Neon = Enum.Material.Neon,
+	Wood = Enum.Material.Wood,
+	Metal = Enum.Material.Metal,
+	-- O vidro é plástico transparente: o material Glass esconde o que está atrás.
+	Glass = Enum.Material.SmoothPlastic,
+	Fabric = Enum.Material.Fabric,
+}
 
 -- Pele, roupa e chapéu de cada mercador.
 local LOOKS: { [string]: { Skin: Color3, Suit: Color3, Hat: Color3, Tall: number } } = {
@@ -96,86 +107,125 @@ local function sign(part: BasePart, title: string, detail: string, color: Color3
 	gui.Parent = part
 end
 
+local function furnish(model: Model, shop: ShopLayout.Shop, pivot: CFrame): Part
+	local counter: Part? = nil
+	for _, piece in shop.Pieces do
+		local part = Instance.new("Part")
+		part.Name = piece.Name
+		part.Anchored = true
+		part.CanTouch = false
+		part.Shape = (Enum.PartType :: any)[piece.Shape]
+		part.Size = Vector3.new(piece.Size[1], piece.Size[2], piece.Size[3])
+		part.CFrame = pivot
+			* CFrame.new(piece.At[1], piece.At[2], piece.At[3])
+			* CFrame.Angles(math.rad(piece.Turn[1]), math.rad(piece.Turn[2]), math.rad(piece.Turn[3]))
+		part.Color = Color3.fromHex(piece.Color)
+		part.Material = MATERIALS[piece.Material]
+		part.Transparency = piece.Alpha
+		part.TopSurface = Enum.SurfaceType.Smooth
+		part.BottomSurface = Enum.SurfaceType.Smooth
+		if not piece.Solid then
+			decoration(part)
+		end
+		if piece.Motion then
+			local at = piece.Pivot or piece.At
+			part:SetAttribute("Motion", piece.Motion)
+			part:SetAttribute("Group", piece.Group or piece.Name)
+			part:SetAttribute("Pivot", Vector3.new(at[1], at[2], at[3]))
+		end
+		part.Parent = model
+		if piece.Name == "Counter" then
+			counter = part
+		end
+	end
+	return counter :: Part
+end
+
+-- A figura de uma espécie (ReplicatedStorage.Portraits) apoiada no chão da redoma, de frente.
+local function display(model: Model, speciesId: string, at: CFrame)
+	task.spawn(function()
+		local portraits = ReplicatedStorage:WaitForChild("Portraits", 30)
+		local source = portraits and portraits:WaitForChild(speciesId, 30)
+		if not source or not source:IsA("BasePart") or not model.Parent then
+			return
+		end
+		local body = source:Clone()
+		local figure = Instance.new("Model")
+		figure.Name = "Display"
+		body.Parent = figure
+		figure.PrimaryPart = body
+		body.Anchored = true
+		for _, item in figure:GetDescendants() do
+			if item:IsA("BasePart") then
+				item.CanCollide = false
+				item.CanQuery = false
+				item.CanTouch = false
+			end
+		end
+		local _, size = figure:GetBoundingBox()
+		figure:ScaleTo(DISPLAY_SIZE / math.max(size.X, size.Y, size.Z))
+		figure:PivotTo(at)
+		local box, fitted = figure:GetBoundingBox()
+		figure:PivotTo(figure:GetPivot() + Vector3.new(0, at.Y - (box.Y - fitted.Y / 2), 0))
+		figure.Parent = model
+	end)
+end
+
 function Stall.Build(
 	id: string,
 	title: string,
 	detail: string,
 	color: Color3,
 	pivot: CFrame,
-	promptDistance: number
+	promptDistance: number,
+	-- Espécies mostradas nas redomas (Colecionador).
+	species: { string }?
 ): (Model, ProximityPrompt)
 	local look = LOOKS[id] or LOOKS.Sucateiro
+	local shop = ShopLayout.Build(id)
 	local model = Instance.new("Model")
 	model.Name = id
 	-- Visto e procurado de longe: não sai com o streaming.
 	model.ModelStreamingMode = Enum.ModelStreamingMode.Persistent
+	model:SetAttribute("Origin", pivot)
+	local feet = pivot * CFrame.new(shop.Keeper[1], shop.Keeper[2], shop.Keeper[3])
 	local function at(x: number, y: number, z: number): CFrame
-		return pivot * CFrame.new(x, y, z)
+		return feet * CFrame.new(x, y, z)
 	end
 
-	block(model, "Deck", Vector3.new(14, 0.4, 10), at(0, 0.2, 0), DARK)
-	local counter = block(model, "Counter", Vector3.new(10, 3, 2), at(0, 1.9, -3), WOOD, Enum.Material.Wood)
-	block(model, "Top", Vector3.new(10.6, 0.4, 2.6), at(0, 3.6, -3), CREAM)
-	for _, x in { -6, 6 } do
-		for _, z in { -3.6, 3.6 } do
-			block(model, "Post", Vector3.new(0.7, 10, 0.7), at(x, 5.4, z), DARK)
+	local counter = furnish(model, shop, pivot)
+	for index, spot in shop.Displays do
+		local speciesId = species and species[index]
+		if speciesId then
+			display(model, speciesId, pivot * CFrame.new(spot[1], spot[2], spot[3]))
 		end
-	end
-	-- Toldo listrado, inclinado para a frente.
-	for stripe = 0, 6 do
-		local part = block(
-			model,
-			"Awning",
-			Vector3.new(2, 0.4, 9.4),
-			at(-6 + stripe * 2, 10.7, -0.2) * CFrame.Angles(math.rad(-8), 0, 0),
-			if stripe % 2 == 0 then color else CREAM
-		)
-		decoration(part)
-	end
-	block(model, "Shelf", Vector3.new(11, 0.4, 1.6), at(0, 4.4, 3.8), WOOD, Enum.Material.Wood)
-	for index = -2, 2 do
-		local jar = block(
-			model,
-			"Jar",
-			Vector3.new(1.1, 1.4, 1.1),
-			at(index * 2.1, 5.3, 3.8),
-			if index % 2 == 0 then color else look.Hat,
-			Enum.Material.Neon
-		)
-		decoration(jar)
 	end
 
 	-- O mercador, atrás do balcão. O de blocos sai quando o personagem fica pronto.
-	-- Degrau para o balcão não esconder o mercador.
-	block(
-		model,
-		"Step",
-		Vector3.new(5, STEP_TOP - 0.4, 3),
-		at(0, (STEP_TOP + 0.4) / 2, 0.4),
-		WOOD,
-		Enum.Material.Wood
-	)
 	local standIn = Instance.new("Model")
 	standIn.Name = "StandIn"
 	standIn.Parent = model
-	block(standIn, "Body", Vector3.new(2.6, 4, 1.6), at(0, 2.4, 0.4), look.Suit)
-	block(standIn, "Head", Vector3.new(1.9, 1.8, 1.7), at(0, 5.3, 0.4), look.Skin)
+	block(standIn, "Body", Vector3.new(2.6, 4, 1.6), at(0, 2, 0), look.Suit)
+	block(standIn, "Head", Vector3.new(1.9, 1.8, 1.7), at(0, 4.9, 0), look.Skin)
 	for _, side in { -0.45, 0.45 } do
-		local eye = block(standIn, "Eye", Vector3.new(0.4, 0.4, 0.15), at(side, 5.5, -0.5), DARK)
+		local eye = block(standIn, "Eye", Vector3.new(0.4, 0.4, 0.15), at(side, 5.1, -0.9), DARK)
 		decoration(eye)
 	end
-	block(standIn, "Brim", Vector3.new(3, 0.35, 2.8), at(0, 6.35, 0.4), look.Hat)
-	block(standIn, "Hat", Vector3.new(1.8, look.Tall, 1.7), at(0, 6.5 + look.Tall / 2, 0.4), look.Hat)
+	block(standIn, "Brim", Vector3.new(3, 0.35, 2.8), at(0, 5.95, 0), look.Hat)
+	block(standIn, "Hat", Vector3.new(1.8, look.Tall, 1.7), at(0, 6.1 + look.Tall / 2, 0), look.Hat)
 
-	-- Facho e losango no alto, na cor do mercador.
-	local beam = block(model, "Beam", Vector3.new(1.2, 70, 1.2), at(0, 47, 3.6), color, Enum.Material.Neon)
+	-- Facho e losango no alto, na cor do mercador, acima dos telhados.
+	local function above(x: number, y: number, z: number): CFrame
+		return pivot * CFrame.new(x, y, z)
+	end
+	local beam = block(model, "Beam", Vector3.new(1.2, 66, 1.2), above(0, 55, 7), color, Enum.Material.Neon)
 	beam.Transparency = 0.55
 	decoration(beam)
 	local marker = block(
 		model,
 		"Marker",
 		Vector3.new(3.2, 3.2, 3.2),
-		at(0, 15, 0) * CFrame.Angles(math.rad(45), 0, math.rad(45)),
+		above(0, MARKER_HEIGHT, 0) * CFrame.Angles(math.rad(45), 0, math.rad(45)),
 		color,
 		Enum.Material.Neon
 	)
@@ -194,7 +244,7 @@ function Stall.Build(
 	model.WorldPivot = pivot
 	local merchant = Merchants.ById[id]
 	if merchant then
-		CatalogNpc.Spawn("Keeper", merchant.Look, at(0, STEP_TOP, 0.4), model, function()
+		CatalogNpc.Spawn("Keeper", merchant.Look, feet, model, function()
 			standIn:Destroy()
 		end)
 	end

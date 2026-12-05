@@ -4,6 +4,7 @@ local Check = require("./lib/Check")
 local Config = require("../src/shared/Config/NpcMoves")
 local Merchants = require("../src/shared/Config/Merchants")
 local NpcMoves = require("../src/shared/Logic/NpcMoves")
+local ShopRoutines = require("../src/shared/Config/ShopRoutines")
 
 local function close(a, b)
 	return math.abs(a - b) < 0.001
@@ -13,20 +14,43 @@ return function()
 	for id in Merchants.ById do
 		local voice = Config.Voices[id]
 		Check.that(voice ~= nil and #voice.Phrases > 0, `{id} tem falas`)
-		local idle = NpcMoves.Merchant(id, 1.3, nil, Config.FadeSeconds)
+		local idle = NpcMoves.Merchant(id, nil, 1.3, nil, Config.FadeSeconds)
 		Check.that(idle.Joints.RightUpperArm ~= nil, `{id} tem um parado próprio`)
 		for _, name in { "Greet", "Deal" } do
 			local duration = if name == "Greet" then Config.GreetSeconds else Config.DealSeconds
-			local start = NpcMoves.Merchant(id, 1.3, { Name = name, Elapsed = 0, Duration = duration }, 0.25)
+			local start =
+				NpcMoves.Merchant(id, nil, 1.3, { Name = name, Elapsed = 0, Duration = duration }, 0.25)
 			Check.that(
 				close(start.Joints.RightUpperArm[1], idle.Joints.RightUpperArm[1]),
 				`{id} {name} começa no parado`
 			)
-			local middle =
-				NpcMoves.Merchant(id, 1.3, { Name = name, Elapsed = duration / 2, Duration = duration }, 0.25)
+			local middle = NpcMoves.Merchant(
+				id,
+				nil,
+				1.3,
+				{ Name = name, Elapsed = duration / 2, Duration = duration },
+				0.25
+			)
 			Check.that(middle.Joints.Head ~= nil, `{id} {name} tem pose`)
 		end
 	end
+
+	for id, routine in ShopRoutines.Routines do
+		for _, stop in routine.Stops do
+			if stop.Activity ~= "Serve" then
+				Check.that(NpcMoves.Activities[stop.Activity] ~= nil, `{id}: gesto {stop.Activity} existe`)
+				local pose = NpcMoves.Merchant(id, stop.Activity, 1.3, nil, 0.25)
+				Check.that(pose.Joints.RightUpperArm ~= nil, `{stop.Activity} mexe os braços`)
+			end
+		end
+	end
+	local strikes = 0
+	for index = 1, 270 do
+		if NpcMoves.Struck((index - 1) / 30, index / 30) then
+			strikes += 1
+		end
+	end
+	Check.that(strikes == 10, `uma batida por ciclo do martelo ({strikes})`)
 
 	Check.that(NpcMoves.Envelope(1, 2, 0.25) == 1, "no meio o gesto vale inteiro")
 	Check.that(NpcMoves.Envelope(2, 2, 0.25) == 0, "gesto acabado não aparece")

@@ -56,9 +56,20 @@ O usuário testou as poses no jogo e aprovou; a lista não foi confirmada item a
 
 ## Mercadores e soldados
 - Só visual; números e falas em `Config/NpcMoves`, poses em `Logic/NpcMoves`.
-- Mercadores (`MerchantAnimationController`): cada um com parado, cumprimento (com balão) e
-  comemoração próprios; viram para o jogador mais perto. O `MerchantService` marca o negócio no
-  atributo `DealAt` da barraca. Especiais chegam e vão embora com clarão.
+- Mercadores (`MerchantAnimationController`): cada um cuida da própria loja numa rotina calculada
+  pela hora do servidor (`Config/ShopRoutines`, `Logic/ShopRoutine`), igual em todas as telas. Os
+  caminhos saem do meio da loja e o teste confere que não atravessam móvel. As pernas usam o passo
+  do caçador (`Logic/HunterMoves.Walk`); o Cósmico flutua.
+  - Zé Sucata martela na bigorna (faísca e som), leva sucata à pilha e à balança, mexe na bancada
+    e enxuga a testa. Dona Cometa sacode potes, conta moedas, mexe o barril, dá comida no aquário e
+    dança. O Colecionador examina redomas com a lupa, lustra, anota e pensa. O Cósmico carrega os
+    pedestais, faz malabarismo e medita no ar.
+  - Quem chega à frente da loja faz o mercador largar tudo e vir ao balcão: cumprimento com balão,
+    atenção e comemoração no negócio (atributo `DealAt` da barraca). Especiais chegam e vão embora
+    com clarão.
+  - Objetos na mão em `client/Effects/ShopProps`; ímã, lanternas, iscas, anéis e luzes das lojas em
+    `client/Effects/ShopFx` (atributos `Motion`, `Group`, `Pivot`).
+  - Com menos movimento, o mercador fica no balcão com gestos leves e a loja fica parada.
 - Soldados (`GuardController`): agacham ao pousar e antes de decolar, com areia; rifle baixo no
   ar; miram na altura do alvo; coice e cápsula a cada tiro.
 

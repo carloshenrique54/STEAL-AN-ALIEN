@@ -30,6 +30,16 @@ return table.freeze({
 	TorsoTurn = 28,
 	HeadTurn = 45,
 	TurnSeconds = 0.3,
+	-- Faísca e batida do martelo do Zé Sucata (At no chão da loja).
+	Anvil = table.freeze({
+		At = { 5.7, 3.35, 1.3 },
+		Sound = "rbxasset://sounds/volume_slider.ogg",
+		Volume = 0.45,
+		Pitch = 0.55,
+		Distance = 60,
+	}),
+	-- Quem chega perto deste ponto da frente da loja (z) é atendido.
+	Front = -5,
 	GreetDistance = 15,
 	GreetAgainSeconds = 25,
 	GreetSeconds = 1.8,

@@ -1,7 +1,8 @@
 --!strict
--- Jeito de cada mercador (Logic/NpcMoves) por cima do parado do Roblox: olha para quem chega,
--- cumprimenta com um balão, comemora o negócio (atributo DealAt da barraca) e os especiais chegam
--- e vão embora com um clarão. Só visual.
+-- Jeito de cada mercador: cuida da própria loja seguindo a rotina da hora do servidor
+-- (Logic/ShopRoutine, Config/ShopRoutines), com gestos (Logic/NpcMoves) e objetos na mão. Quando
+-- alguém chega, larga o que faz, vem ao balcão e cumprimenta; comemora o negócio (atributo DealAt)
+-- e os especiais chegam e vão embora com um clarão. Com menos movimento, fica no balcão. Só visual.
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -9,22 +10,42 @@ local Workspace = game:GetService("Workspace")
 
 local Merchants = require(ReplicatedStorage.Shared.Config.Merchants)
 local Config = require(ReplicatedStorage.Shared.Config.NpcMoves)
+local Routines = require(ReplicatedStorage.Shared.Config.ShopRoutines)
+local HunterConfig = require(ReplicatedStorage.Shared.Config.HunterMoves)
+local HunterMoves = require(ReplicatedStorage.Shared.Logic.HunterMoves)
 local NpcMoves = require(ReplicatedStorage.Shared.Logic.NpcMoves)
+local ShopLayout = require(ReplicatedStorage.Shared.Logic.ShopLayout)
+local ShopRoutine = require(ReplicatedStorage.Shared.Logic.ShopRoutine)
 local Burst = require(script.Parent.Parent.Effects.Burst)
 local PoseLayers = require(script.Parent.Parent.Effects.PoseLayers)
 local Rig = require(script.Parent.Parent.Effects.Rig)
+local ShopFx = require(script.Parent.Parent.Effects.ShopFx)
+local ShopProps = require(script.Parent.Parent.Effects.ShopProps)
 local SpeechBox = require(script.Parent.Parent.Effects.SpeechBox)
 local Accessibility = require(script.Parent.Parent.State.Accessibility)
 
 type Keeper = {
 	Time: number,
+	-- Último quadro em que a loja estava à vista.
+	Seen: number,
 	Torso: number,
 	Head: number,
-	-- Alguém estava perto no quadro anterior.
+	-- Já viu quem está na frente da loja.
 	Visited: boolean,
 	GreetedAt: number,
 	DealAt: number,
 	Moment: NpcMoves.Moment?,
+	-- Onde está no caminho da loja; nil até o primeiro quadro.
+	Place: ShopRoutine.Place?,
+	Yaw: number,
+	-- Ciclo das pernas e quanto de andar aparece (0 a 1).
+	Phase: number,
+	Walk: number,
+	-- Passagem de um gesto para outro.
+	Activity: string,
+	From: NpcMoves.Pose?,
+	Shown: NpcMoves.Pose?,
+	Blend: number,
 }
 
 local keepers: { [Model]: Keeper } = setmetatable({}, { __mode = "k" }) :: any
@@ -55,29 +76,180 @@ local function keeperOf(model: Model, stall: Model): Keeper
 	local deal = stall:GetAttribute("DealAt")
 	local keeper: Keeper = {
 		Time = math.random() * 10,
+		Seen = os.clock(),
 		Torso = 0,
 		Head = 0,
 		Visited = false,
 		GreetedAt = -math.huge,
 		DealAt = if type(deal) == "number" then deal else 0,
 		Moment = nil,
+		Place = nil,
+		Yaw = 0,
+		Phase = 0,
+		Walk = 0,
+		Activity = "",
+		From = nil,
+		Shown = nil,
+		Blend = 1,
 	}
 	keepers[model] = keeper
 	return keeper
 end
 
-local function update(stall: Model, delta: number)
-	local model = stall:FindFirstChild("Keeper")
+local function turnTo(from: number, to: number, alpha: number): number
+	local change = (to - from + math.pi) % (2 * math.pi) - math.pi
+	return from + change * alpha
+end
+
+type Step = {
+	Activity: string?,
+	Prop: string?,
+	Walking: boolean,
+	AtCounter: boolean,
+}
+
+-- Leva o mercador pela loja neste quadro e diz o que ele está fazendo.
+local function move(stall: Model, model: Model, keeper: Keeper, visiting: boolean, delta: number): Step
+	local routine = Routines.Routines[stall.Name]
+	local origin = stall:GetAttribute("Origin")
+	if not routine or typeof(origin) ~= "CFrame" then
+		return { Activity = nil, Prop = nil, Walking = false, AtCounter = true }
+	end
+	local counter = ShopRoutine.Length(routine, "Counter")
+	local calm = Accessibility.ReducedMotion()
+	local plan = ShopRoutine.Sample(routine, Routines.WalkSpeed, Workspace:GetServerTimeNow())
+	local spot, along = plan.Spot, plan.Along
+	if visiting or calm then
+		spot, along = "Counter", counter
+	end
+	local place = keeper.Place
+	local moved, way = 0, 1
+	if not place or calm then
+		place = { Spot = spot, Along = along }
+	else
+		place, moved, way = ShopRoutine.Follow(routine, place, spot, along, Routines.HurrySpeed * delta)
+	end
+	local now = place :: ShopRoutine.Place
+	keeper.Place = now
+
+	local walking = moved > 0.002
+	local x, z, dx, dz = ShopRoutine.Point(routine, now.Spot, now.Along)
+	local length = ShopRoutine.Length(routine, now.Spot)
+	local arrived = not walking and now.Spot == spot and math.abs(now.Along - length) < 0.05
+	local yaw = keeper.Yaw
+	if walking then
+		yaw = math.atan2(-dx * way, -dz * way)
+	elseif arrived then
+		local face = routine.Spots[now.Spot].Face
+		yaw = math.atan2(-(face[1] - x), -(face[2] - z))
+	end
+	keeper.Yaw = turnTo(keeper.Yaw, yaw, if calm then 1 else math.min(1, delta / Routines.TurnSeconds))
+	model:PivotTo(origin * CFrame.new(x, ShopLayout.Floor, z) * CFrame.Angles(0, keeper.Yaw, 0))
+	keeper.Phase = (keeper.Phase + moved / Routines.Stride) % 1
+
+	local activity: string? = nil
+	local prop: string? = nil
+	if arrived and not calm then
+		if visiting then
+			activity = "Serve"
+		elseif plan.Stop then
+			activity, prop = plan.Stop.Activity, plan.Stop.Prop
+		end
+	elseif walking and not visiting and way > 0 and plan.Next and plan.Next.Prop == "Junk" then
+		prop = "Junk"
+	end
+	return {
+		Activity = activity,
+		Prop = prop,
+		Walking = walking and not routine.Floats,
+		AtCounter = arrived and now.Spot == "Counter",
+	}
+end
+
+local function strike(stall: Model, from: Vector3)
+	local origin = stall:GetAttribute("Origin")
 	local camera = Workspace.CurrentCamera
-	if not model or not model:IsA("Model") or not camera then
+	local anvil = Config.Anvil
+	if
+		typeof(origin) ~= "CFrame"
+		or not camera
+		or (camera.CFrame.Position - from).Magnitude > anvil.Distance
+	then
+		return
+	end
+	local at = origin:PointToWorldSpace(Vector3.new(anvil.At[1], anvil.At[2], anvil.At[3]))
+	Burst.Scatter(at, Color3.fromRGB(255, 176, 56), Enum.Material.Neon, 6, 0.22, 11, 40, 0.4)
+	Burst.Sound(at, anvil.Sound, anvil.Volume, anvil.Pitch)
+end
+
+-- A pose deste quadro: o gesto (com passagem suave) e, andando, o passo por cima.
+local function posture(stall: Model, model: Model, keeper: Keeper, step: Step, delta: number): NpcMoves.Pose
+	local key = step.Activity or ""
+	if key ~= keeper.Activity then
+		keeper.Activity = key
+		keeper.From = keeper.Shown
+		keeper.Blend = 0
+	end
+	keeper.Blend = math.min(1, keeper.Blend + delta / Routines.BlendSeconds)
+	local pose = NpcMoves.Merchant(stall.Name, step.Activity, keeper.Time, keeper.Moment, Config.FadeSeconds)
+	if keeper.From and keeper.Blend < 1 then
+		pose = NpcMoves.Mix(keeper.From, pose, keeper.Blend)
+	end
+	keeper.Shown = pose
+
+	local change = delta / Routines.BlendSeconds
+	keeper.Walk = math.clamp(keeper.Walk + (if step.Walking then change else -change), 0, 1)
+	if keeper.Walk > 0 then
+		local walk = HunterMoves.Walk(keeper.Phase, false)
+		local humanoid = model:FindFirstChildOfClass("Humanoid")
+		local height = if humanoid then humanoid.HipHeight else HunterConfig.HipHeight
+		local stride: NpcMoves.Pose = {
+			Joints = walk.Joints,
+			Lift = HunterMoves.Offset(walk) * height / HunterConfig.HipHeight,
+			Spin = 0,
+		}
+		if step.Prop == "Junk" then
+			for name, angles in NpcMoves.Carry() do
+				stride.Joints[name] = angles
+			end
+		end
+		stride.Spin = pose.Spin
+		pose = NpcMoves.Mix(pose, stride, keeper.Walk)
+		pose.Spin = stride.Spin
+	end
+	return pose
+end
+
+local function update(stall: Model, delta: number)
+	local camera = Workspace.CurrentCamera
+	local origin = stall:GetAttribute("Origin")
+	if not camera or typeof(origin) ~= "CFrame" then
+		return
+	end
+	if (camera.CFrame.Position - origin.Position).Magnitude > Config.ViewDistance then
+		return
+	end
+	local calm = Accessibility.ReducedMotion()
+	if not calm then
+		ShopFx.Update(stall, Workspace:GetServerTimeNow())
+	end
+	local model = stall:FindFirstChild("Keeper")
+	if not model or not model:IsA("Model") then
 		return
 	end
 	local root = model.PrimaryPart
 	local voice = Config.Voices[stall.Name]
-	if not root or not voice or (camera.CFrame.Position - root.Position).Magnitude > Config.ViewDistance then
+	if not root or not voice then
 		return
 	end
 	local keeper = keeperOf(model, stall)
+	local clock = os.clock()
+	-- De volta depois de ficar longe: já está onde a rotina manda.
+	if clock - keeper.Seen > 0.5 then
+		keeper.Place = nil
+	end
+	keeper.Seen = clock
+	local before = keeper.Time
 	keeper.Time += delta
 	local moment = keeper.Moment
 	if moment then
@@ -86,22 +258,6 @@ local function update(stall: Model, delta: number)
 			keeper.Moment = nil
 		end
 	end
-
-	local target, distance = nearest(root.Position)
-	local near = distance <= Config.GreetDistance
-	local clock = os.clock()
-	if near and not keeper.Visited and clock - keeper.GreetedAt >= Config.GreetAgainSeconds then
-		keeper.GreetedAt = clock
-		keeper.Moment = { Name = "Greet", Elapsed = 0, Duration = Config.GreetSeconds }
-		SpeechBox.Say(
-			root,
-			root.Position + Vector3.new(0, Config.SpeechHeight, 0),
-			voice.Phrases[math.random(#voice.Phrases)],
-			Config.SpeechSeconds,
-			voice.Pitch
-		)
-	end
-	keeper.Visited = near
 
 	local deal = stall:GetAttribute("DealAt")
 	if type(deal) == "number" and deal ~= keeper.DealAt then
@@ -112,8 +268,32 @@ local function update(stall: Model, delta: number)
 		end
 	end
 
+	local _, frontDistance = nearest(origin:PointToWorldSpace(Vector3.new(0, 3, Config.Front)))
+	local near = frontDistance <= Config.GreetDistance
+	local trading = keeper.Moment ~= nil and keeper.Moment.Name == "Deal"
+	local step = move(stall, model, keeper, near or trading, delta)
+
+	if near and step.AtCounter and not keeper.Visited then
+		keeper.Visited = true
+		if not trading and clock - keeper.GreetedAt >= Config.GreetAgainSeconds then
+			keeper.GreetedAt = clock
+			keeper.Moment = { Name = "Greet", Elapsed = 0, Duration = Config.GreetSeconds }
+			SpeechBox.Say(
+				root,
+				root.Position + Vector3.new(0, Config.SpeechHeight, 0),
+				voice.Phrases[math.random(#voice.Phrases)],
+				Config.SpeechSeconds,
+				voice.Pitch
+			)
+		end
+	elseif not near then
+		keeper.Visited = false
+	end
+
 	local torso, head = 0, 0
-	if target and distance <= Config.LookDistance then
+	local target, distance = nearest(root.Position)
+	-- Olha para quem está perto quando não está ocupado nem andando.
+	if target and distance <= Config.LookDistance and not step.Walking and (near or step.Activity == nil) then
 		local relative = root.CFrame:PointToObjectSpace(target)
 		torso, head = NpcMoves.Turn(relative.X, relative.Z, Config.TorsoTurn, Config.HeadTurn)
 	end
@@ -121,8 +301,14 @@ local function update(stall: Model, delta: number)
 	keeper.Torso += (torso - keeper.Torso) * ease
 	keeper.Head += (head - keeper.Head) * ease
 
-	local calm = Accessibility.ReducedMotion()
-	local pose = NpcMoves.Merchant(stall.Name, keeper.Time, keeper.Moment, Config.FadeSeconds)
+	local pose = posture(stall, model, keeper, step, delta)
+	local busy = keeper.Moment ~= nil
+	ShopProps.Show(model, if busy then nil else step.Prop)
+	ShopProps.Juggle(model, keeper.Time, pose.Lift)
+	if step.Activity == "Hammer" and not busy and NpcMoves.Struck(before, keeper.Time) then
+		strike(stall, root.Position)
+	end
+
 	local amount = if calm then Config.CalmAmount else 1
 	for partName, angles in pose.Joints do
 		local joint = PoseLayers.Joint(model, partName, Rig[partName])
@@ -134,7 +320,13 @@ local function update(stall: Model, delta: number)
 				y += keeper.Head
 			end
 			local goal = CFrame.Angles(math.rad(x), math.rad(y), math.rad(z))
-			joint.Transform = joint.Transform:Lerp(goal, amount)
+			if partName == "LowerTorso" then
+				local lift = if calm then 0 else pose.Lift
+				local spin = if calm then 0 else pose.Spin
+				joint.Transform = CFrame.new(0, lift, 0) * CFrame.Angles(0, math.rad(spin), 0) * goal
+			else
+				joint.Transform = joint.Transform:Lerp(goal, amount)
+			end
 		end
 	end
 	-- Gestos que não tomam o tronco ainda assim viram para o jogador.
@@ -145,7 +337,7 @@ local function update(stall: Model, delta: number)
 			PoseLayers.Nudge(joint, CFrame.Angles(0, math.rad(turn), 0))
 		end
 	end
-	local body = PoseLayers.Joint(model, "LowerTorso", Rig.LowerTorso)
+	local body = not pose.Joints.LowerTorso and PoseLayers.Joint(model, "LowerTorso", Rig.LowerTorso)
 	if body then
 		local lift = if calm then 0 else pose.Lift
 		local spin = if calm then 0 else pose.Spin
@@ -183,6 +375,10 @@ function MerchantAnimationController:Start()
 		if merchant and stall:IsA("Model") then
 			task.defer(function()
 				local position = stall:GetPivot().Position
+				local origin = stall:GetAttribute("Origin")
+				if typeof(origin) == "CFrame" then
+					position = origin.Position
+				end
 				places[stall] = position
 				flare(position, merchant)
 			end)
@@ -197,8 +393,9 @@ function MerchantAnimationController:Start()
 		end
 	end)
 	for _, stall in folder:GetChildren() do
-		if isSpecial(stall) and stall:IsA("Model") then
-			places[stall] = stall:GetPivot().Position
+		local origin = stall:GetAttribute("Origin")
+		if isSpecial(stall) and typeof(origin) == "CFrame" then
+			places[stall] = origin.Position
 		end
 	end
 	PoseLayers.Add(3, function(delta: number)

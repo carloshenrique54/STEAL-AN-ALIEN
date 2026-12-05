@@ -224,12 +224,12 @@ local function junkyard(): Shop
 	end
 
 	-- Bigorna no toco.
-	post("Stump", 1.8, 1.5, { 6, FLOOR + 0.75, 0.4 }, wood, { Material = "Wood", Solid = true })
-	block("AnvilBase", { 1.2, 0.4, 0.9 }, { 6, 2.1, 0.4 }, dark, { Material = "Metal" })
-	block("AnvilWaist", { 0.6, 0.5, 0.6 }, { 6, 2.5, 0.4 }, dark, { Material = "Metal" })
-	block("AnvilTop", { 1.9, 0.5, 0.9 }, { 6, 2.95, 0.4 }, "#555B66", { Material = "Metal" })
-	tube("AnvilHorn", 0.5, 0.9, { 4.75, 2.95, 0.4 }, "#555B66", { Material = "Metal" })
-	ball("Glow", 0.4, { 6.3, 3.35, 0.4 }, "#FF7A1A", { Material = "Neon", Motion = "Pulse" })
+	post("Stump", 1.8, 1.5, { 6, FLOOR + 0.75, 1.3 }, wood, { Material = "Wood", Solid = true })
+	block("AnvilBase", { 1.2, 0.4, 0.9 }, { 6, 2.1, 1.3 }, dark, { Material = "Metal" })
+	block("AnvilWaist", { 0.6, 0.5, 0.6 }, { 6, 2.5, 1.3 }, dark, { Material = "Metal" })
+	block("AnvilTop", { 1.9, 0.5, 0.9 }, { 6, 2.95, 1.3 }, "#555B66", { Material = "Metal" })
+	tube("AnvilHorn", 0.5, 0.9, { 4.75, 2.95, 1.3 }, "#555B66", { Material = "Metal" })
+	ball("Glow", 0.4, { 6.3, 3.35, 1.3 }, "#FF7A1A", { Material = "Neon", Motion = "Pulse" })
 
 	-- Bancada de ferramentas no fundo.
 	block("Bench", { 7, 0.4, 1.8 }, { -1.5, 2.6, 5.6 }, wood, { Material = "Wood", Solid = true })

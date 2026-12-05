@@ -186,7 +186,10 @@ executados por `shared/Util/Loader`.
 - Os fios do alto do muro matam quem encosta (`Config/Intrusion.Wire`, `Logic/Intrusion.TouchesWire`,
   no `GuardService`).
 - Gestos dos mercadores e soldados (só visual): `Config/NpcMoves`, `Logic/NpcMoves`,
-  `MerchantAnimationController` (atributo `DealAt` na barraca) e `GuardController`.
+  `MerchantAnimationController` (atributo `DealAt` na barraca) e `GuardController`. O mercador anda
+  pela loja numa rotina pela hora do servidor (`Config/ShopRoutines`, `Logic/ShopRoutine`; o teste
+  não deixa o caminho atravessar móvel), com objetos de `client/Effects/ShopProps`; as peças móveis
+  da loja são animadas por `client/Effects/ShopFx`.
 - Todo NPC é um personagem R15 do Roblox com roupa pronta do catálogo (`server/Npc/CatalogNpc`;
   soldados em `server/Guards/SoldierTemplate` e `client/Guards/Soldier`). Nunca trazer scripts de
   itens de terceiros.
@@ -201,7 +204,8 @@ executados por `shared/Util/Loader`.
   especiais que se revezam (atributos `MerchantSpecial`, `MerchantSpecialEndsAt` no Workspace).
   A Dona Cometa tem estoque por jogador que volta a cada 30 min (`Restock`, `Merchants.Cycle`,
   `data.Restock`).
-  Barracas em `server/Merchants/StallBuilder` (roupa de cada mercador em `Look`); janela no `MerchantController`.
+  Cada um tem uma loja própria (peças em `Logic/ShopLayout`, prévia por `tools/blender/lojas`),
+  montada por `server/Merchants/StallBuilder` (roupa em `Look`); janela no `MerchantController`.
 - O cliente só pede `MerchantSell(mercador, alien)` ou `MerchantBuy(mercador, isca, qtd)`; o servidor
   confere distância, o que o mercador aceita, cota da visita e preço. Debug:
   `/mercador [colecionador|cosmico|fim]`.
