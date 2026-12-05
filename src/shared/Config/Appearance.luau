@@ -3,7 +3,7 @@
 -- soma esse tempo ao que o alien fica fora, e a fuga só começa depois dela.
 
 local Seconds: { [string]: number } = {
-	Zorp = 7.2,
+	Zorp = 9.8,
 }
 
 return table.freeze(Seconds)

@@ -16,6 +16,7 @@ local Rarities = require(ReplicatedStorage.Shared.Config.Rarities)
 local Species = require(ReplicatedStorage.Shared.Config.Species)
 
 local AlienPuppet = require(script.Parent.Parent.Effects.AlienPuppet)
+local HidePlayers = require(script.Parent.Parent.Effects.HidePlayers)
 local NetClient = require(script.Parent.Parent.Net.NetClient)
 local Accessibility = require(script.Parent.Parent.State.Accessibility)
 local AlienAct = require(script.Parent.Parent.State.AlienAct)
@@ -228,7 +229,13 @@ local function run(alien: BasePart)
 		end
 	end)
 
+	-- Com a câmera na cena, ninguém fica na frente do alien.
+	local hidden = if moveCamera then HidePlayers.Start() else nil
+
 	local function finish()
+		if hidden then
+			hidden.Restore()
+		end
 		RunService:UnbindFromRenderStep("Encounter")
 		input:Disconnect()
 		gui:Destroy()
@@ -249,6 +256,9 @@ local function run(alien: BasePart)
 		if skip or time >= seconds or not alien.Parent or PullState.IsActive() or IntroState.IsActive() then
 			finish()
 			return
+		end
+		if hidden then
+			hidden.Update()
 		end
 		if moveCamera then
 			local orbit = CFrame.Angles(0, math.rad(16 - 26 * time / seconds), 0)

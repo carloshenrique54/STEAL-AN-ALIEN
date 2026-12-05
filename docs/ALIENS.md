@@ -101,6 +101,8 @@ verde-amarelado.
   pele, cometas com rastro, planetinhas e uma galáxia em espiral.
 - Gráfico baixo corta partículas; no alto, `Neon` e `LightEmission` estouram. O que identifica a
   mutação vem de cor e peças; partícula e luz são extra e se calibram olhando o gráfico alto.
+- Durante a cutscene do primeiro encontro os personagens de todos os jogadores somem, só na tela de
+  quem a vê (`client/Effects/HidePlayers`).
 - Primeiro encontro (`EncounterController`, `EncounterService`, `Config/Encounter`): uma vez por
   espécie, salvo em `data.Encounters`; o alien fica um pouco mais de tempo fora.
 - Captura e fuga (`CaptureSceneController`, `client/Effects/AlienPuppet`): cópia local, só para
@@ -117,7 +119,8 @@ roubo e jogo publicado.
 - Aparição própria por espécie em `client/Effects/Appearances` (tocada pelo `AppearanceController`;
   `State/AlienAct` passa altura, olhos e bolha às animações). Só o Zorp tem: a areia treme, a bolha
   sai primeiro, ele brota dormindo, ronca, se espreguiça, a bolha estoura, pisca, dá dois pulinhos e
-  volta a cochilar. Dura 7,2 s (`Config/Appearance`); o servidor soma esse tempo ao que ele fica
+  volta a cochilar. As falas aparecem numa caixa em cima dele, letra por letra com bipe (`client/Effects/SpeechBox`).
+  Dura 9,8 s (`Config/Appearance`); o servidor soma esse tempo ao que ele fica
   fora, e todo alien sai a `Hunt.EmergeDistance` da rocha. O Arpão interrompe. Cápsulas de evento
   não têm.
 - O chão treme (torrões e câmera de quem está perto; não com "reduzir movimento"), sobe um monte de

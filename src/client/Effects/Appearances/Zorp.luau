@@ -8,24 +8,26 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Durations = require(ReplicatedStorage.Shared.Config.Appearance)
 local AlienPuppet = require(script.Parent.Parent.AlienPuppet)
 local SandMound = require(script.Parent.Parent.SandMound)
+local SpeechBox = require(script.Parent.Parent.SpeechBox)
 local AlienAct = require(script.Parent.Parent.Parent.State.AlienAct)
 
 local BUBBLE_OUT = 1.4
 local SHOW = 2.5
 local HAND_OVER = 2.8
 local UP = 3.2
-local STRETCH = 4.2
-local POP = 5.0
-local HOPS = 5.5
-local SLEEPY = 6.3
-local DOZE = 6.7
+local STRETCH = 5.0
+local POP = 5.9
+local HOPS = 6.7
+local SLEEPY = 7.7
+local DOZE = 8.4
 local DEPTH = 1.1
 -- Áudios da Creator Store: "Dirt Impacts 1" (Pro Sound Effects) e "cartoon bubble pop".
 local DIG_SOUND = 9114092514
 local POP_SOUND = 109359226723492
 local BUBBLE = Color3.fromRGB(205, 244, 255)
 local SAND = Color3.fromRGB(222, 178, 120)
-local WHITE = Color3.new(1, 1, 1)
+-- Tom da voz nas falas.
+local VOICE = 1.9
 
 local Zorp = {
 	Seconds = Durations.Zorp,
@@ -49,7 +51,7 @@ function Zorp.Frame(time: number, calm: boolean): AlienAct.Frame
 		frame.Bubble = if time < HAND_OVER then 0 else 1
 	elseif time < STRETCH then
 		-- Dorme: a bolha enche e esvazia com o ronco.
-		local breath = math.sin((time - UP) / (STRETCH - UP) * math.pi * 4)
+		local breath = math.sin((time - UP) / (STRETCH - UP) * math.pi * 6)
 		frame.Bubble = 1 + breath * 0.25
 		frame.Stretch = if calm then 0 else breath * 0.06
 	elseif time < POP then
@@ -117,7 +119,6 @@ function Zorp.Update(
 	local offset, wide = bubbleOf(body)
 	local spot = (stage.Home * offset).Position
 	local ground = stage.Home.Position - Vector3.new(0, size * 0.45, 0)
-	local head = stage.Home.Position + Vector3.new(0, size, 0)
 
 	-- O chão treme, a terra é cavada e o monte sobe até ele brotar.
 	if passed(0) then
@@ -132,8 +133,17 @@ function Zorp.Update(
 			AlienPuppet.Burst(ground, AlienPuppet.Smoke, SAND, size * 0.35, grains)
 		end
 	end
+	local function say(text: string, seconds: number, pitch: number?)
+		SpeechBox.Say(
+			body,
+			stage.Home.Position + Vector3.new(0, size * 1.15, 0),
+			text,
+			seconds,
+			pitch or VOICE
+		)
+	end
 	if passed(0.5) then
-		AlienPuppet.Say(head, "...", WHITE, 0.8)
+		say("...", 1.6)
 	end
 
 	-- A bolha que sai da areia na frente; quando o corpo sobe, a dele assume.
@@ -165,26 +175,23 @@ function Zorp.Update(
 		end
 	end
 
-	if passed(UP + 0.1) then
-		AlienPuppet.Say(head, "Zzz...", WHITE, 0.9)
+	if passed(UP + 0.15) then
+		say("Zzz... só mais cinco minutinhos...", STRETCH - UP - 0.15, VOICE * 0.8)
 	end
-	if passed(STRETCH + 0.1) then
-		AlienPuppet.Say(head, "uaaah!", BUBBLE, 0.7)
+	if passed(STRETCH + 0.05) then
+		say("Uaaaah...", POP - STRETCH, VOICE * 0.75)
 	end
 	if passed(POP) then
 		AlienPuppet.Sound(spot, POP_SOUND, 1, 2)
 		AlienPuppet.Burst(spot, AlienPuppet.Sparkle, BUBBLE, size * 0.25, 22)
-		AlienPuppet.Say(head, "?!", WHITE, 0.5)
+		say("?! Minha bolha!", 1.4, VOICE * 1.3)
 	end
-	if passed(HOPS) then
-		AlienPuppet.Say(head, "oi!", BUBBLE, 0.7)
+	if passed(HOPS + 0.65) then
+		say("Ah... oi!", 1.1)
 		AlienPuppet.Burst(ground, AlienPuppet.Smoke, SAND, size * 0.3, 10)
 	end
-	if passed(SLEEPY) then
-		AlienPuppet.Say(head, "que sono...", WHITE, 0.5)
-	end
-	if passed(DOZE) then
-		AlienPuppet.Say(head, "Zzz...", WHITE, 0.8)
+	if passed(SLEEPY + 0.75) then
+		say("Que sono... Zzz...", 2.4, VOICE * 0.7)
 	end
 end
 
