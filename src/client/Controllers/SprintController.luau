@@ -46,8 +46,7 @@ function SprintController:Start()
 
 	-- No teclado a barra aparece quando o fôlego é gasto e some um pouco depois de encher.
 	local bar = StaminaMeter.Bar(gui)
-	bar.Root.Position = UDim2.fromScale(0.5, 0.74)
-	bar.Root.Visible = false
+	bar.Place(UDim2.fromScale(0.5, 0.74))
 
 	local held: { [Enum.KeyCode]: boolean } = {}
 	local toggled = false
@@ -60,7 +59,13 @@ function SprintController:Start()
 	end
 
 	local tired = false
+	local barShown = false
 	local fullSince = 0
+
+	local function showBar(value: boolean)
+		barShown = value
+		bar.Show(value)
+	end
 
 	local function draw()
 		local value = stamina()
@@ -71,20 +76,20 @@ function SprintController:Start()
 		end
 		ring.Draw(value, tired)
 		bar.Draw(value, tired)
-		if value < 1 then
+		if touch then
 			fullSince = 0
-			bar.Root.Visible = not touch
-		elseif bar.Root.Visible and fullSince == 0 then
+			showBar(false)
+		elseif value < 1 then
+			fullSince = 0
+			showBar(true)
+		elseif barShown and fullSince == 0 then
 			local since = os.clock()
 			fullSince = since
 			task.delay(LINGER_SECONDS, function()
 				if fullSince == since then
-					bar.Root.Visible = false
+					showBar(false)
 				end
 			end)
-		end
-		if touch then
-			bar.Root.Visible = false
 		end
 		button.Root.Visible = touch and not PullState.IsActive() and not TheftState.IsCarrying()
 		button.Face.BackgroundColor3 = if toggled then Colors.Accent else Plate.Background

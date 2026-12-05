@@ -16,13 +16,14 @@ correr** do desenho animado, **parado** do cientista maluco.
 
 ## Pegadas
 - Tocam quando o pé encosta (duas por ciclo): areia fora, batida seca dentro do laboratório.
-- Três opções de areia em `Config/Footsteps`; no Studio, `DebugFootsteps` (1 a 3) no Player, pelo
+- Areia em uso: a segunda ("areia seca"), escolhida pelo usuário. Três opções em `Config/Footsteps`; no Studio, `DebugFootsteps` (1 a 3) no Player, pelo
   cliente, troca na hora. Os áudios são gratuitos da Creator Store, de outros criadores: se um
   for retirado pela moderação, o passo fica mudo.
 
 ## Correr
 - Andar 16, correr 22; fôlego de 5 s, que volta em 4 s; zerou, espera recuperar um quarto.
-- PC: segurar Shift; a barra de gomos aparece embaixo e some depois de encher. Toque: botão das
+- PC: segurar Shift; a barra de gomos entra pulando de baixo e desce sumindo
+  depois de encher (sem movimento para quem pede menos animação). Toque: botão das
   setas acima do Arpão (liga e desliga), com o fôlego num anel em volta. Zerado, fica vermelho.
 - Não corre quem carrega alien roubado, está no puxão ou atordoado.
 

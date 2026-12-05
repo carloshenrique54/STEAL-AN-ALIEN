@@ -11,7 +11,7 @@ end
 return table.freeze({
 	-- Conjunto em uso na areia (posição em Sand). No Studio, o atributo DebugFootsteps (1 a 3) no
 	-- Player, pelo cliente, troca para comparar.
-	Chosen = 1,
+	Chosen = 2,
 	Sand = table.freeze({
 		-- "Sand Footstep 1/2/3", de MaxedPerfection.
 		set("Areia solta", {
