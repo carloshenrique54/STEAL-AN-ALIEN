@@ -10,7 +10,8 @@ export type Card = {
 
 local BySpecies: { [string]: Card } = {
 	Zorp = {
-		Image = "",
+		-- assets/aliens/zorp_carta.png
+		Image = "rbxassetid://138453398981749",
 		Family = "Gelatinoso",
 		Description = "Bolinha de gelatina que vive cochilando debaixo da areia. "
 			.. "Sopra uma bolha enquanto sonha e, se o barulho a acorda, se enterra de novo.",

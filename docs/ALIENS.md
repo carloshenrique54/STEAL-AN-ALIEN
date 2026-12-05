@@ -121,7 +121,8 @@ roubo e jogo publicado.
 - Cartinha: `Config/AlienCards` (imagem, família e descrição) montada por `client/UI/AlienCard`,
   mostrada pelo `AlienCardController` na primeira captura da espécie.
 - Ilustração: gerador de imagens do Canva (só o que a conta já dá), a partir de renders do modelo
-  (`tools/blender/zorp_carta.py`). O Zorp escolhido é a opção 4, "bolha de manhã". Pedido usado,
+  (`tools/blender/zorp_carta.py`). O Zorp escolhido é a opção 4, "bolha de manhã"
+  (`assets/aliens/zorp_carta.png`, enviada como imagem 138453398981749 e aprovada na moderação). Pedido usado,
   para repetir o estilo nos outros aliens (trocar a descrição do corpo e a cena):
 
   > Illustration for an original collectible creature card. Keep the creature in the reference
