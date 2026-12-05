@@ -77,10 +77,10 @@ Dá para testar num lugar separado, sem Rojo e sem tocar no lugar publicado nem 
 arquivo local não tem DataStore, então nada é gravado):
 
 ```powershell
-rojo build tools/teste-local.project.json -o build/Teste.rbxl
+rojo build tools/teste-local.project.json -o build/teste-local.rbxl
 ```
 
-Abra `build/Teste.rbxl` no Studio, aba Test → Server & Clients, 3 jogadores. Player1 é a
+Abra `build/teste-local.rbxl` no Studio, aba Test → Server & Clients, 3 jogadores. Player1 é a
 vítima, Player2 o ladrão e Player3 o amigo. Os comandos valem para quem os digita.
 
 Cuidado: com um `rojo serve` de outra pasta no ar, o plugin pode conectar sozinho ao abrir o
