@@ -90,8 +90,27 @@ Carregado ou no tubo, fica acordado (`Logic/AlienAnimation.Awake` e `Bubble`).
 
 Testado no Studio (cópia local): câmaras, Sombrio (olhos fechados vermelhos), barulho 0,7 e 0,95 e
 o arpão num Zorp solto. Falta: puxar segurando o botão de verdade, tubo, roubo, celular.
-**Pendente:** a mutação multiplica a cor verde dos vértices, e o Dourado sai verde-amarelado; o
-conserto é uma segunda pele branca para as mutações (mais um envio à conta).
+Mutado (menos Gigante), a pele usa a segunda malha em tons de cinza (`Plain` em
+`Config/AlienMeshes`), para a cor da mutação sair pura: sobre o verde, o Dourado saía
+verde-amarelado.
+
+## Mutações, auras e cenas
+
+- O visual das mutações (`server/Aliens/MutationLooks`) é o mesmo para todos os aliens: cor e
+  acabamento do corpo, enfeites e uma aura em halo. O Cósmico é roxo, com estrelas brancas rentes à
+  pele, cometas com rastro, planetinhas e uma galáxia em espiral.
+- Gráfico baixo corta partículas; no alto, `Neon` e `LightEmission` estouram. O que identifica a
+  mutação vem de cor e peças; partícula e luz são extra e se calibram olhando o gráfico alto.
+- Primeiro encontro (`EncounterController`, `EncounterService`, `Config/Encounter`): uma vez por
+  espécie, salvo em `data.Encounters`; o alien fica um pouco mais de tempo fora.
+- Captura e fuga (`CaptureSceneController`, `client/Effects/AlienPuppet`): cópia local, só para
+  quem puxou.
+- Configurações → **Cenas animadas** desliga encontro, captura e fuga.
+
+Testado no Studio (cópia local, 05/12/2026): Cósmico na câmara no gráfico alto, encontro (visto
+gravado no servidor), captura, fuga e "Cenas animadas" desligada. Falta: Cósmico no gráfico baixo,
+as outras mutações lado a lado depois do ajuste, o novo enquadramento do cartão, celular, tubo,
+roubo e jogo publicado.
 
 ## Cinco opções por alien (procedimento padrão)
 

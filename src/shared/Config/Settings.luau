@@ -6,6 +6,8 @@ return table.freeze({
 	Defaults = table.freeze({
 		Volume = 100,
 		DetectorSound = true,
+		-- Cenas de primeiro encontro, captura e fuga.
+		Animations = true,
 	}),
 	-- O cliente junta os toques seguidos e grava uma vez só.
 	SendDelaySeconds = 0.5,

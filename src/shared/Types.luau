@@ -58,8 +58,11 @@ export type PlayerData = {
 		PackColor: string,
 		Chosen: boolean,
 	},
+	-- Espécies cuja cena de primeiro encontro o jogador já viu.
+	Encounters: { [string]: boolean },
 	-- Tela de configurações (Config/Settings).
 	Settings: {
+		Animations: boolean,
 		Volume: number,
 		DetectorSound: boolean,
 	},

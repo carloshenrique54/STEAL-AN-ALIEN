@@ -18,6 +18,8 @@ export type Part = {
 	-- Pele: recebe a cor e o acabamento da mutação.
 	Skin: boolean?,
 	Neon: boolean?,
+	-- Malha em tons claros usada quando há mutação (a cor da peça multiplica a dos vértices).
+	Plain: number?,
 	-- Cor da peça para malhas brancas (as outras já trazem a cor nos vértices).
 	Ink: string?,
 	-- Transparência da peça quando aparece.
@@ -49,6 +51,11 @@ local function skin(piece: Part): Part
 	return piece
 end
 
+local function plain(mesh: number, piece: Part): Part
+	piece.Plain = mesh
+	return piece
+end
+
 local function ink(color: string, piece: Part): Part
 	piece.Ink = color
 	return piece
@@ -72,18 +79,24 @@ local BUBBLE = { -0.34, -0.448, -1.339 }
 local AlienMeshes: { [string]: { Part } } = {
 	-- A Bolha (tools/blender/zorp_bolha.py).
 	Zorp = {
-		skin(
-			part(
-				"Trunk",
-				1,
-				0,
-				84658871945487,
-				{ 0, -0.098, -0.003 },
-				{ 2.246, 1.743, 2.114 },
-				{ 0, -0.098, -0.003 }
+		plain(
+			128629036035845,
+			skin(
+				part(
+					"Trunk",
+					1,
+					0,
+					84658871945487,
+					{ 0, -0.098, -0.003 },
+					{ 2.246, 1.743, 2.114 },
+					{ 0, -0.098, -0.003 }
+				)
 			)
 		),
-		skin(part("Antenna", 1, 0, 114123663566208, { 0, 0.782, 0 }, { 0.384, 0.44, 0.384 }, TIP_BASE)),
+		plain(
+			117285456307108,
+			skin(part("Antenna", 1, 0, 114123663566208, { 0, 0.782, 0 }, { 0.384, 0.44, 0.384 }, TIP_BASE))
+		),
 		ink(
 			INK,
 			part(

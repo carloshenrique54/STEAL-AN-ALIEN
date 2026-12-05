@@ -112,10 +112,16 @@ local definitions: { [string]: Definition } = {
 		Validators = {},
 		MaxPerSecond = 2,
 	},
-	-- Gravar as configurações: (volume em %, bipe do Detector).
+	-- Vai começar a cena do primeiro encontro com a espécie.
+	EncounterSeen = {
+		Direction = "ToServer",
+		Validators = { Validators.String(24) },
+		MaxPerSecond = 2,
+	},
+	-- Gravar as configurações: (volume em %, bipe do Detector, cenas animadas).
 	SettingsSet = {
 		Direction = "ToServer",
-		Validators = { Validators.Integer(0, 100), Validators.Boolean },
+		Validators = { Validators.Integer(0, 100), Validators.Boolean, Validators.Boolean },
 		MaxPerSecond = 4,
 	},
 	-- Aparência: (ferramenta, cor dela, mochila, cor dela), ids de Config/Loadout.

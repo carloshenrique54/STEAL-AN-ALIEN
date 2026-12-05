@@ -14,6 +14,9 @@ local AlienPaint = require(ReplicatedStorage.Shared.Visual.AlienPaint)
 
 local SHADES: { [string]: number } = { Skin = 0, Dark = -0.35, Light = 0.45 }
 local SOMBER_EYE = Color3.fromRGB(255, 40, 40)
+local COSMIC_EYE = Color3.fromRGB(90, 240, 255)
+-- Mutações que acendem os olhos.
+local GLOW_EYES: { [string]: Color3 } = { Sombrio = SOMBER_EYE, Cosmico = COSMIC_EYE }
 
 local AlienRigBuilder = {
 	Tag = "AlienRig",
@@ -55,13 +58,19 @@ local function connect(body: BasePart, part: BasePart, pivot: Vector3, rest: CFr
 	part.Parent = body
 end
 
--- Olho vermelho do Sombrio: a malha do olho é escura e não aceita a cor, então vai um ponto por cima.
-local function somberPupil(body: BasePart, piece: AlienMeshes.Part, radius: number, hidden: boolean)
+-- Olho aceso (Sombrio e Cósmico): a malha do olho é escura e não aceita a cor, então vai um ponto por cima.
+local function glowPupil(
+	body: BasePart,
+	piece: AlienMeshes.Part,
+	radius: number,
+	hidden: boolean,
+	color: Color3
+)
 	local part = Instance.new("Part")
 	part.Name = "Pupil"
 	part.Size = Vector3.new(0.13, 0.16, 0.08) * radius
 	loose(part)
-	part.Color = SOMBER_EYE
+	part.Color = color
 	part.Material = Enum.Material.Neon
 	part.Transparency = if hidden then 1 else 0
 	sphere(part)
@@ -103,8 +112,9 @@ local function attachMesh(
 		if sleeper and piece.Kind == "Eye" then
 			part.Transparency = 1
 		end
-		if mutationId == "Sombrio" and piece.Kind == "Shut" then
-			part.Color = SOMBER_EYE
+		local glow = if mutationId then GLOW_EYES[mutationId] else nil
+		if glow and piece.Kind == "Shut" then
+			part.Color = glow
 			part.Material = Enum.Material.Neon
 		end
 		part:SetAttribute("Index", piece.Index)
@@ -116,8 +126,8 @@ local function attachMesh(
 		-- As malhas saem do importador viradas para +Z.
 		local rest = CFrame.new(vector(piece.Center) * radius - pivot) * CFrame.Angles(0, math.pi, 0)
 		connect(body, part, pivot, rest)
-		if mutationId == "Sombrio" and piece.Kind == "Eye" then
-			somberPupil(body, piece, radius, sleeper)
+		if glow and piece.Kind == "Eye" then
+			glowPupil(body, piece, radius, sleeper, glow)
 		end
 	end
 end
@@ -134,8 +144,9 @@ local function build(body: BasePart, piece: AlienRig.Piece, radius: number, muta
 	else
 		part.Color = Color3.fromHex(piece.Color)
 	end
-	if mutationId == "Sombrio" and piece.Kind == "Eye" then
-		part.Color = SOMBER_EYE
+	local glow = if mutationId then GLOW_EYES[mutationId] else nil
+	if glow and piece.Kind == "Eye" then
+		part.Color = glow
 		part.Material = Enum.Material.Neon
 	end
 	if piece.Shape == "Ellipsoid" then
@@ -155,7 +166,7 @@ function AlienRigBuilder.Attach(body: BasePart, speciesId: string, mutationId: s
 	body:SetAttribute("Family", Species.ById[speciesId].Rig)
 	local parts = AlienMeshes[speciesId]
 	if parts then
-		local copies = AlienMeshTemplates.Clone(speciesId)
+		local copies = AlienMeshTemplates.Clone(speciesId, mutationId ~= nil and mutationId ~= "Gigante")
 		if copies then
 			attachMesh(body, parts, copies, mutationId)
 			AlienPaint.Skin(body)

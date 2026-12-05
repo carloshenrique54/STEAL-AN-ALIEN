@@ -156,6 +156,8 @@ executados por `shared/Util/Loader`.
   `AlienAnimationController` anima no cliente, só perto da câmera, sem mudar tamanho de peça.
 - Espécie em `Config/AlienMeshes` (hoje o Zorp) usa malha feita no Blender (`tools/blender`),
   baixada por `server/Aliens/AlienMeshTemplates`; o corpo por peças é a reserva.
+- O visual das mutações vale igual para todos os aliens (`MutationLooks`). Cenas de encontro,
+  captura e fuga são do cliente e respeitam a configuração "Cenas animadas".
 - Peça presa por `Motor6D` segue o corpo sozinha; só os enfeites ancorados de mutação (atributo
   `Local`) precisam ser movidos. Peça com atributo `Shade` é repintada por `Visual/AlienPaint`.
 

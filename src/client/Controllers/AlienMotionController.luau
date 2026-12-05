@@ -89,7 +89,12 @@ function AlienMotionController:Start()
 						local posed, hidden = pose(position)
 						position, transparency = posed, math.max(transparency, hidden)
 					end
-					alien.CFrame = CFrame.new(position) * CFrame.Angles(0, turn(alien, x, z, dt), 0)
+					local yaw = turn(alien, x, z, dt)
+					local face = alien:GetAttribute("FaceTo")
+					if typeof(face) == "Vector3" then
+						yaw = math.atan2(-face.X, -face.Z)
+					end
+					alien.CFrame = CFrame.new(position) * CFrame.Angles(0, yaw, 0)
 					alien.LocalTransparencyModifier = transparency
 					-- As peças presas por juntas seguem o corpo sozinhas; os enfeites de mutação
 					-- (ancorados) precisam ser levados.

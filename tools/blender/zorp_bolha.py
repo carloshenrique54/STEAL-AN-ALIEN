@@ -52,6 +52,24 @@ BUBBLE = 0.34
 group("Bubble", lambda: blob("Bolha", bubble_at, (BUBBLE,) * 3, "#CFF4FF", detail=3, roughness=0.05))
 group("BubbleShine", lambda: blob("Brilho", bubble_at + Vector((-0.38, -0.82, 0.42)) * BUBBLE, (BUBBLE * 0.17, BUBBLE * 0.08, BUBBLE * 0.17), WHITE, detail=2, glow=0.9))
 
+# Pele das mutações: o mesmo corpo em tons de cinza claro, para a cor da peça aparecer pura
+# (a cor do jogo multiplica a dos vértices: sobre o verde, o dourado saía verde-amarelado).
+for key in ("Trunk", "Tip"):
+    copies = []
+    for o in groups[key]:
+        copy = o.copy()
+        copy.data = o.data.copy()
+        bpy.context.collection.objects.link(copy)
+        values = [0.2126 * d.color[0] + 0.7152 * d.color[1] + 0.0722 * d.color[2] for d in copy.data.color_attributes["Col"].data]
+        # a pontinha tem uma cor só: usa a faixa do corpo
+        if key == "Trunk":
+            low, high = min(values), max(values)
+        for item, value in zip(copy.data.color_attributes["Col"].data, values):
+            shade = 0.62 + 0.38 * smooth(low, high, value)
+            item.color = (shade, shade, shade, 1)
+        copies.append(copy)
+    groups[key + "Plain"] = copies
+
 # assenta no chão
 lift = min(v.co.z for o in groups["Trunk"] for v in o.data.vertices) - 0.03
 for members in groups.values():
@@ -98,7 +116,7 @@ for tag in ("L", "R"):
         saved[o.name] = o
         for item in layer.data:
             item.color = (*ink, 1)
-for name, hidden in (("dormindo", ("EyeL", "EyeR")), ("acordado", ("ShutL", "ShutR", "Bubble", "BubbleShine"))):
+for name, hidden in (("dormindo", ("EyeL", "EyeR", "TrunkPlain", "TipPlain")), ("acordado", ("ShutL", "ShutR", "Bubble", "BubbleShine", "TrunkPlain", "TipPlain"))):
     for key, members in groups.items():
         for o in members:
             o.hide_render = key in hidden
@@ -111,7 +129,7 @@ for o in [o for o in bpy.context.collection.objects if o not in before]:
     bpy.data.objects.remove(o)
 
 # ---------------------------------------------------------------- exportação para o Roblox
-KEEP = {"Trunk": 0.7}
+KEEP = {"Trunk": 0.7, "TrunkPlain": 0.7}
 plain = bpy.data.materials.new("Cor")
 lines = ["return {"]
 total = 0

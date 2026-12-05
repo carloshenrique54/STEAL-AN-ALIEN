@@ -51,6 +51,94 @@ local function particles(
 	return emitter
 end
 
+type Aura = {
+	Color: Color3,
+	Edge: Color3,
+	-- 1 soma luz (brilho); 0 cobre (sombra).
+	Glow: number,
+	Texture: string,
+	Light: boolean,
+	-- Ajustes para auras que estouram no gráfico alto.
+	Fade: number?,
+	Rate: number?,
+	Brightness: number?,
+}
+
+local function rgb(r: number, g: number, b: number): Color3
+	return Color3.fromRGB(r, g, b)
+end
+
+local auras: { [string]: Aura } = {
+	Radioativo = {
+		Color = rgb(150, 255, 90),
+		Edge = rgb(30, 200, 60),
+		Glow = 1,
+		Texture = SMOKE,
+		Light = true,
+	},
+	Congelado = {
+		Color = rgb(230, 248, 255),
+		Edge = rgb(110, 190, 255),
+		Glow = 0.7,
+		Texture = SMOKE,
+		Light = true,
+	},
+	Sombrio = { Color = rgb(60, 10, 95), Edge = rgb(5, 0, 12), Glow = 0, Texture = SMOKE, Light = false },
+	Dourado = { Color = rgb(255, 215, 80), Edge = rgb(255, 150, 0), Glow = 1, Texture = SMOKE, Light = true },
+	Glitch = { Color = rgb(0, 235, 255), Edge = rgb(255, 40, 200), Glow = 1, Texture = SPARKLE, Light = true },
+	Cosmico = {
+		Color = rgb(150, 80, 230),
+		Edge = rgb(55, 20, 110),
+		Glow = 0.6,
+		Texture = SMOKE,
+		Light = true,
+		Fade = 0.82,
+		Rate = 0.5,
+		Brightness = 0.4,
+	},
+}
+
+-- Halo em volta do corpo, desenhado por trás dele (ZOffset) para não tapar a carinha.
+local function aura(body: Part, radius: number, spec: Aura)
+	local halo = particles(body, spec.Texture, spec.Color, radius * 2.8, 14 * (spec.Rate or 1))
+	halo.Name = "Aura"
+	halo.Color = ColorSequence.new(spec.Color, spec.Edge)
+	halo.Size = NumberSequence.new(radius * 2.3, radius * 3.3)
+	halo.Transparency = NumberSequence.new({
+		NumberSequenceKeypoint.new(0, 1),
+		NumberSequenceKeypoint.new(0.3, spec.Fade or (if spec.Glow > 0.5 then 0.55 else 0.12)),
+		NumberSequenceKeypoint.new(1, 1),
+	})
+	halo.LightEmission = spec.Glow
+	halo.LightInfluence = 0
+	halo.ZOffset = -radius * 1.1
+	halo.Lifetime = NumberRange.new(0.9, 1.4)
+	halo.Speed = NumberRange.new(0.1, 0.5)
+	halo.Rotation = NumberRange.new(0, 360)
+	halo.RotSpeed = NumberRange.new(-45, 45)
+	halo.LockedToPart = true
+
+	local wisps = particles(body, spec.Texture, spec.Color, radius * 0.65, 9 * (spec.Rate or 1))
+	wisps.Name = "AuraWisps"
+	wisps.Color = ColorSequence.new(spec.Color, spec.Edge)
+	wisps.LightEmission = spec.Glow
+	wisps.Transparency = NumberSequence.new(spec.Fade or 0.3, 1)
+	wisps.Shape = Enum.ParticleEmitterShape.Sphere
+	wisps.ShapeStyle = Enum.ParticleEmitterShapeStyle.Surface
+	wisps.Acceleration = Vector3.new(0, 2.5, 0)
+	wisps.SpreadAngle = Vector2.new(180, 180)
+
+	if spec.Light then
+		local light = Instance.new("PointLight")
+		light.Name = "AuraLight"
+		light.Color = spec.Color
+		light.Range = radius * 5
+		light.Brightness = spec.Brightness or 1.4
+		light.Shadows = false
+		light.Parent = body
+	end
+end
+
 local looks: { [string]: (body: Part, radius: number) -> () } = {
 	-- Verde-neon com bolhas subindo.
 	Radioativo = function(body)
@@ -109,24 +197,121 @@ local looks: { [string]: (body: Part, radius: number) -> () } = {
 		end
 		CollectionService:AddTag(body, "MutationFx")
 	end,
-	-- Corpo de galáxia com estrelas e um anel de energia girando.
+	-- Roxo de céu noturno pontilhado de estrelas, uma galáxia girando no alto, cometas com rastro e
+	-- planetinhas (animados no cliente). O que identifica a mutação é cor e peça, que aparecem em
+	-- qualquer gráfico; as partículas são só extra e ficam fracas para não estourar no gráfico alto.
 	Cosmico = function(body, radius)
-		body.Color = Color3.fromRGB(28, 14, 70)
-		local stars = particles(body, SPARKLE, Color3.fromRGB(255, 255, 255), 0.35, 14)
-		stars.Speed = NumberRange.new(0, 0.3)
-		for index = 1, 14 do
-			local angle = index / 14 * 2 * math.pi
-			local reach = radius + 0.9
-			local orb = bit(
-				body,
-				"Orbit",
-				Vector3.one * 0.35,
-				CFrame.new(math.cos(angle) * reach, 0, math.sin(angle) * reach),
-				Color3.fromRGB(150, 170, 255)
-			)
+		body.Color = Color3.fromRGB(78, 36, 140)
+		body.Material = Enum.Material.SmoothPlastic
+
+		local twinkles = particles(body, SPARKLE, Color3.new(1, 1, 1), 0.5, 5)
+		twinkles.Name = "Twinkles"
+		twinkles.Size = NumberSequence.new({
+			NumberSequenceKeypoint.new(0, 0),
+			NumberSequenceKeypoint.new(0.5, radius * 0.28),
+			NumberSequenceKeypoint.new(1, 0),
+		})
+		twinkles.LightEmission = 0.7
+		twinkles.Shape = Enum.ParticleEmitterShape.Sphere
+		twinkles.ShapeStyle = Enum.ParticleEmitterShapeStyle.Surface
+		twinkles.Speed = NumberRange.new(0)
+		twinkles.Lifetime = NumberRange.new(0.5, 1.2)
+		twinkles.LockedToPart = true
+		twinkles.ZOffset = radius * 1.1
+
+		local nebula = particles(body, SMOKE, Color3.fromRGB(215, 100, 230), radius, 3)
+		nebula.Name = "Nebula"
+		nebula.Size = NumberSequence.new(radius * 0.6, radius * 0.9)
+		nebula.Transparency = NumberSequence.new({
+			NumberSequenceKeypoint.new(0, 1),
+			NumberSequenceKeypoint.new(0.5, 0.85),
+			NumberSequenceKeypoint.new(1, 1),
+		})
+		nebula.LightEmission = 0.5
+		nebula.Shape = Enum.ParticleEmitterShape.Sphere
+		nebula.Speed = NumberRange.new(0)
+		nebula.RotSpeed = NumberRange.new(-60, 60)
+		nebula.Rotation = NumberRange.new(0, 360)
+		nebula.LockedToPart = true
+		nebula.ZOffset = radius
+
+		-- Quem leva estas peças é o MutationFxController (sem o atributo Local).
+		local function orbit(size: number, reach: number, height: number, angle: number, color: Color3): Part
+			local orb = bit(body, "Orbit", Vector3.one * size, CFrame.new(reach, height, 0), color)
 			orb.Shape = Enum.PartType.Ball
+			orb:SetAttribute("Local", nil)
 			orb:SetAttribute("Angle", angle)
 			orb:SetAttribute("Radius", reach)
+			orb:SetAttribute("Height", height)
+			return orb
+		end
+
+		local function spin(orb: Part, speed: number, tilt: Vector3)
+			orb:SetAttribute("Speed", speed)
+			orb:SetAttribute("Tilt", tilt)
+		end
+
+		local function trail(orb: Part, color: Color3)
+			local top = Instance.new("Attachment")
+			top.Position = Vector3.new(0, orb.Size.Y / 2, 0)
+			top.Parent = orb
+			local bottom = Instance.new("Attachment")
+			bottom.Position = -top.Position
+			bottom.Parent = orb
+			local tail = Instance.new("Trail")
+			tail.Attachment0 = top
+			tail.Attachment1 = bottom
+			tail.Color = ColorSequence.new(color, Color3.fromRGB(70, 40, 190))
+			tail.Transparency = NumberSequence.new(0.1, 1)
+			tail.WidthScale = NumberSequence.new(1, 0)
+			tail.Lifetime = 0.45
+			tail.LightEmission = 1
+			tail.LightInfluence = 0
+			tail.FaceCamera = true
+			tail.Parent = orb
+		end
+
+		local function comet(angle: number, speed: number, tilt: Vector3, color: Color3)
+			local orb = orbit(radius * 0.2, radius + 0.85, 0, angle, color)
+			spin(orb, speed, tilt)
+			trail(orb, color)
+		end
+		comet(0, 3.1, Vector3.new(0.45, 0, 0.25), Color3.fromRGB(120, 235, 255))
+		comet(2.1, -2.6, Vector3.new(-0.5, 0, -0.3), Color3.fromRGB(255, 110, 225))
+		comet(4.2, 2.2, Vector3.new(0.1, 0, -0.75), Color3.fromRGB(255, 230, 140))
+
+		local orange = orbit(radius * 0.34, radius + 1.25, -radius * 0.25, 0.8, Color3.fromRGB(255, 150, 70))
+		spin(orange, 0.9, Vector3.new(0.18, 0, 0.12))
+		local green = orbit(radius * 0.24, radius + 1.1, radius * 0.45, 3.9, Color3.fromRGB(80, 230, 190))
+		spin(green, -1.2, Vector3.new(-0.2, 0, 0.18))
+
+		-- Estrelas rentes à pele, em alturas e tamanhos variados.
+		local sizes = { 0.12, 0.07, 0.09, 0.06 }
+		for index = 1, 18 do
+			local height = radius * (-0.55 + 1.2 * (index - 1) / 17)
+			local reach = math.sqrt(math.max(0.05, 1 - (height / (radius * 1.05)) ^ 2)) * radius * 1.07
+			local star =
+				orbit(radius * sizes[index % #sizes + 1], reach, height, index * 2.4, Color3.new(1, 1, 1))
+			spin(star, 0.3, Vector3.zero)
+		end
+
+		-- Galáxia em espiral de dois braços sobre a cabeça.
+		local tilt = Vector3.new(0.32, 0, 0.18)
+		local height = radius * 1.45
+		spin(orbit(radius * 0.22, 0, height, 0, Color3.new(1, 1, 1)), 1.4, tilt)
+		for arm = 0, 1 do
+			for step = 1, 7 do
+				local part = step / 7
+				local color = Color3.fromRGB(240, 225, 255):Lerp(Color3.fromRGB(165, 105, 245), part)
+				local star = orbit(
+					radius * (0.14 - part * 0.085),
+					radius * (0.16 + part * 0.78),
+					height,
+					arm * math.pi + part * 3.6,
+					color
+				)
+				spin(star, 1.4, tilt)
+			end
 		end
 		CollectionService:AddTag(body, "MutationFx")
 	end,
@@ -136,6 +321,10 @@ function MutationLooks.Apply(body: Part, mutationId: string)
 	local look = looks[mutationId]
 	if look then
 		look(body, body.Size.Y / 2)
+	end
+	local spec = auras[mutationId]
+	if spec then
+		aura(body, body.Size.Y / 2, spec)
 	end
 end
 

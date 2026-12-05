@@ -1,5 +1,5 @@
 --!strict
--- Tela de configurações: volume e bipe do Detector. Abre pelo menu, pela tecla P ou pela
+-- Tela de configurações: volume, bipe do Detector e cenas animadas. Abre pelo menu, pela tecla P ou pela
 -- engrenagem no topo do Laboratório.
 
 local Players = game:GetService("Players")
@@ -75,7 +75,7 @@ local function buildWindow(playerGui: Instance): ScreenGui
 	shade.BorderSizePixel = 0
 	shade.Parent = gui
 
-	local height = Window.ContentTop + 2 * (ROW_HEIGHT + 8) + FOOTER_HEIGHT
+	local height = Window.ContentTop + 3 * (ROW_HEIGHT + 8) + FOOTER_HEIGHT
 	local panel = Window.new(gui, "Window", "Configurações", UDim2.fromOffset(400, height))
 	panel.Root.ZIndex = 2
 
@@ -91,6 +91,10 @@ local function buildWindow(playerGui: Instance): ScreenGui
 	local beep = row(panel.Root, "Beep", "Bipe do Detector", 2)
 	local detector = Window.Action(beep, "Detector", "", Colors.Positive)
 	Window.AtRight(detector, 8, TOGGLE_WIDTH)
+
+	local scenes = row(panel.Root, "Scenes", "Cenas animadas", 3)
+	local animations = Window.Action(scenes, "Animations", "", Colors.Positive)
+	Window.AtRight(animations, 8, TOGGLE_WIDTH)
 
 	local footer = Window.Text(
 		panel.Root,
@@ -115,7 +119,10 @@ local function buildWindow(playerGui: Instance): ScreenGui
 		SettingsState.StepVolume(1)
 	end)
 	detector.Root.Activated:Connect(SettingsState.ToggleDetectorSound)
+	animations.Root.Activated:Connect(SettingsState.ToggleAnimations)
 	SettingsState.Observe(function()
+		local scenesOn = SettingsState.Animations()
+		animations.Paint(if scenesOn then "LIGADO" else "DESLIGADO", Colors.Positive, scenesOn)
 		value.Text = `{SettingsState.Volume()}%`
 		local on = SettingsState.DetectorSound()
 		detector.Paint(if on then "LIGADO" else "DESLIGADO", Colors.Positive, on)

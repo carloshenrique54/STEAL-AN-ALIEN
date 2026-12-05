@@ -39,9 +39,11 @@ function Template.Create()
 			PackColor = "Orange",
 			Chosen = false,
 		},
+		Encounters = {},
 		Settings = {
 			Volume = 100,
 			DetectorSound = true,
+			Animations = true,
 		},
 		PlaytimeSeconds = 0,
 		LastSeen = 0,
