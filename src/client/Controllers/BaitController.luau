@@ -16,6 +16,7 @@ local InputMode = require(script.Parent.Parent.State.InputMode)
 local PullState = require(script.Parent.Parent.State.PullState)
 local TheftState = require(script.Parent.Parent.State.TheftState)
 local TouchSlots = require(script.Parent.Parent.State.TouchSlots)
+local Modal = require(script.Parent.Parent.UI.Modal)
 
 local BaitController = {}
 
@@ -78,7 +79,7 @@ function BaitController:Start()
 
 	-- Estoque por isca, replicado pelo servidor nos atributos BaitStock_<Id>.
 	local stock = scope:Value({} :: { [string]: number })
-	local shopOpen = scope:Value(false)
+	local shop = Modal.new("ShopHud", player:WaitForChild("PlayerGui"))
 	local function syncStock()
 		local counts: { [string]: number } = {}
 		for _, bait in Baits.List do
@@ -91,10 +92,6 @@ function BaitController:Start()
 	end
 	syncStock()
 
-	local function toggleShop()
-		shopOpen:set(not Fusion.peek(shopOpen))
-	end
-
 	-- Linha de um aparelho (compra única), abaixo das iscas.
 	local function gadgetRow(gadget: Gadgets.Gadget, order: number)
 		local owned = scope:Value(false)
@@ -105,7 +102,7 @@ function BaitController:Start()
 		sync()
 		return scope:New("Frame")({
 			Name = gadget.Id,
-			Size = UDim2.new(1, 0, 0, 46),
+			Size = UDim2.new(1, 0, 0, 48),
 			BackgroundTransparency = 1,
 			LayoutOrder = order,
 			[Children] = {
@@ -122,7 +119,7 @@ function BaitController:Start()
 					Name = "Buy",
 					AnchorPoint = Vector2.new(1, 0.5),
 					Position = UDim2.fromScale(1, 0.5),
-					Size = UDim2.fromOffset(110, 32),
+					Size = UDim2.fromOffset(110, 44),
 					BackgroundColor3 = scope:Computed(function(use)
 						return if use(owned)
 							then Color3.fromRGB(120, 126, 140)
@@ -157,7 +154,7 @@ function BaitController:Start()
 	local function buyButton(bait: Baits.Bait, quantity: number)
 		return scope:New("TextButton")({
 			Name = `Buy{quantity}`,
-			Size = UDim2.fromOffset(64, 32),
+			Size = UDim2.fromOffset(64, 44),
 			BackgroundColor3 = Color3.fromRGB(0, 229, 255),
 			Font = Enum.Font.FredokaOne,
 			TextSize = 14,
@@ -184,7 +181,7 @@ function BaitController:Start()
 		end
 		return scope:New("Frame")({
 			Name = bait.Id,
-			Size = UDim2.new(1, 0, 0, 46),
+			Size = UDim2.new(1, 0, 0, 48),
 			BackgroundTransparency = 1,
 			LayoutOrder = bait.Order,
 			[Children] = {
@@ -213,7 +210,7 @@ function BaitController:Start()
 	local rows: { any } = {
 		scope:New("UIListLayout")({ SortOrder = Enum.SortOrder.LayoutOrder, Padding = UDim.new(0, 4) }),
 		scope:New("UIPadding")({
-			PaddingTop = UDim.new(0, 36),
+			PaddingTop = UDim.new(0, 56),
 			PaddingLeft = UDim.new(0, 10),
 			PaddingRight = UDim.new(0, 10),
 		}),
@@ -224,7 +221,7 @@ function BaitController:Start()
 	for index, gadget in Gadgets.List do
 		table.insert(rows, gadgetRow(gadget, #Baits.List + index))
 	end
-	local shopHeight = 44 + (#Baits.List + #Gadgets.List) * 50
+	local shopHeight = 60 + (#Baits.List + #Gadgets.List) * 52
 
 	scope:New("ScreenGui")({
 		Name = "BaitHud",
@@ -305,63 +302,52 @@ function BaitController:Start()
 				TextColor3 = Color3.fromRGB(20, 24, 36),
 				Text = "LOJA",
 				Visible = touchButtons,
-				[OnEvent("Activated")] = toggleShop,
+				[OnEvent("Activated")] = shop.Toggle,
 				[Children] = { scope:New("UICorner")({ CornerRadius = UDim.new(0, 10) }) } :: any,
 			}),
 		},
 	})
 
-	scope:New("ScreenGui")({
-		Name = "ShopHud",
-		ResetOnSpawn = false,
-		ZIndexBehavior = Enum.ZIndexBehavior.Sibling,
-		-- Mesma camada das outras janelas, por cima do HUD.
-		DisplayOrder = 5,
-		Parent = player:WaitForChild("PlayerGui"),
+	scope:New("Frame")({
+		Name = "ShopPanel",
+		Parent = shop.Gui,
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = UDim2.fromScale(0.5, 0.5),
+		Size = UDim2.fromOffset(340, shopHeight),
+		Active = true,
+		BackgroundColor3 = Color3.fromRGB(20, 24, 36),
 		[Children] = {
-			scope:New("Frame")({
-				Name = "ShopPanel",
-				AnchorPoint = Vector2.new(0.5, 0.5),
-				Position = UDim2.fromScale(0.5, 0.45),
-				Size = UDim2.fromOffset(340, shopHeight),
-				Active = true,
-				BackgroundColor3 = Color3.fromRGB(20, 24, 36),
-				BackgroundTransparency = 0.1,
-				Visible = shopOpen,
-				[Children] = {
-					scope:New("UICorner")({ CornerRadius = UDim.new(0, 14) }),
-					scope:New("TextLabel")({
-						Size = UDim2.new(1, -50, 0, 32),
-						Position = UDim2.fromOffset(10, 2),
-						BackgroundTransparency = 1,
-						Font = Enum.Font.FredokaOne,
-						TextSize = 20,
-						TextXAlignment = Enum.TextXAlignment.Left,
-						TextColor3 = Color3.fromRGB(0, 229, 255),
-						Text = "Loja",
-					}),
-					scope:New("TextButton")({
-						Name = "Close",
-						AnchorPoint = Vector2.new(1, 0),
-						Position = UDim2.new(1, -8, 0, 4),
-						Size = UDim2.fromOffset(30, 28),
-						BackgroundColor3 = Color3.fromRGB(255, 90, 90),
-						Font = Enum.Font.FredokaOne,
-						TextSize = 16,
-						TextColor3 = Color3.new(1, 1, 1),
-						Text = "X",
-						[OnEvent("Activated")] = toggleShop,
-						[Children] = { scope:New("UICorner")({ CornerRadius = UDim.new(0, 8) }) } :: any,
-					}),
-					scope:New("Frame")({
-						Name = "Rows",
-						Size = UDim2.fromScale(1, 1),
-						BackgroundTransparency = 1,
-						[Children] = rows :: any,
-					}),
-				} :: any,
+			scope:New("UICorner")({ CornerRadius = UDim.new(0, 14) }),
+			scope:New("TextLabel")({
+				Size = UDim2.new(1, -70, 0, Modal.CloseSize),
+				Position = UDim2.fromOffset(10, 6),
+				BackgroundTransparency = 1,
+				Font = Enum.Font.FredokaOne,
+				TextSize = 20,
+				TextXAlignment = Enum.TextXAlignment.Left,
+				TextColor3 = Color3.fromRGB(0, 229, 255),
+				Text = "Loja",
 			}),
-		},
+			scope:New("TextButton")({
+				Name = "Close",
+				AnchorPoint = Vector2.new(1, 0),
+				Position = UDim2.new(1, -6, 0, 6),
+				Size = UDim2.fromOffset(Modal.CloseSize, Modal.CloseSize),
+				BackgroundColor3 = Color3.fromRGB(255, 90, 90),
+				Font = Enum.Font.FredokaOne,
+				TextSize = 20,
+				TextColor3 = Color3.new(1, 1, 1),
+				Text = "X",
+				[OnEvent("Activated")] = shop.Close,
+				[Children] = { scope:New("UICorner")({ CornerRadius = UDim.new(0, 8) }) } :: any,
+			}),
+			scope:New("Frame")({
+				Name = "Rows",
+				Size = UDim2.fromScale(1, 1),
+				BackgroundTransparency = 1,
+				[Children] = rows :: any,
+			}),
+		} :: any,
 	})
 
 	local function refreshFree()
@@ -386,7 +372,7 @@ function BaitController:Start()
 		elseif input.KeyCode == Enum.KeyCode.T then
 			cycle()
 		elseif input.KeyCode == Enum.KeyCode.B then
-			toggleShop()
+			shop.Toggle()
 		end
 	end)
 end

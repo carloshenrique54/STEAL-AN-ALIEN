@@ -85,7 +85,7 @@ local function show(parent: ScreenGui, amount: number, away: number, species: { 
 	local close = Widgets.Button(window, "Close", "OBA!", Colors.Yellow)
 	close.AnchorPoint = Vector2.new(0.5, 1)
 	close.Position = UDim2.new(0.5, 0, 1, -14)
-	close.Size = UDim2.fromOffset(160, 40)
+	close.Size = UDim2.fromOffset(160, 44)
 	close.TextSize = 20
 	close.Activated:Connect(function()
 		parent:ClearAllChildren()

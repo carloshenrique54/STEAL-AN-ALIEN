@@ -40,14 +40,14 @@ end
 local function row(parent: Instance, name: string, y: number)
 	local label = Widgets.FitLabel(parent, name, 17, Color3.new(1, 1, 1))
 	label.Position = UDim2.fromOffset(18, y)
-	label.Size = UDim2.new(1, -196, 0, 38)
+	label.Size = UDim2.new(1, -196, 0, 44)
 end
 
 local function control(parent: Instance, name: string, text: string, x: number, y: number, width: number)
 	local new = Widgets.Button(parent, name, text, Colors.Cyan)
 	new.AnchorPoint = Vector2.new(1, 0)
 	new.Position = UDim2.new(1, x, 0, y)
-	new.Size = UDim2.fromOffset(width, 38)
+	new.Size = UDim2.fromOffset(width, 44)
 	new.TextSize = 18
 	return new
 end
@@ -75,7 +75,7 @@ local function buildWindow(playerGui: Instance): ScreenGui
 	panel.Active = true
 	panel.AnchorPoint = Vector2.new(0.5, 0.5)
 	panel.Position = UDim2.fromScale(0.5, 0.5)
-	panel.Size = UDim2.fromOffset(360, 190)
+	panel.Size = UDim2.fromOffset(360, 204)
 	panel.BackgroundColor3 = Colors.Panel
 	panel.ZIndex = 2
 	Widgets.Round(panel, 14)
@@ -86,26 +86,23 @@ local function buildWindow(playerGui: Instance): ScreenGui
 	panel.Parent = gui
 
 	local title = Widgets.Label(panel, "CONFIGURAÇÕES", 20, Colors.Cyan)
-	title.Position = UDim2.fromOffset(18, 10)
-	title.Size = UDim2.new(1, -70, 0, 28)
+	title.Position = UDim2.fromOffset(18, 14)
+	title.Size = UDim2.new(1, -76, 0, 28)
 
-	local exit = control(panel, "Close", "X", -10, 8, 34)
-	exit.Size = UDim2.fromOffset(34, 30)
-	exit.BackgroundColor3 = Colors.Red
-	exit.TextColor3 = Color3.new(1, 1, 1)
+	local exit = Widgets.CloseButton(panel)
 
-	row(panel, "Som do jogo", 52)
-	local less = control(panel, "Less", "-", -132, 52, 42)
+	row(panel, "Som do jogo", 58)
+	local less = control(panel, "Less", "-", -132, 58, 44)
 	local value = Widgets.Label(panel, "", 17, Colors.Yellow)
 	value.Name = "Volume"
 	value.AnchorPoint = Vector2.new(1, 0)
-	value.Position = UDim2.new(1, -66, 0, 52)
-	value.Size = UDim2.fromOffset(60, 38)
+	value.Position = UDim2.new(1, -68, 0, 58)
+	value.Size = UDim2.fromOffset(58, 44)
 	value.TextXAlignment = Enum.TextXAlignment.Center
-	local more = control(panel, "More", "+", -18, 52, 42)
+	local more = control(panel, "More", "+", -18, 58, 44)
 
-	row(panel, "Bipe do Detector", 100)
-	local detector = control(panel, "Detector", "", -18, 100, 156)
+	row(panel, "Bipe do Detector", 112)
+	local detector = control(panel, "Detector", "", -18, 112, 156)
 
 	local footer = Widgets.FitLabel(panel, "As escolhas ficam salvas no seu perfil.", 13, Colors.Muted)
 	footer.Position = UDim2.new(0, 18, 1, -34)

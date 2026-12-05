@@ -19,6 +19,7 @@ local UpgradeLogic = require(ReplicatedStorage.Shared.Logic.Upgrades)
 local Format = require(ReplicatedStorage.Shared.Util.Format)
 local NetClient = require(script.Parent.Parent.Net.NetClient)
 local InputMode = require(script.Parent.Parent.State.InputMode)
+local Modal = require(script.Parent.Parent.UI.Modal)
 
 local CYAN = Color3.fromRGB(0, 229, 255)
 local YELLOW = Color3.fromRGB(255, 205, 40)
@@ -53,7 +54,7 @@ function LabController:Start()
 	local Children, OnEvent = Fusion.Children, Fusion.OnEvent
 
 	local player = Players.LocalPlayer
-	local open = scope:Value(false)
+	local modal = Modal.new("LabWindow", player:WaitForChild("PlayerGui"))
 	local touchButtons = scope:Value(false)
 	InputMode.Observe(function(value)
 		touchButtons:set(value)
@@ -80,10 +81,6 @@ function LabController:Start()
 	for _, kind in Upgrades.List do
 		levels[kind.Id] = scope:Value(1)
 		bind(`Upgrade_{kind.Id}`, levels[kind.Id], 1)
-	end
-
-	local function toggle()
-		open:set(not Fusion.peek(open))
 	end
 
 	local function row(kind: Upgrades.Kind)
@@ -115,7 +112,7 @@ function LabController:Start()
 				scope:New("TextButton")({
 					AnchorPoint = Vector2.new(1, 0.5),
 					Position = UDim2.fromScale(1, 0.5),
-					Size = UDim2.fromScale(0.36, 0.7),
+					Size = UDim2.new(0.36, 0, 0, 46),
 					Font = Enum.Font.FredokaOne,
 					TextSize = 14,
 					TextColor3 = Color3.fromRGB(20, 24, 36),
@@ -173,7 +170,7 @@ function LabController:Start()
 				scope:New("TextButton")({
 					AnchorPoint = Vector2.new(1, 0.5),
 					Position = UDim2.fromScale(1, 0.5),
-					Size = UDim2.fromScale(0.36, 0.7),
+					Size = UDim2.new(0.36, 0, 0, 46),
 					Font = Enum.Font.FredokaOne,
 					TextSize = 14,
 					TextColor3 = Color3.fromRGB(20, 24, 36),
@@ -224,7 +221,7 @@ function LabController:Start()
 				scope:New("TextButton")({
 					AnchorPoint = Vector2.new(1, 0.5),
 					Position = UDim2.fromScale(1, 0.5),
-					Size = UDim2.fromScale(0.36, 0.7),
+					Size = UDim2.new(0.36, 0, 0, 46),
 					Font = Enum.Font.FredokaOne,
 					TextSize = 14,
 					TextColor3 = Color3.fromRGB(20, 24, 36),
@@ -285,65 +282,65 @@ function LabController:Start()
 				TextColor3 = PANEL,
 				Text = "LABORATÓRIO",
 				Visible = touchButtons,
-				[OnEvent("Activated")] = toggle,
+				[OnEvent("Activated")] = modal.Toggle,
 				[Children] = { scope:New("UICorner")({ CornerRadius = UDim.new(0, 10) }) } :: any,
-			}),
-			scope:New("Frame")({
-				Name = "LabPanel",
-				AnchorPoint = Vector2.new(0.5, 0.5),
-				Position = UDim2.fromScale(0.5, 0.45),
-				-- Em telas baixas (celular) o painel encolhe e a lista rola.
-				Size = UDim2.new(0, 400, 0.7, 0),
-				BackgroundColor3 = PANEL,
-				BackgroundTransparency = 0.1,
-				Active = true,
-				Visible = open,
-				[Children] = {
-					scope:New("UICorner")({ CornerRadius = UDim.new(0, 14) }),
-					scope:New("UISizeConstraint")({ MaxSize = Vector2.new(400, 450) }),
-					scope:New("TextLabel")({
-						Size = UDim2.new(1, -50, 0, 32),
-						Position = UDim2.fromOffset(12, 4),
-						BackgroundTransparency = 1,
-						Font = Enum.Font.FredokaOne,
-						TextSize = 20,
-						TextXAlignment = Enum.TextXAlignment.Left,
-						TextColor3 = CYAN,
-						Text = "Laboratório",
-					}),
-					scope:New("TextButton")({
-						Name = "Close",
-						AnchorPoint = Vector2.new(1, 0),
-						Position = UDim2.new(1, -8, 0, 4),
-						Size = UDim2.fromOffset(30, 28),
-						BackgroundColor3 = Color3.fromRGB(255, 90, 90),
-						Font = Enum.Font.FredokaOne,
-						TextSize = 16,
-						TextColor3 = Color3.new(1, 1, 1),
-						Text = "X",
-						[OnEvent("Activated")] = toggle,
-						[Children] = { scope:New("UICorner")({ CornerRadius = UDim.new(0, 8) }) } :: any,
-					}),
-					scope:New("ScrollingFrame")({
-						Name = "Rows",
-						Position = UDim2.fromOffset(0, 40),
-						Size = UDim2.new(1, 0, 1, -48),
-						BackgroundTransparency = 1,
-						BorderSizePixel = 0,
-						CanvasSize = UDim2.fromOffset(0, 0),
-						AutomaticCanvasSize = Enum.AutomaticSize.Y,
-						ScrollingDirection = Enum.ScrollingDirection.Y,
-						ScrollBarThickness = 6,
-						[Children] = rows :: any,
-					}),
-				} :: any,
 			}),
 		},
 	})
 
+	scope:New("Frame")({
+		Name = "LabPanel",
+		Parent = modal.Gui,
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = UDim2.fromScale(0.5, 0.5),
+		-- Em telas baixas (celular) o painel ocupa a altura toda e a lista rola.
+		Size = UDim2.new(0, 460, 1, -8),
+		BackgroundColor3 = PANEL,
+		Active = true,
+		[Children] = {
+			scope:New("UICorner")({ CornerRadius = UDim.new(0, 14) }),
+			scope:New("UISizeConstraint")({ MaxSize = Vector2.new(460, 450) }),
+			scope:New("TextLabel")({
+				Size = UDim2.new(1, -70, 0, Modal.CloseSize),
+				Position = UDim2.fromOffset(12, 6),
+				BackgroundTransparency = 1,
+				Font = Enum.Font.FredokaOne,
+				TextSize = 20,
+				TextXAlignment = Enum.TextXAlignment.Left,
+				TextColor3 = CYAN,
+				Text = "Laboratório",
+			}),
+			scope:New("TextButton")({
+				Name = "Close",
+				AnchorPoint = Vector2.new(1, 0),
+				Position = UDim2.new(1, -6, 0, 6),
+				Size = UDim2.fromOffset(Modal.CloseSize, Modal.CloseSize),
+				BackgroundColor3 = Color3.fromRGB(255, 90, 90),
+				Font = Enum.Font.FredokaOne,
+				TextSize = 20,
+				TextColor3 = Color3.new(1, 1, 1),
+				Text = "X",
+				[OnEvent("Activated")] = modal.Close,
+				[Children] = { scope:New("UICorner")({ CornerRadius = UDim.new(0, 8) }) } :: any,
+			}),
+			scope:New("ScrollingFrame")({
+				Name = "Rows",
+				Position = UDim2.fromOffset(0, 56),
+				Size = UDim2.new(1, 0, 1, -62),
+				BackgroundTransparency = 1,
+				BorderSizePixel = 0,
+				CanvasSize = UDim2.fromOffset(0, 0),
+				AutomaticCanvasSize = Enum.AutomaticSize.Y,
+				ScrollingDirection = Enum.ScrollingDirection.Y,
+				ScrollBarThickness = 6,
+				[Children] = rows :: any,
+			}),
+		} :: any,
+	})
+
 	UserInputService.InputBegan:Connect(function(input, processed)
 		if not processed and input.KeyCode == Enum.KeyCode.L then
-			toggle()
+			modal.Toggle()
 		end
 	end)
 end

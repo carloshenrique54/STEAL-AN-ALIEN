@@ -11,6 +11,7 @@ local Rarities = require(ReplicatedStorage.Shared.Config.Rarities)
 local Species = require(ReplicatedStorage.Shared.Config.Species)
 local Catalog = require(ReplicatedStorage.Shared.Logic.Catalog)
 local InputMode = require(script.Parent.Parent.State.InputMode)
+local Modal = require(script.Parent.Parent.UI.Modal)
 local Widgets = require(script.Parent.Parent.UI.Widgets)
 
 local Colors = Widgets.Colors
@@ -72,8 +73,8 @@ function CatalogController:Start()
 	gui.Name = "CatalogHud"
 	gui.ResetOnSpawn = false
 	gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
-	gui.DisplayOrder = 5
 	gui.Parent = player:WaitForChild("PlayerGui")
+	local modal = Modal.new("CatalogWindow", player:WaitForChild("PlayerGui"))
 
 	local openButton = Widgets.Button(gui, "CatalogButton", "CATÁLOGO", Colors.Cyan)
 	-- Na linha da LOJA (ver BaitController).
@@ -91,30 +92,25 @@ function CatalogController:Start()
 	window.Size = UDim2.fromScale(0.94, 0.94)
 	window.BackgroundColor3 = Colors.Panel
 	window.Active = true
-	window.Visible = false
-	window.Parent = gui
+	window.Parent = modal.Gui
 	Widgets.Round(window, 14)
 	local limit = Instance.new("UISizeConstraint")
 	limit.MaxSize = Vector2.new(660, 440)
 	limit.Parent = window
 
 	local title = Widgets.Label(window, "Catálogo de Espécies", 20, Colors.Cyan)
-	title.Position = UDim2.fromOffset(14, 8)
+	title.Position = UDim2.fromOffset(14, 16)
 	title.Size = UDim2.new(0.6, 0, 0, 24)
 	local total = Widgets.Label(window, "", 15, Colors.Yellow)
 	total.TextXAlignment = Enum.TextXAlignment.Right
 	total.AnchorPoint = Vector2.new(1, 0)
-	total.Position = UDim2.new(1, -52, 0, 10)
+	total.Position = UDim2.new(1, -60, 0, 18)
 	total.Size = UDim2.fromOffset(180, 20)
-	local close = Widgets.Button(window, "Close", "X", Colors.Red)
-	close.AnchorPoint = Vector2.new(1, 0)
-	close.Position = UDim2.new(1, -8, 0, 6)
-	close.Size = UDim2.fromOffset(32, 28)
-	close.TextColor3 = Color3.new(1, 1, 1)
+	local close = Widgets.CloseButton(window)
 
 	local header = Instance.new("Frame")
 	header.BackgroundTransparency = 1
-	header.Position = UDim2.fromOffset(8, 38)
+	header.Position = UDim2.fromOffset(8, 52)
 	header.Size = UDim2.new(1, -22, 0, 20)
 	header.Parent = window
 	for index, column in columns do
@@ -127,8 +123,8 @@ function CatalogController:Start()
 	end
 
 	local list = Instance.new("ScrollingFrame")
-	list.Position = UDim2.fromOffset(8, 60)
-	list.Size = UDim2.new(1, -16, 1, -68)
+	list.Position = UDim2.fromOffset(8, 74)
+	list.Size = UDim2.new(1, -16, 1, -82)
 	list.BackgroundTransparency = 1
 	list.BorderSizePixel = 0
 	list.CanvasSize = UDim2.fromOffset(0, 0)
@@ -165,14 +161,11 @@ function CatalogController:Start()
 	end
 	count()
 
-	local function toggle()
-		window.Visible = not window.Visible
-	end
-	openButton.Activated:Connect(toggle)
-	close.Activated:Connect(toggle)
+	openButton.Activated:Connect(modal.Toggle)
+	close.Activated:Connect(modal.Close)
 	UserInputService.InputBegan:Connect(function(input, processed)
 		if not processed and input.KeyCode == Enum.KeyCode.K then
-			toggle()
+			modal.Toggle()
 		end
 	end)
 end

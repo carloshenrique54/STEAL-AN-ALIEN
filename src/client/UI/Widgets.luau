@@ -5,6 +5,8 @@
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
 
+local Modal = require(script.Parent.Modal)
+
 local Widgets = {}
 
 Widgets.Colors = table.freeze({
@@ -78,6 +80,17 @@ function Widgets.Button(parent: Instance, name: string, content: string, color: 
 	new.Text = content
 	new.Parent = parent
 	Widgets.Round(new, 8)
+	return new
+end
+
+-- O "X" no canto de cima das janelas, no tamanho mínimo para o dedo.
+function Widgets.CloseButton(parent: Instance): TextButton
+	local new = Widgets.Button(parent, "Close", "X", Colors.Red)
+	new.AnchorPoint = Vector2.new(1, 0)
+	new.Position = UDim2.new(1, -6, 0, 6)
+	new.Size = UDim2.fromOffset(Modal.CloseSize, Modal.CloseSize)
+	new.TextSize = 20
+	new.TextColor3 = Color3.new(1, 1, 1)
 	return new
 end
 
@@ -173,14 +186,9 @@ function Widgets.ListPanel(spec: PanelSpec): ListPanel
 		title.Size = UDim2.new(1, -60, 0, 24)
 		local subtitle = Widgets.FitLabel(new, spec.Subtitle, 13, Color3.new(1, 1, 1))
 		subtitle.Position = UDim2.fromOffset(14, 32)
-		subtitle.Size = UDim2.new(1, -28, 0, 18)
+		subtitle.Size = UDim2.new(1, -70, 0, 18)
 
-		local exit = Widgets.Button(new, "Close", "X", Colors.Red)
-		exit.AnchorPoint = Vector2.new(1, 0)
-		exit.Position = UDim2.new(1, -8, 0, 8)
-		exit.Size = UDim2.fromOffset(32, 30)
-		exit.TextColor3 = Color3.new(1, 1, 1)
-		exit.Activated:Connect(close)
+		Widgets.CloseButton(new).Activated:Connect(close)
 
 		local rows = Instance.new("ScrollingFrame")
 		rows.Name = "Rows"

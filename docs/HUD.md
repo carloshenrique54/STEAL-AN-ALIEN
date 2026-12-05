@@ -1,0 +1,148 @@
+# Refino da HUD
+
+Situação (04/12/2026): rascunho aprovado; o passo 1 da ordem de trabalho está feito e as
+melhorias tiradas dos exemplos esperam aprovação. A nota abaixo é a de antes.
+
+## Passo 1: janelas por cima da HUD (feito)
+
+- `client/UI/Modal`: Laboratório, Loja e Catálogo abrem em `DisplayOrder` 10, com véu que
+  escurece a HUD, segura os toques e fecha ao ser tocado; uma janela por vez. Um puxão ou um
+  alarme de roubo que comece fecha a janela.
+- Fechar 44×44 em todas as janelas (`Widgets.CloseButton`); botões de compra e de
+  configuração com 44 px ou mais de altura.
+- Telas novas: `LabWindow`, `CatalogWindow` e `ShopHud` (a antiga `LabHud` e a `CatalogHud`
+  ficaram só com os botões).
+- Testado no Studio: no simulador, abrir e ler o Laboratório (3 linhas visíveis, antes cerca
+  de 1,5), tocar dentro (não fecha) e fora (fecha), comprar o radar na Loja, abrir Catálogo e
+  Configurações; no PC, L seguido de B troca de janela. Não testado: fechar por puxão ou por
+  alarme, aparelho de verdade.
+
+## Exemplos olhados e melhorias propostas (aguardando aprovação)
+
+Referências no Game UI Database, só como ideia de organização (nada de copiar arte ou layout):
+- Slime Rancher 2: moeda numa pílula clara com ícone; itens em espaços com quantidade; pouca
+  coisa na tela.
+- Brawl Stars (celular): contorno escuro grosso; uma única ação enorme; menus como ícone com
+  nome nas laterais.
+
+Propostas sobre o rascunho:
+1. Gosma numa pílula com a gota saltando para fora.
+2. Mochila como espaços que enchem (2, 4 ou 6), no lugar do texto "1/2".
+3. ARPÃO como única ação grande; ISCA com a quantidade num selo e a troca num botão redondo de
+   44 px com a cor da próxima isca (menos tela que a faixa de 96×44).
+4. Menus quadrados, ícone em cima e nome embaixo.
+5. Ao coletar, a Gosma voa até o contador (pedido do GDD, seção 13).
+
+Skills vistas: `rbx-device-simulator-lua` (já vem no Studio; útil para testar mais aparelhos).
+Não instalar a "Stud UI Clean Roblox": o estilo foi medido de um jogo já publicado.
+
+## Nota de antes: 13/36 (régua da skill `roblox-ui-review`: abaixo de 20 = refazer o visual)
+
+"Refazer" vale para a aparência e o arranjo. As regras no servidor e a lógica pura ficam.
+
+| # | Categoria | Nota | Motivo |
+|---|---|---|---|
+| 1 | Identidade | 1 | Painéis azul-escuros com ciano; o GDD pede botões grandes, contorno preto grosso e cor por função |
+| 2 | Hierarquia | 1 | Gosma e ARPÃO aparecem primeiro, mas a Gosma é um número sem nome e disputa com 7–8 botões |
+| 3 | Layout | 1 | Janela do Laboratório por baixo da HUD no celular; lista de controles cobre a Mochila |
+| 4 | Tipografia | 1 | 1 fonte, porém 7 tamanhos no celular e texto de 11 px no radar |
+| 5 | Cor e contraste | 1 | Cores repetidas em 14 arquivos; letreiros do mundo atravessam os painéis translúcidos |
+| 6 | Componentes | 1 | Só as janelas de lista compartilham peças; o balão do tutorial é de outro estilo |
+| 7 | Celular | 1 | Botões abaixo de 44 px, HUD em 26% da tela (35% com radar), Laboratório quase ilegível |
+| 8 | Controle e teclado | 1 | Teclado completo; nada de controle de videogame (visto só no código) |
+| 9 | Movimento e resposta | 1 | Contador e minigame animam; janelas abrem secas; ignora "reduzir movimento" |
+| 10 | Textos | 2 | Dados reais, verbos curtos |
+| 11 | Acessibilidade | 0 | Nenhuma leitura de movimento reduzido, transparência ou tamanho de texto do jogador |
+| 12 | Código e segurança | 2 | Cliente só manda intenção; falta um tema único de interface |
+
+Medido no Studio: PC 1485×583 e simulador `samsung_galaxy_a06` (705×338). Não visto: linter da
+skill (não instalado), controle de videogame, aparelho de verdade, servidor publicado, estados de
+puxão, roubo e evento.
+
+## Achados
+
+Bloqueio
+- `LabHud` tem `DisplayOrder` 0: no celular, Gosma, ARPÃO, isca e radar ficam por cima do
+  Laboratório, que passa a ocupar 64% da tela com 17 botões visíveis.
+
+Graves
+- Alvos abaixo de 44 px: fechar das janelas (30×28 a 34×30), LOJA, CATÁLOGO, RADAR, CONFIG,
+  LABORATÓRIO (36 de altura), botão do balão (86×22).
+- 7 botões fixos no celular, 8 com o radar (GDD: no máximo 5 elementos fixos).
+- Radar no terço central da tela (21% do centro).
+- Gosma sem nome nem ícone; "pronta" e Gosma/s minúsculas.
+- Símbolos no lugar de ícones: `✓` (Catálogo), `▲` (evento e roubo), `★` (roubo e mutação),
+  `▼` (tutorial), `◀ ▶` (puxão), `▶▶` (pular a abertura).
+- Loja sem véu atrás: a HUD continua viva em volta e cobre parte dela.
+
+Menores
+- Raios de canto 1, 2, 3, 4, 8, 10, 12, 14; traços 1, 2 e 3.
+- Letreiros "TRAVA PRONTA" e "Câmara de Mutação" aparecem através dos painéis.
+- Muitos objetos com nome padrão (`Frame`, `TextLabel`), difíceis de testar.
+
+Manter
+- Botões de caça agrupados no pulo (`Logic/TouchLayout`).
+- Teclado sem botões na tela, com a lista na tecla H.
+- Confirmação em dois toques (`Widgets.Confirmed`) e janela que fecha ao se afastar.
+
+## Briefing
+
+### O jogo
+- Em uma frase: cientista caça aliens, cuida do laboratório e rouba o dos outros.
+- A cada 10 s: andar, olhar o sinal, jogar isca ou arpoar, conferir a Gosma.
+- Público: 9–16 anos. Plataforma que manda: celular na horizontal; PC em seguida.
+
+### Direção
+- Material: plástico de brinquedo de laboratório (GDD: contorno preto grosso, branco-gelo, cinza
+  metálico, faixa amarelo/preto, neon ciano; "telas escuras prejudicam a leitura no celular").
+- Forma: cantos de 8 e 14. Traços de 3 e 2 px.
+- Profundidade: "lábio" preto embaixo do botão, que afunda ao tocar.
+- Fonte: FredokaOne em tudo. Tamanhos: 12, 14, 16, 20, 32.
+- Assinatura: faixa de segurança amarelo/preto no topo de toda janela.
+- Não fazer: brilho neon em volta de painel, degradê, botão pulsando parado.
+
+### Cores
+| Papel | RGB | De onde vem |
+|---|---|---|
+| surface | 236, 242, 247 | GDD: branco-gelo |
+| surfaceRaised | 196, 208, 222 | GDD: cinza metálico |
+| line | 14, 16, 22 | GDD: contorno preto |
+| text | 20, 24, 36 | `Widgets.Colors.Panel` |
+| textMuted | 74, 84, 108 | versão clara do texto |
+| accent | 0, 229, 255 | GDD: neon ciano |
+| onAccent | 20, 24, 36 | texto |
+| positive | 150, 255, 90 | ganhar (GDD) |
+| warning | 255, 205, 40 | comprar (GDD) e faixa de segurança |
+| danger | 255, 90, 90 | perigo (GDD) |
+
+### HUD fixo (celular)
+| Lugar | Elemento |
+|---|---|
+| Topo direito | Gosma com ícone e nome, Gosma/s e "pronta" |
+| Abaixo da Gosma | Mochila (informação, não é botão) |
+| Topo esquerdo | LAB, LOJA, CATÁLOGO (64×48) |
+| Esquerda, acima do analógico | Radar pequeno (88×88); tocar guarda, tocar de novo tira |
+| Volta do pulo | ARPÃO, ISCA e troca de isca (96×44) |
+| Topo centro | Só quando há aviso: evento, tutorial, puxão |
+
+- Saem da tela: RADAR (o próprio radar é o botão) e CONFIG (engrenagem no topo do Laboratório;
+  no teclado a tecla P continua).
+- 6 botões fixos (a troca de isca precisa de alvo próprio; um toque longo ficaria escondido).
+- Cobertura calculada do rascunho: cerca de 18% sem radar e 22% com radar (hoje 26% e 35%). O
+  orçamento de 15% da skill não fecha com os 3 botões do GDD mais a caça. Medir depois de feito.
+
+### Janelas
+Uma peça só para todas: véu escurecendo a HUD, `DisplayOrder` acima dela, fechar 44×44, uma ação
+principal por linha, preço que falta escrito no botão desligado.
+
+## Ordem de trabalho (depois de aprovado)
+
+1. Janelas por cima da HUD, com véu e fechar 44×44 (resolve o bloqueio).
+2. Tema e peças em `src/client/UI`, trocando as cores repetidas.
+3. HUD nova no celular e no PC.
+4. Laboratório, Loja, Catálogo e Configurações nas peças novas.
+5. Ícones montados com peças da interface no lugar dos símbolos.
+6. Movimento reduzido, transparência e tamanho de texto do jogador.
+
+Fora deste refino: "Voltar para a base" (está no GDD, mas é recurso novo, com regra no servidor),
+controle de videogame, artes e sons finais.

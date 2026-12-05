@@ -171,6 +171,9 @@ executados por `shared/Util/Loader`.
   `Logic/Mutation.Reel` (puro, testado; tempos em `MutationChamber.Reel`), que desacelera e para
   no resultado `HoldSeconds` antes do fim.
 - Janelas de lista usam `client/UI/Widgets`. Detalhes em `docs/MUTACAO.md`. Debug: `/mutacoes [n]`.
+- Janela que o jogador abre de qualquer lugar (Laboratório, Loja, Catálogo) usa `client/UI/Modal`
+  (véu, acima do HUD, uma por vez); fechar sempre com `Modal.CloseSize` (`Widgets.CloseButton`).
+  Refino da HUD em `docs/HUD.md`.
 
 ## Roubo e defesa (Etapa 7)
 - Detalhes, decisões e roteiro de teste em `docs/ROUBO.md`. Números em `Config/Security`.
