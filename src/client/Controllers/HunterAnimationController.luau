@@ -28,6 +28,15 @@ local JOINTS: { [string]: string } = {
 	LeftFoot = "LeftAnkle",
 }
 
+-- Prioridades de emote e de ação. Comparar por número não serve: Core, a do andar e do parado do
+-- Roblox, vale 1000, acima de todas.
+local ACTIONS: { [Enum.AnimationPriority]: boolean } = {
+	[Enum.AnimationPriority.Action] = true,
+	[Enum.AnimationPriority.Action2] = true,
+	[Enum.AnimationPriority.Action3] = true,
+	[Enum.AnimationPriority.Action4] = true,
+}
+
 -- Pastas do script Animate do Roblox cujas animações não são cobertas.
 local EMOTES = { "dance", "dance2", "dance3", "wave", "point", "laugh", "cheer" }
 
@@ -56,7 +65,7 @@ local function isEmoting(character: Model, humanoid: Humanoid): boolean
 	end
 	for _, track in animator:GetPlayingAnimationTracks() do
 		-- Emotes do catálogo tocam acima do andar e do parado.
-		if track.Priority.Value >= Enum.AnimationPriority.Action.Value and track.WeightTarget > 0 then
+		if ACTIONS[track.Priority] and track.WeightTarget > 0 then
 			return true
 		end
 		local animation = track.Animation
