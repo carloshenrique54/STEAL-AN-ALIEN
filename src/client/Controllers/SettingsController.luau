@@ -1,5 +1,5 @@
 --!strict
--- Configurações: volume, bipe do Detector e cenas animadas. No jogo são uma aba do menu do
+-- Configurações: sons, volume, bipe do Detector e cenas animadas. No jogo são uma aba do menu do
 -- relógio (tecla P); na tela inicial, uma janela própria por cima do menu.
 
 local Players = game:GetService("Players")
@@ -17,8 +17,13 @@ local ROW_HEIGHT = 56
 local STEP_WIDTH = 52
 local VALUE_WIDTH = 60
 local TOGGLE_WIDTH = STEP_WIDTH * 2 + VALUE_WIDTH
--- A janela da tela inicial no tamanho que mostra os três ajustes; em tela baixa a lista rola.
-local WINDOW_SIZE = Vector2.new(440, 320)
+-- A janela da tela inicial; em tela baixa a lista rola.
+local WINDOW_SIZE = Vector2.new(440, 430)
+local SOUND_ROWS = {
+	{ Name = "Sound", Title = "Som", Order = 1 },
+	{ Name = "CaptureSound", Title = "Música da captura", Order = 3 },
+	{ Name = "EffectSounds", Title = "Sons de efeitos", Order = 4 },
+}
 local TIP = "Ajuste do seu jeito, chefe. Fica salvo no seu perfil."
 
 local SettingsController = {}
@@ -46,7 +51,7 @@ local function step(card: Frame, name: string, icon: string, offset: number): Wi
 	return button
 end
 
--- Os três ajustes, numa lista de cartões dentro de `content`.
+-- Os ajustes, numa lista de cartões dentro de `content`.
 local function controls(content: Instance)
 	local list = Window.List(content, 0, 0)
 	list.Position = UDim2.fromOffset(0, 0)
@@ -63,8 +68,20 @@ local function controls(content: Instance)
 		return card
 	end
 
-	local sound = row("Sound", 1)
-	title(sound, "Som do jogo")
+	local toggles: { [string]: Window.Action } = {}
+	for _, entry in SOUND_ROWS do
+		local card = row(entry.Name, entry.Order)
+		title(card, entry.Title)
+		local button = Window.Action(card, "Toggle", "", Colors.Positive)
+		Window.AtRight(button, 8, TOGGLE_WIDTH)
+		button.Root.Activated:Connect(function()
+			SettingsState.ToggleSound(entry.Name)
+		end)
+		toggles[entry.Name] = button
+	end
+
+	local sound = row("Volume", 2)
+	title(sound, "Volume")
 	local less = step(sound, "Less", "Minus", 8 + STEP_WIDTH + VALUE_WIDTH)
 	local value = Window.Text(sound, "Volume", "", Theme.TextSize.Body, Colors.Light)
 	value.TextXAlignment = Enum.TextXAlignment.Center
@@ -73,12 +90,12 @@ local function controls(content: Instance)
 	value.Size = UDim2.new(0, VALUE_WIDTH, 1, 0)
 	local more = step(sound, "More", "Plus", 8)
 
-	local beep = row("Beep", 2)
+	local beep = row("Beep", 5)
 	title(beep, "Bipe do Detector")
 	local detector = Window.Action(beep, "Detector", "", Colors.Positive)
 	Window.AtRight(detector, 8, TOGGLE_WIDTH)
 
-	local scenes = row("Scenes", 3)
+	local scenes = row("Scenes", 6)
 	title(scenes, "Cenas animadas")
 	local animations = Window.Action(scenes, "Animations", "", Colors.Positive)
 	Window.AtRight(animations, 8, TOGGLE_WIDTH)
@@ -92,6 +109,10 @@ local function controls(content: Instance)
 	detector.Root.Activated:Connect(SettingsState.ToggleDetectorSound)
 	animations.Root.Activated:Connect(SettingsState.ToggleAnimations)
 	SettingsState.Observe(function()
+		for name, button in toggles do
+			local playing = SettingsState.SoundOn(name)
+			button.Paint(if playing then "LIGADO" else "DESLIGADO", Colors.Positive, playing)
+		end
 		local scenesOn = SettingsState.Animations()
 		animations.Paint(if scenesOn then "LIGADO" else "DESLIGADO", Colors.Positive, scenesOn)
 		value.Text = `{SettingsState.Volume()}%`

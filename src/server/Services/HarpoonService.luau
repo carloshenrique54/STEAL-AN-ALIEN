@@ -88,10 +88,12 @@ local function buildRayParams(): RaycastParams
 	return params
 end
 
--- O momento da caçada, para cada tela pôr a pose no caçador.
-local function showAct(player: Player, act: string)
-	player:SetAttribute("HuntActAt", Workspace:GetServerTimeNow())
+-- O momento da caçada, para cada tela pôr a pose no caçador e os efeitos no ponto `aim`.
+local function showAct(player: Player, act: string, aim: Vector3)
+	player:SetAttribute("HuntAim", aim)
 	player:SetAttribute("HuntAct", act)
+	-- Por último: é a mudança dele que os clientes escutam.
+	player:SetAttribute("HuntActAt", Workspace:GetServerTimeNow())
 end
 
 local function miss(player: Player, now: number)
@@ -127,7 +129,7 @@ local function startPull(player: Player, data: any, spot: HuntService.Spot)
 		LastSentAt = now,
 		LastRevision = game:GetRevision(),
 	}
-	showAct(player, "Pull")
+	showAct(player, "Pull", HuntService:GetAlienPosition(spot) or alien.Position)
 	NetServer.Send(player, "HarpoonResult", true)
 	NetServer.Send(player, "PullStarted", alien, species.Behavior, game.Setup, game:GetState())
 end
@@ -187,7 +189,10 @@ local function onFire(player: Player, ...: any)
 	local spot = if targetId then HuntService:GetSpots()[targetId] else nil
 	-- Claim é atômico: se outro caçador arpoou no mesmo instante, este falha.
 	if not spot or not HuntService:Claim(spot, player) then
-		showAct(player, "Shot")
+		-- Onde o tiro errado acaba (só visual).
+		local reach = direction * Harpoon.Range
+		local blocked = Workspace:Raycast(origin, reach, params)
+		showAct(player, "Shot", if blocked then blocked.Position else origin + reach)
 		miss(player, now)
 		return
 	end
@@ -209,6 +214,10 @@ local function finish(player: Player, result: string)
 		return
 	end
 	active[player] = nil
+	-- Lido antes de o alien sumir ou voltar ao esconderijo.
+	local alien = entry.Spot.Alien
+	local last = HuntService:GetAlienPosition(entry.Spot)
+		or (if alien then alien.Position else player:GetAttribute("HuntAim") :: Vector3)
 	local perfect = result == "Captured" and entry.Game:IsPerfect()
 	local bonus = 0
 
@@ -258,7 +267,11 @@ local function finish(player: Player, result: string)
 		cooldownUntil[player] = os.clock() + cooldown
 		NetServer.Send(player, "Notice", text)
 	end
-	showAct(player, if result ~= "Captured" then "Escaped" elseif perfect then "Perfect" else "Captured")
+	showAct(
+		player,
+		if result ~= "Captured" then "Escaped" elseif perfect then "Perfect" else "Captured",
+		last
+	)
 	NetServer.Send(player, "PullEnded", result, perfect, bonus)
 end
 

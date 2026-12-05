@@ -68,6 +68,9 @@ export type PlayerData = {
 	Settings: {
 		Animations: boolean,
 		Volume: number,
+		Sound: boolean,
+		CaptureSound: boolean,
+		EffectSounds: boolean,
 		DetectorSound: boolean,
 	},
 	PlaytimeSeconds: number,

@@ -1,13 +1,17 @@
 --!strict
--- Os sons do fim do puxão: fanfarra e escadinha de bipes subindo na captura; trombone triste e
+-- Os sons do fim do puxão: música e escadinha de bipes subindo na captura; trombone triste e
 -- bipes descendo na fuga. Os bipes são do próprio Roblox e soam mesmo se o outro som não carregar.
+-- A música da captura tem opções (Config/CaptureMusic).
 
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local SoundService = game:GetService("SoundService")
+
+local Config = require(ReplicatedStorage.Shared.Config.CaptureMusic)
 
 local Audio = require(script.Parent.Parent.State.Audio)
 
--- "Let's Go Home (sting)" (APM Music, 9038314491) e "Sad-Trombone" (190705984).
-local WIN_STING = "rbxassetid://9038314491"
+-- "Sad-Trombone" (190705984).
 local LOSE_STING = "rbxassetid://190705984"
 local PING = "rbxasset://sounds/electronicpingshort.wav"
 local STEP_SECONDS = 0.08
@@ -21,13 +25,20 @@ local function play(id: string, volume: number, pitch: number, delay: number)
 		sound.SoundId = id
 		sound.Volume = volume
 		sound.PlaybackSpeed = pitch
-		Audio.Add(sound)
+		Audio.Add(sound, "Capture")
 		sound.Parent = SoundService
 		sound:Play()
 		task.delay(KEEP_SECONDS, function()
 			sound:Destroy()
 		end)
 	end)
+end
+
+-- A opção em uso; o comando /somcaptura troca na sessão (atributo CaptureMusic).
+local function chosen(): Config.Option
+	local index = Players.LocalPlayer:GetAttribute("CaptureMusic")
+	local option = if type(index) == "number" then Config.Options[index] else nil
+	return option or Config.Options[Config.Chosen]
 end
 
 function CaptureSounds.Play(captured: boolean, perfect: boolean)
@@ -38,7 +49,15 @@ function CaptureSounds.Play(captured: boolean, perfect: boolean)
 	for index, pitch in notes do
 		play(PING, 0.35, pitch, (index - 1) * STEP_SECONDS)
 	end
-	play(if captured then WIN_STING else LOSE_STING, 0.7, 1, 0)
+	local music = if captured then chosen().Id else LOSE_STING
+	if music then
+		play(music, 0.7, 1, 0)
+	end
 end
+
+-- Toca a captura sempre que o comando de teste escolhe uma opção.
+Players.LocalPlayer:GetAttributeChangedSignal("CaptureMusicAt"):Connect(function()
+	CaptureSounds.Play(true, false)
+end)
 
 return CaptureSounds

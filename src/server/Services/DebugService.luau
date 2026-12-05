@@ -22,6 +22,7 @@
 --                      libera agora a mutação grátis do novato
 --   /fora <minutos>    finge que você saiu há tantos minutos (ganhos offline)
 --   /mercador [colecionador|cosmico|fim]  chama um mercador especial ou manda embora
+--   /somcaptura <1-5>  escolhe (nesta sessão) a música da captura e toca
 --   /resetdados        apaga o progresso e desconecta
 -- As respostas vão para o Output (servidor) e para o chat do jogador.
 
@@ -31,6 +32,7 @@ local RunService = game:GetService("RunService")
 local TextChatService = game:GetService("TextChatService")
 
 local BaseLevels = require(ReplicatedStorage.Shared.Config.BaseLevels)
+local CaptureMusic = require(ReplicatedStorage.Shared.Config.CaptureMusic)
 local DebugConfig = require(ReplicatedStorage.Shared.Config.Debug)
 local Economy = require(ReplicatedStorage.Shared.Config.Economy)
 local Events = require(ReplicatedStorage.Shared.Config.Events)
@@ -336,6 +338,19 @@ local commands: { Command } = {
 				return "uso: /mercador [colecionador|cosmico|fim]"
 			end
 			return if MerchantService:Force(id) then `{id} chegou` else "já há um especial (/mercador fim)"
+		end,
+	},
+	{
+		Alias = "/somcaptura",
+		Run = function(player, args)
+			local index = tonumber(args[1])
+			local option = if index then CaptureMusic.Options[index] else nil
+			if not option then
+				return `uso: /somcaptura <1-{#CaptureMusic.Options}>`
+			end
+			player:SetAttribute("CaptureMusic", index)
+			player:SetAttribute("CaptureMusicAt", os.clock())
+			return `captura: {index} - {option.Name}`
 		end,
 	},
 	{

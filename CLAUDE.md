@@ -235,6 +235,9 @@ executados por `shared/Util/Loader`.
   o alien.
 - Pegadas: `client/Effects/Footsteps` (sons em `Config/Footsteps`), no ritmo do ciclo, no lugar do
   `Running` do Roblox. Medidor de fôlego em `client/UI/StaminaMeter`.
+- Efeitos de ação (só visual; `Config/ActionFx`, `Logic/ActionFx`): peças em
+  `client/Effects/Burst`, disparo em `Effects/Shot`, ligados pelo `ActionFxController` aos
+  atributos `HuntAct`/`HuntActAt`/`HuntAim`. O ganho de Gosma é do `GosmaHudController`.
 
 ## Teleporte
 - Botões na tela (`TravelController`; `Config/Travel`): base e mercadores fixos. O cliente manda só
@@ -341,7 +344,8 @@ executados por `shared/Util/Loader`.
 - Proteção contra roubo no menu: `IntroService:GetMenuProtection` (acaba no `IntroFinished` ou em
   60 s), regra `VictimInMenu` em `Logic/Steal`.
 - Configurações (`SettingsController`, aba do menu / tecla P; na tela inicial, janela própria):
-  volume, bipe do Detector e cenas animadas, em `data.Settings`, com `SettingsSet` validado no `SettingsService` e `State/Settings` no cliente.
+  som, volume, música da captura, sons de efeitos, bipe do Detector e cenas animadas
+  (`Audio.Add(som, "Capture" | "Effects")`; músicas em `Config/CaptureMusic`, `/somcaptura`), em `data.Settings`, com `SettingsSet` validado no `SettingsService` e `State/Settings` no cliente.
   Todo som novo entra no grupo do jogo com `State/Audio.Add`.
 
 ## Relógio holográfico

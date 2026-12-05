@@ -45,6 +45,9 @@ function Template.Create()
 		Encounters = {},
 		Settings = {
 			Volume = 100,
+			Sound = true,
+			CaptureSound = true,
+			EffectSounds = true,
 			DetectorSound = true,
 			Animations = true,
 		},

@@ -10,6 +10,10 @@ return function()
 	Check.that(Config.Defaults.Volume == 100, "começa no volume cheio")
 	Check.that(Config.Defaults.DetectorSound == true, "o bipe começa ligado")
 	Check.that(
+		Config.Defaults.Sound and Config.Defaults.CaptureSound and Config.Defaults.EffectSounds,
+		"os sons começam ligados"
+	)
+	Check.that(
 		Settings.Volume(Config.Defaults.Volume, step) == Config.Defaults.Volume,
 		"o inicial é válido"
 	)
