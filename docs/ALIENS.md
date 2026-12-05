@@ -120,6 +120,9 @@ roubo e jogo publicado.
   volta a cochilar. Dura 7,2 s (`Config/Appearance`); o servidor soma esse tempo ao que ele fica
   fora, e todo alien sai a `Hunt.EmergeDistance` da rocha. O Arpão interrompe. Cápsulas de evento
   não têm.
+- O chão treme (torrões e câmera de quem está perto; não com "reduzir movimento"), sobe um monte de
+  areia que fica até o alien sair (`client/Effects/SandMound`) e há som de terra cavada (Creator
+  Store 9114092514, Pro Sound Effects) e de bolha estourando (109359226723492, de um usuário).
 - Cartinha: `Config/AlienCards` (imagem, família e descrição) montada por `client/UI/AlienCard`,
   mostrada pelo `AlienCardController` na primeira captura da espécie.
 - Ilustração: gerador de imagens do Canva (só o que a conta já dá), a partir de renders do modelo

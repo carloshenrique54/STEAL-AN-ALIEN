@@ -6,6 +6,8 @@ local CollectionService = game:GetService("CollectionService")
 local Debris = game:GetService("Debris")
 local Workspace = game:GetService("Workspace")
 
+local Audio = require(script.Parent.Parent.State.Audio)
+
 export type Puppet = {
 	Model: Model,
 	Root: BasePart,
@@ -82,6 +84,18 @@ function AlienPuppet.Burst(position: Vector3, texture: string, color: Color3, si
 	emitter.Enabled = false
 	emitter.Parent = holder(position, 1.5)
 	emitter:Emit(count)
+end
+
+-- Som no ponto, cortado depois de `seconds`.
+function AlienPuppet.Sound(position: Vector3, id: number, volume: number, seconds: number)
+	local sound = Instance.new("Sound")
+	sound.SoundId = `rbxassetid://{id}`
+	sound.Volume = volume
+	sound.RollOffMinDistance = 12
+	sound.RollOffMaxDistance = 90
+	Audio.Add(sound)
+	sound.Parent = holder(position, seconds)
+	sound:Play()
 end
 
 function AlienPuppet.Say(position: Vector3, text: string, color: Color3, seconds: number)

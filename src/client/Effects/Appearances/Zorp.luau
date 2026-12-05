@@ -7,6 +7,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Durations = require(ReplicatedStorage.Shared.Config.Appearance)
 local AlienPuppet = require(script.Parent.Parent.AlienPuppet)
+local SandMound = require(script.Parent.Parent.SandMound)
 local AlienAct = require(script.Parent.Parent.Parent.State.AlienAct)
 
 local BUBBLE_OUT = 1.4
@@ -19,6 +20,9 @@ local HOPS = 5.5
 local SLEEPY = 6.3
 local DOZE = 6.7
 local DEPTH = 1.1
+-- Áudios da Creator Store: "Dirt Impacts 1" (Pro Sound Effects) e "cartoon bubble pop".
+local DIG_SOUND = 9114092514
+local POP_SOUND = 109359226723492
 local BUBBLE = Color3.fromRGB(205, 244, 255)
 local SAND = Color3.fromRGB(222, 178, 120)
 local WHITE = Color3.new(1, 1, 1)
@@ -115,6 +119,12 @@ function Zorp.Update(
 	local ground = stage.Home.Position - Vector3.new(0, size * 0.45, 0)
 	local head = stage.Home.Position + Vector3.new(0, size, 0)
 
+	-- O chão treme, a terra é cavada e o monte sobe até ele brotar.
+	if passed(0) then
+		SandMound.Spawn(body, stage.Home.Position - Vector3.new(0, size * 0.5, 0), size, UP, stage.Calm)
+		AlienPuppet.Sound(ground, DIG_SOUND, 0.8, UP + 0.4)
+	end
+
 	-- A areia treme cada vez mais forte.
 	for index, at in { 0, 0.45, 0.85, 1.15, 1.9, 2.2, SHOW } do
 		if passed(at) then
@@ -162,6 +172,7 @@ function Zorp.Update(
 		AlienPuppet.Say(head, "uaaah!", BUBBLE, 0.7)
 	end
 	if passed(POP) then
+		AlienPuppet.Sound(spot, POP_SOUND, 1, 2)
 		AlienPuppet.Burst(spot, AlienPuppet.Sparkle, BUBBLE, size * 0.25, 22)
 		AlienPuppet.Say(head, "?!", WHITE, 0.5)
 	end
