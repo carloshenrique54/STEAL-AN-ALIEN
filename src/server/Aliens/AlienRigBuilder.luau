@@ -11,6 +11,7 @@ local AlienMeshes = require(ReplicatedStorage.Shared.Config.AlienMeshes)
 local AlienRig = require(ReplicatedStorage.Shared.Logic.AlienRig)
 local Species = require(ReplicatedStorage.Shared.Config.Species)
 local AlienPaint = require(ReplicatedStorage.Shared.Visual.AlienPaint)
+local InstanceMemory = require(ReplicatedStorage.Shared.Util.InstanceMemory)
 
 local SHADES: { [string]: number } = { Skin = 0, Dark = -0.35, Light = 0.45 }
 local SOMBER_EYE = Color3.fromRGB(255, 40, 40)
@@ -35,7 +36,6 @@ end
 
 -- Corpos montados por peças enquanto a malha da espécie ainda não tinha chegado.
 local waiting: { [BasePart]: { Species: string, Mutation: string? } } = {}
-setmetatable(waiting :: any, { __mode = "k" })
 
 local function loose(part: BasePart)
 	part.Anchored = false
@@ -174,6 +174,7 @@ function AlienRigBuilder.Attach(body: BasePart, speciesId: string, mutationId: s
 			return
 		end
 		waiting[body] = { Species = speciesId, Mutation = mutationId }
+		InstanceMemory.Watch(waiting, body)
 	end
 	local rig = AlienRig.Get(speciesId)
 	local mesh = sphere(body)

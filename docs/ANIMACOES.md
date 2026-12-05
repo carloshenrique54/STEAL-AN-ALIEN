@@ -54,6 +54,38 @@ O usuário testou as poses no jogo e aprovou; a lista não foi confirmada item a
 5. Aspirador e Raio Trator: as mãos ficam bem neles.
 6. Dois jogadores: um vê o puxão e a comemoração do outro.
 
+## Mercadores e soldados
+- Só visual; números e falas em `Config/NpcMoves`, poses em `Logic/NpcMoves`.
+- Mercadores (`MerchantAnimationController`): cada um cuida da própria loja numa rotina calculada
+  pela hora do servidor (`Config/ShopRoutines`, `Logic/ShopRoutine`), igual em todas as telas. Os
+  caminhos saem do meio da loja e o teste confere que não atravessam móvel. As pernas usam o passo
+  do caçador (`Logic/HunterMoves.Walk`); o Cósmico flutua.
+  - Zé Sucata martela na bigorna (faísca e som), leva sucata à pilha e à balança, mexe na bancada
+    e enxuga a testa. Dona Cometa sacode potes, conta moedas, mexe o barril, dá comida no aquário e
+    dança. O Colecionador examina redomas com a lupa, lustra, anota e pensa. O Cósmico carrega os
+    pedestais, faz malabarismo e medita no ar.
+  - Quem chega à frente da loja faz o mercador largar tudo e vir ao balcão: cumprimento com balão,
+    atenção e comemoração no negócio (atributo `DealAt` da barraca). Especiais chegam e vão embora
+    com clarão.
+  - Para não ter tranco entre gestos, os trechos entram e saem aos poucos (o teste confere que
+    nenhum gesto salta de um quadro para o outro) e cada junta alcança a pose com um pequeno atraso
+    (`SmoothSeconds`); o controlador comanda todas as juntas, sem voltar ao parado do Roblox.
+  - O corpo na tela vai atrás do ponto do caminho (`ShopRoutine.Glide`): arranca, freia e faz
+    curva macio, sem o passo piscar. O mercador não tem Animator (`CatalogNpc.Spawn` com `posed`):
+    nada disputa as juntas com o controlador.
+  - Objetos na mão em `client/Effects/ShopProps`; ímã, lanternas, iscas, anéis e luzes das lojas em
+    `client/Effects/ShopFx` (atributos `Motion`, `Group`, `Pivot`).
+  - Com menos movimento, o mercador fica no balcão com gestos leves e a loja fica parada.
+- Soldados (`GuardController`): agacham ao pousar e antes de decolar, com areia; rifle baixo no
+  ar; miram na altura do alvo; coice e cápsula a cada tiro.
+
+### Roteiro de teste
+Ainda não testado no jogo.
+1. Chegar perto de Zé Sucata e Dona Cometa; vender e comprar.
+2. `/mercador colecionador`, `/mercador cosmico`, `/mercador fim`.
+3. Entrar numa zona sem credencial: pouso, tiros, saída.
+4. Conferir se as mãos não atravessam o balcão ou o chapéu.
+
 ## Efeitos de ação
 - Só visual; números em `Config/ActionFx`, contas em `Logic/ActionFx`. Formas e cores são peças
   (`client/Effects/Burst`), para aparecer igual no gráfico baixo.
@@ -82,3 +114,15 @@ O usuário testou os efeitos e aprovou; faltam o facho novo, os botões de som e
 3. `/coletar` com pouco e com muito acumulado; vender um alien.
 4. Celular simulado: o "+valor" não cobre a Gosma nem a Mochila.
 5. Dois jogadores: um vê o disparo e a captura do outro.
+
+## Memória por objeto
+
+Estado guardado por Instance usa tabela comum com `shared/Util/InstanceMemory.Watch`. Tabela com
+chave fraca (`__mode = "k"`) perde a entrada com o objeto ainda vivo: foi a causa das animações dos
+mercadores "resetando" e travando (medido no Studio em 05/12/2026). Um teste barra o padrão.
+
+## Rastro na areia
+
+`client/Effects/SandTracks` (números em `Config/Footsteps.Tracks`): cada passo na areia deixa uma
+pegada que some em alguns segundos; correndo, sobe uma nuvem com grãos. Vale para todos os
+caçadores, só na tela de quem vê.

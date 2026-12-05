@@ -9,6 +9,7 @@ local Workspace = game:GetService("Workspace")
 
 local AlienAnimation = require(ReplicatedStorage.Shared.Logic.AlienAnimation)
 local AlienAct = require(script.Parent.Parent.State.AlienAct)
+local InstanceMemory = require(ReplicatedStorage.Shared.Util.InstanceMemory)
 
 local TAG = "AlienRig"
 local MAX_DISTANCE = 110
@@ -35,7 +36,6 @@ local AlienAnimationController = {}
 local rigs: { [BasePart]: Rig } = {}
 -- Tamanho original dos olhos em malha, que piscam mudando de altura.
 local restSizes: { [BasePart]: Vector3 } = {}
-setmetatable(restSizes :: any, { __mode = "k" })
 
 local function register(instance: Instance)
 	if not instance:IsA("BasePart") or rigs[instance] then
@@ -117,6 +117,7 @@ local function resize(part: BasePart, scale: Vector3)
 	if not rest then
 		rest = part.Size
 		restSizes[part] = rest
+		InstanceMemory.Watch(restSizes, part)
 	end
 	local size = rest * scale
 	if (part.Size - size).Magnitude > 0.012 then

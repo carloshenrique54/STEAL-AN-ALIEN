@@ -1,6 +1,7 @@
 --!strict
 -- Encenação local de um alien solto (hoje a aparição): o AlienMotionController aplica a altura e a
 -- transparência, e o AlienAnimationController, os olhos, a bolha e o esticão. Só visual.
+local InstanceMemory = require(game:GetService("ReplicatedStorage").Shared.Util.InstanceMemory)
 
 export type Frame = {
 	-- Deslocamento vertical, em alturas do corpo.
@@ -26,12 +27,12 @@ type Running = {
 }
 
 local acts: { [BasePart]: Running } = {}
-setmetatable(acts :: any, { __mode = "k" })
 
 local AlienAct = {}
 
 function AlienAct.Play(body: BasePart, performance: Script, calm: boolean)
 	acts[body] = { Script = performance, Started = os.clock(), Calm = calm }
+	InstanceMemory.Watch(acts, body)
 end
 
 function AlienAct.Stop(body: BasePart)

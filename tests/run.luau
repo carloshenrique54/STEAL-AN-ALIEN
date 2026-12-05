@@ -35,6 +35,10 @@ local specs = {
 	"movement",
 	"huntermoves",
 	"actionfx",
+	"npcmoves",
+	"shoplayout",
+	"shoproutine",
+	"weakkeys",
 }
 
 for _, name in specs do

@@ -1,7 +1,8 @@
 --!strict
 -- A zona restrita na tela: os soldados descem em volta do invasor (qualquer um vê), correm atrás
 -- dele e atiram quando o servidor manda (GuardShot). Quem invade ganha borda vermelha, faixa e
--- sirene. Só desenho: o GuardService decide tudo.
+-- sirene. Pouso, mira, coice e decolagem são poses (Logic/NpcMoves). Só desenho: o GuardService
+-- decide tudo.
 
 local Debris = game:GetService("Debris")
 local Players = game:GetService("Players")
@@ -11,6 +12,11 @@ local SoundService = game:GetService("SoundService")
 local Workspace = game:GetService("Workspace")
 
 local Config = require(ReplicatedStorage.Shared.Config.Intrusion)
+local NpcConfig = require(ReplicatedStorage.Shared.Config.NpcMoves)
+local NpcMoves = require(ReplicatedStorage.Shared.Logic.NpcMoves)
+local Burst = require(script.Parent.Parent.Effects.Burst)
+local PoseLayers = require(script.Parent.Parent.Effects.PoseLayers)
+local Rig = require(script.Parent.Parent.Effects.Rig)
 local Soldier = require(script.Parent.Parent.Guards.Soldier)
 local NetClient = require(script.Parent.Parent.Net.NetClient)
 local Accessibility = require(script.Parent.Parent.State.Accessibility)
@@ -32,6 +38,9 @@ local RUN_HOLD_SECONDS = 0.2
 local RUN_MIN_SPEED = 2
 local PROBE_UP = 12
 local PROBE_DOWN = 60
+local SAND = Color3.fromRGB(222, 178, 120)
+local BRASS = Color3.fromRGB(240, 190, 80)
+local Moves = NpcConfig.Soldier
 
 local player = Players.LocalPlayer
 
@@ -45,6 +54,11 @@ type Squad = {
 	-- os.clock() em que o alarme acabou (os soldados sobem de volta).
 	LeftAt: number?,
 	Anchor: Vector3,
+	-- os.clock() do pouso e de cada tiro; Raised = quanto o rifle está erguido (0 a 1).
+	LandedAt: number?,
+	ShotAt: { number },
+	Raised: number,
+	TookOff: boolean,
 }
 
 local squads: { [Player]: Squad } = {}
@@ -102,6 +116,10 @@ local function spawnSquad(root: BasePart): Squad
 		Shooter = 0,
 		LeftAt = nil,
 		Anchor = root.Position,
+		LandedAt = nil,
+		ShotAt = {},
+		Raised = 0,
+		TookOff = false,
 	}
 	local feet = root.Position - Vector3.new(0, ROOT_HEIGHT, 0)
 	for index = 1, Config.Soldiers do
@@ -129,7 +147,22 @@ local function moveSquad(squad: Squad, who: Player, root: BasePart?, delta: numb
 		then math.clamp((arrives - Workspace:GetServerTimeNow()) / Config.WarnSeconds, 0, 1)
 		else 0
 	local left = squad.LeftAt
-	local leaving = if left then math.clamp((clock - left) / LEAVE_SECONDS, 0, 1) else 0
+	-- Antes de decolar, um agachamento.
+	local crouching = Moves.TakeOffCrouchSeconds
+	local leaving = if left
+		then math.clamp((clock - left - crouching) / (LEAVE_SECONDS - crouching), 0, 1)
+		else 0
+	local landed = falling == 0 and not squad.LandedAt and not left
+	if landed then
+		squad.LandedAt = clock
+	end
+	local takingOff = left ~= nil and clock - left >= crouching and not squad.TookOff
+	if takingOff then
+		squad.TookOff = true
+	end
+	local ready = squad.LandedAt ~= nil and not left
+	local step = delta / Moves.RaiseSeconds
+	squad.Raised = math.clamp(squad.Raised + (if ready then step else -step), 0, 1)
 	for index, soldier in squad.Soldiers do
 		local at = squad.Feet[index]
 		if not left then
@@ -143,9 +176,12 @@ local function moveSquad(squad: Squad, who: Player, root: BasePart?, delta: numb
 			at = onGround(at + move, feet.Y)
 			squad.Feet[index] = at
 		end
+		if landed or takingOff then
+			Burst.Dust(at + Vector3.new(0, 0.5, 0), SAND, 3)
+		end
 		squad.Gaits[index](falling == 0 and not left and clock - squad.SteppedAt[index] < RUN_HOLD_SECONDS)
 		-- Chegam e vão embora de jetpack, balançando um pouco no ar.
-		local flying = falling > 0 or left ~= nil
+		local flying = falling > 0 or (left ~= nil and clock - left >= crouching)
 		Soldier.SetThrust(soldier, flying)
 		local sway = if flying and not Accessibility.ReducedMotion()
 			then math.sin(clock * 7 + index * 2) * 0.35 * math.max(falling, leaving)
@@ -160,6 +196,49 @@ local function moveSquad(squad: Squad, who: Player, root: BasePart?, delta: numb
 	end
 end
 
+local function nudge(soldier: Model, partName: string, x: number, y: number?)
+	local joint = PoseLayers.Joint(soldier, partName, Rig[partName])
+	if joint then
+		local offset = CFrame.Angles(math.rad(x), 0, 0)
+		PoseLayers.Nudge(joint, if y then offset + Vector3.new(0, y, 0) else offset)
+	end
+end
+
+-- Agachamento do pouso ou da decolagem, mira na altura do alvo, rifle baixo no ar e coice.
+local function pose(squad: Squad, clock: number)
+	local crouch = 0
+	local left = squad.LeftAt
+	local landed = squad.LandedAt
+	if left then
+		local part = (clock - left) / (Moves.TakeOffCrouchSeconds * 2)
+		crouch = if part < 1 then math.sin(part * math.pi) else 0
+	elseif landed then
+		local part = (clock - landed) / Moves.LandSeconds
+		crouch = if part < 1 then math.sin(math.sqrt(part) * math.pi) else 0
+	end
+	if Accessibility.ReducedMotion() then
+		crouch = 0
+	end
+	local legs = NpcMoves.Crouch(crouch)
+	for index, soldier in squad.Soldiers do
+		local feet = squad.Feet[index]
+		local flat = Vector3.new(squad.Anchor.X - feet.X, 0, squad.Anchor.Z - feet.Z).Magnitude
+		local aim = NpcMoves.Aim(squad.Anchor.Y - (soldier:GetPivot().Position.Y + 4), flat, Moves.MaxAim)
+			* squad.Raised
+		local kick = NpcMoves.Recoil(clock - (squad.ShotAt[index] or -math.huge), Moves.RecoilSeconds)
+		for partName, angles in legs do
+			if partName ~= "UpperTorso" then
+				nudge(soldier, partName, angles[1])
+			end
+		end
+		nudge(soldier, "LowerTorso", 0, -Moves.CrouchDrop * crouch)
+		nudge(soldier, "UpperTorso", legs.UpperTorso[1] + aim * 0.5 + 9 * kick)
+		nudge(soldier, "Head", aim * 0.2 - 5 * kick)
+		nudge(soldier, "RightUpperArm", aim * 0.5 + 20 * kick + Moves.LoweredArm * (1 - squad.Raised))
+		nudge(soldier, "RightHand", 12 * kick)
+	end
+end
+
 local function fire(squad: Squad, root: BasePart)
 	squad.Shooter = squad.Shooter % #squad.Soldiers + 1
 	local soldier = squad.Soldiers[squad.Shooter]
@@ -167,7 +246,9 @@ local function fire(squad: Squad, root: BasePart)
 	if not muzzle or not muzzle:IsA("BasePart") then
 		return
 	end
+	squad.ShotAt[squad.Shooter] = os.clock()
 	local from = muzzle.Position
+	Burst.Scatter(from - soldier:GetPivot().LookVector * 2, BRASS, Enum.Material.Metal, 1, 0.35, 12, 55, 0.5)
 	local to = root.Position + Vector3.new(math.random() - 0.5, math.random() - 0.2, math.random() - 0.5)
 	local length = (to - from).Magnitude
 	local function spark(size: Vector3, frame: CFrame, seconds: number)
@@ -254,6 +335,13 @@ function GuardController:Start()
 		local root = who and rootOf(who)
 		if squad and root then
 			fire(squad, root)
+		end
+	end)
+
+	PoseLayers.Add(4, function()
+		local clock = os.clock()
+		for _, squad in squads do
+			pose(squad, clock)
 		end
 	end)
 

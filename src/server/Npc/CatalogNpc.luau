@@ -98,7 +98,15 @@ end
 
 -- Monta o NPC sem segurar quem chamou (o Roblox precisa baixar o personagem) e o entrega já em
 -- `parent`. Se o pai sumir antes, ou se não der para montar, nada acontece.
-function CatalogNpc.Spawn(name: string, look: Look, feet: CFrame, parent: Instance, ready: (() -> ())?)
+-- `posed`: quem comanda as juntas é o cliente; sem Animator, nada disputa com ele.
+function CatalogNpc.Spawn(
+	name: string,
+	look: Look,
+	feet: CFrame,
+	parent: Instance,
+	ready: (() -> ())?,
+	posed: boolean?
+)
 	task.spawn(function()
 		for attempt = 1, ATTEMPTS do
 			local ok, result = pcall(build, look)
@@ -107,8 +115,16 @@ function CatalogNpc.Spawn(name: string, look: Look, feet: CFrame, parent: Instan
 				if parent.Parent then
 					model.Name = name
 					model:PivotTo(feet)
+					if posed then
+						local animator = model:FindFirstChildWhichIsA("Animator", true)
+						if animator then
+							animator:Destroy()
+						end
+					end
 					model.Parent = parent
-					idle(model)
+					if not posed then
+						idle(model)
+					end
 					if ready then
 						ready()
 					end

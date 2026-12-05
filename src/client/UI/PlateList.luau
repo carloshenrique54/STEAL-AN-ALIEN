@@ -98,8 +98,8 @@ function PlateList.Note(row: Frame, content: string, warn: boolean)
 end
 
 -- Cartão só de texto, para a lista vazia ou um recado no alto dela.
-function PlateList.Message(list: Instance, title: string, detail: string)
-	local row = PlateList.Card(list, "Message", 0)
+function PlateList.Message(list: Instance, title: string, detail: string, order: number?)
+	local row = PlateList.Card(list, "Message", order or 0)
 	local head = Plate.Words(row, "Title", title, Theme.TextSize.Body, Colors.Light)
 	head.Position = UDim2.fromOffset(12, 14)
 	head.Size = UDim2.new(1, -24, 0, 22)

@@ -13,6 +13,7 @@ local Shape = require(ReplicatedStorage.Shared.Logic.Shape)
 local Ground = require(ReplicatedStorage.Shared.Util.Ground)
 local AlienAct = require(script.Parent.Parent.State.AlienAct)
 local AlienPose = require(script.Parent.Parent.State.AlienPose)
+local InstanceMemory = require(ReplicatedStorage.Shared.Util.InstanceMemory)
 
 local VANISH_TRANSPARENCY = 0.85
 -- O alien vira para onde anda; quão depressa.
@@ -53,12 +54,12 @@ end
 function AlienMotionController:Start()
 	local spotsFolder = Workspace:WaitForChild("HidingSpots")
 	local facing: { [BasePart]: { X: number, Z: number, Yaw: number } } = {}
-	setmetatable(facing :: any, { __mode = "k" })
 	local function turn(alien: BasePart, x: number, z: number, dt: number): number
 		local last = facing[alien]
 		if not last then
 			local first = { X = x, Z = z, Yaw = (x + z) % (2 * math.pi) }
 			facing[alien] = first
+			InstanceMemory.Watch(facing, alien)
 			return first.Yaw
 		end
 		local dx, dz = x - last.X, z - last.Z

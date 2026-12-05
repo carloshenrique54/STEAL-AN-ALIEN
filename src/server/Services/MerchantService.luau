@@ -75,7 +75,8 @@ local function place(merchant: Config.Merchant, spot: Config.Spot)
 		detail(merchant),
 		Color3.fromHex(merchant.Color),
 		CFrame.lookAt(position, Vector3.new(0, position.Y, 0)),
-		Config.PromptDistance
+		Config.PromptDistance,
+		if merchant.Kind == "Collector" then wanted else nil
 	)
 	model.Parent = folder
 	present[merchant.Id] = { Merchant = merchant, Model = model, Position = position }
@@ -175,7 +176,24 @@ local function offers(player: Player, merchant: Config.Merchant): { [string]: an
 			})
 		end
 	end
-	return { Aliens = aliens, Wanted = if merchant.Kind == "Collector" then wanted else nil }
+	if merchant.Kind ~= "Collector" then
+		return { Aliens = aliens }
+	end
+	-- Os cartazes: a recompensa é a de um sem mutação; com mutação paga mais.
+	local posters = {}
+	for _, speciesId in wanted do
+		local value = AlienService:GetSellValue({ Species = speciesId, CapturedAt = 0 })
+		local carried = false
+		for _, alien in aliens do
+			carried = carried or alien.Species == speciesId
+		end
+		table.insert(posters, {
+			Species = speciesId,
+			Reward = Merchants.Offer(value, merchant.Bonus or 1),
+			Carried = carried,
+		})
+	end
+	return { Aliens = aliens, Wanted = posters }
 end
 
 function MerchantService:Open(player: Player, merchantId: string)
@@ -197,6 +215,11 @@ function MerchantService:GetArrival(merchantId: string, distance: number): CFram
 		end
 	end
 	return nil
+end
+
+-- Só visual: o mercador comemora em todas as telas.
+local function celebrate(entry: Present)
+	entry.Model:SetAttribute("DealAt", Workspace:GetServerTimeNow())
 end
 
 local function onSell(player: Player, ...: any)
@@ -223,6 +246,7 @@ local function onSell(player: Player, ...: any)
 	local paid = AlienService:Sell(player, id, entry.Merchant.Bonus)
 	if paid then
 		notify(player, `{entry.Merchant.DisplayName} levou {name}: +{paid} Gosma.`, "good")
+		celebrate(entry)
 		MerchantService:Open(player, merchantId :: string)
 	end
 end
@@ -253,6 +277,7 @@ local function onBuy(player: Player, ...: any)
 	end
 	local got = BaitService:Buy(player, bait.Id, count, Merchants.Price(bait.Price, merchant.Discount or 0))
 	if got > 0 then
+		celebrate(entry :: Present)
 		if merchant.Restock then
 			local mine = restocked(player, merchant)
 			if mine then
