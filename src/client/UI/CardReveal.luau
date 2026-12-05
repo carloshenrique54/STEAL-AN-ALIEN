@@ -64,7 +64,7 @@ function CardReveal.Play(gui: ScreenGui, card: AlienCard.Card, speciesId: string
 	layer.Parent = gui
 
 	local color = AlienCard.ColorOf(speciesId)
-	local drawer = Kit.Panel(layer, "Drawer", Colors.Surface, Theme.Radius.Large)
+	local drawer = Kit.Panel(layer, "Drawer", AlienCard.Background, Theme.Radius.Large)
 	drawer.Visible = false
 
 	local flip = Kit.Panel(layer, "Card", color, Theme.Radius.Large)

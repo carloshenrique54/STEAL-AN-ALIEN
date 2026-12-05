@@ -6,10 +6,17 @@ export type Card = {
 	Image: string,
 	Family: string,
 	Description: string,
+	-- Um trecho da descrição que a carta destaca.
+	Highlight: string?,
 }
 
-local function card(family: string, description: string, image: string?): Card
-	return table.freeze({ Image = image or "", Family = family, Description = description })
+local function card(family: string, description: string, image: string?, highlight: string?): Card
+	return table.freeze({
+		Image = image or "",
+		Family = family,
+		Description = description,
+		Highlight = highlight,
+	})
 end
 
 local BySpecies: { [string]: Card } = {
@@ -18,7 +25,8 @@ local BySpecies: { [string]: Card } = {
 		"Bolinha de gelatina que vive cochilando debaixo da areia. "
 			.. "Sopra uma bolha enquanto sonha e, se o barulho a acorda, se enterra de novo.",
 		-- assets/aliens/zorp_carta.png
-		"rbxassetid://138453398981749"
+		"rbxassetid://138453398981749",
+		"bolha"
 	),
 	Ozzo = card(
 		"Quadrúpede",

@@ -21,7 +21,10 @@ local AlienCardController = {}
 
 local function show(speciesId: string, animate: boolean)
 	local modal = Modal.new("AlienCardWindow", player:WaitForChild("PlayerGui"))
-	local card = AlienCard.new(modal.Gui, speciesId)
+	-- Acabou de ser capturado: no mínimo o estado normal conta como descoberto.
+	local caught = player:GetAttribute(`Catalog_{speciesId}`)
+	local mask = if type(caught) == "number" and caught > 0 then caught else 1
+	local card = AlienCard.new(modal.Gui, speciesId, mask)
 	card.Panel.Close.Activated:Connect(modal.Close)
 	modal.Open()
 	if not modal.Gui.Enabled then

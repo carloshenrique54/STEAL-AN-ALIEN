@@ -15,6 +15,9 @@ moderno e fofo, com o personagem olhando para ele e a tela saindo como holograma
 - **Carta:** na primeira captura o desenho gira, para de frente com um brilho e a ficha abre para
   o lado (`UI/CardReveal`). Toque pula. Sem "Cenas animadas" ou com "reduzir movimento", aparece
   pronta. Agora as 16 espécies têm carta (textos em `Config/AlienCards`, a revisar).
+- **Desenho da carta:** refeito a partir de um mockup aprovado pelo usuário: placa escura, aba
+  grande com o nome e a carinha 3D, moldura na cor do alien, ficha com raridade, família, dica,
+  descrição com um destaque (`Highlight`) e os estados. Desenhada em 600×376 e escalada.
 - **Relógio:** no pulso esquerdo (R15 e R6; a pose só no R15). Abre pelo botão RELÓGIO ou tecla K;
   fecha no X, tocando fora, andando, atordoado, derrubado, morrendo, puxando ou com alarme.
 - **Aba Catálogo:** progresso, grade com figura 3D (sombra se não descoberta), pontos dos estados;
