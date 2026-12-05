@@ -6,6 +6,8 @@
 local CollectionService = game:GetService("CollectionService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
+local AlienMeshTemplates = require(script.Parent.AlienMeshTemplates)
+local AlienMeshes = require(ReplicatedStorage.Shared.Config.AlienMeshes)
 local AlienRig = require(ReplicatedStorage.Shared.Logic.AlienRig)
 local Species = require(ReplicatedStorage.Shared.Config.Species)
 local AlienPaint = require(ReplicatedStorage.Shared.Visual.AlienPaint)
@@ -28,16 +30,85 @@ local function vector(values: AlienRig.Vec): Vector3
 	return Vector3.new(values[1], values[2], values[3])
 end
 
-local function build(body: BasePart, piece: AlienRig.Piece, radius: number, mutationId: string?)
-	local part = Instance.new("Part")
-	part.Name = piece.Kind
-	part.Size = vector(piece.Size) * radius
+-- Corpos montados por peças enquanto a malha da espécie ainda não tinha chegado.
+local waiting: { [BasePart]: { Species: string, Mutation: string? } } = {}
+setmetatable(waiting :: any, { __mode = "k" })
+
+local function loose(part: BasePart)
 	part.Anchored = false
 	part.CanCollide = false
 	part.CanQuery = false
 	part.CanTouch = false
 	part.Massless = true
 	part.CastShadow = false
+end
+
+local function connect(body: BasePart, part: BasePart, pivot: Vector3, rest: CFrame)
+	local joint = Instance.new("Motor6D")
+	joint.Name = "Joint"
+	joint.Part0 = body
+	joint.Part1 = part
+	joint.C0 = CFrame.new(pivot)
+	joint.C1 = rest:Inverse()
+	part.CFrame = body.CFrame * joint.C0 * rest
+	joint.Parent = part
+	part.Parent = body
+end
+
+-- Olho vermelho do Sombrio: a malha do olho é escura e não aceita a cor, então vai um ponto por cima.
+local function somberPupil(body: BasePart, piece: AlienMeshes.Part, radius: number)
+	local part = Instance.new("Part")
+	part.Name = "Pupil"
+	part.Size = Vector3.new(0.13, 0.16, 0.08) * radius
+	loose(part)
+	part.Color = SOMBER_EYE
+	part.Material = Enum.Material.Neon
+	sphere(part)
+	part:SetAttribute("Index", piece.Index)
+	part:SetAttribute("Side", piece.Side)
+	local pivot = vector(piece.Pivot) * radius
+	local front = Vector3.new(0, 0, -piece.Size[3] / 2) * radius
+	connect(body, part, pivot, CFrame.new(front))
+end
+
+-- A raiz fica invisível (continua sendo o corpo para o resto do jogo e solta as partículas).
+local function attachMesh(
+	body: BasePart,
+	parts: { AlienMeshes.Part },
+	copies: { MeshPart },
+	mutationId: string?
+)
+	local radius = body.Size.Y / 2
+	body:SetAttribute("Meshed", true)
+	body:SetAttribute("SkinTransparency", body.Transparency)
+	body.Transparency = 1
+	for index, piece in parts do
+		local part = copies[index]
+		part.Name = piece.Kind
+		part.Size = vector(piece.Size) * radius
+		loose(part)
+		part.Color = Color3.new(1, 1, 1)
+		part.Material = if piece.Neon then Enum.Material.Neon else Enum.Material.SmoothPlastic
+		part:SetAttribute("Index", piece.Index)
+		part:SetAttribute("Side", piece.Side)
+		if piece.Skin then
+			part:SetAttribute("Tinted", true)
+		end
+		local pivot = vector(piece.Pivot) * radius
+		-- As malhas saem do importador viradas para +Z.
+		local rest = CFrame.new(vector(piece.Center) * radius - pivot) * CFrame.Angles(0, math.pi, 0)
+		connect(body, part, pivot, rest)
+		if mutationId == "Sombrio" and piece.Kind == "Eye" then
+			somberPupil(body, piece, radius)
+		end
+	end
+end
+
+local function build(body: BasePart, piece: AlienRig.Piece, radius: number, mutationId: string?)
+	local part = Instance.new("Part")
+	part.Name = piece.Kind
+	part.Size = vector(piece.Size) * radius
+	loose(part)
 	part.Material = if piece.Neon then Enum.Material.Neon else Enum.Material.SmoothPlastic
 	local shade = SHADES[piece.Color]
 	if shade then
@@ -58,19 +129,23 @@ local function build(body: BasePart, piece: AlienRig.Piece, radius: number, muta
 	local turn = piece.Turn
 	local rest = CFrame.new(vector(piece.Offset) * radius)
 		* CFrame.Angles(math.rad(turn[1]), math.rad(turn[2]), math.rad(turn[3]))
-	local joint = Instance.new("Motor6D")
-	joint.Name = "Joint"
-	joint.Part0 = body
-	joint.Part1 = part
-	joint.C0 = CFrame.new(vector(piece.Pivot) * radius)
-	joint.C1 = rest:Inverse()
-	part.CFrame = body.CFrame * joint.C0 * rest
-	joint.Parent = part
-	part.Parent = body
+	connect(body, part, vector(piece.Pivot) * radius, rest)
 end
 
 -- O corpo já deve ter tamanho, posição, cor e mutação.
 function AlienRigBuilder.Attach(body: BasePart, speciesId: string, mutationId: string?)
+	body:SetAttribute("Family", Species.ById[speciesId].Rig)
+	local parts = AlienMeshes[speciesId]
+	if parts then
+		local copies = AlienMeshTemplates.Clone(speciesId)
+		if copies then
+			attachMesh(body, parts, copies, mutationId)
+			AlienPaint.Skin(body)
+			CollectionService:AddTag(body, AlienRigBuilder.Tag)
+			return
+		end
+		waiting[body] = { Species = speciesId, Mutation = mutationId }
+	end
 	local rig = AlienRig.Get(speciesId)
 	local mesh = sphere(body)
 	if not rig then
@@ -79,7 +154,6 @@ function AlienRigBuilder.Attach(body: BasePart, speciesId: string, mutationId: s
 	local radius = body.Size.Y / 2
 	mesh.Scale = vector(rig.Body)
 	mesh.Offset = Vector3.new(0, rig.Lift * radius, 0)
-	body:SetAttribute("Family", Species.ById[speciesId].Rig)
 	body:SetAttribute("BodyScale", mesh.Scale)
 	body:SetAttribute("Lift", rig.Lift)
 	for _, piece in rig.Pieces do
@@ -88,5 +162,25 @@ function AlienRigBuilder.Attach(body: BasePart, speciesId: string, mutationId: s
 	AlienPaint.Skin(body)
 	CollectionService:AddTag(body, AlienRigBuilder.Tag)
 end
+
+AlienMeshTemplates.OnReady(function(speciesId: string)
+	for body, wanted in table.clone(waiting) do
+		if wanted.Species ~= speciesId then
+			continue
+		end
+		waiting[body] = nil
+		-- Mutado nesse meio tempo ou já descartado.
+		if not body.Parent or body:GetAttribute("Mutation") ~= wanted.Mutation then
+			continue
+		end
+		CollectionService:RemoveTag(body, AlienRigBuilder.Tag)
+		for _, child in body:GetChildren() do
+			if child:IsA("SpecialMesh") or child:FindFirstChildOfClass("Motor6D") then
+				child:Destroy()
+			end
+		end
+		AlienRigBuilder.Attach(body, speciesId, wanted.Mutation)
+	end
+end)
 
 return AlienRigBuilder

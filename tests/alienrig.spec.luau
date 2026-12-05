@@ -2,6 +2,7 @@
 
 local Check = require("./lib/Check")
 local Species = require("../src/shared/Config/Species")
+local AlienMeshes = require("../src/shared/Config/AlienMeshes")
 local AlienAnimation = require("../src/shared/Logic/AlienAnimation")
 local AlienRig = require("../src/shared/Logic/AlienRig")
 
@@ -54,6 +55,22 @@ return function()
 			end
 			Check.that(calm, `{id} ({mood}): animação dentro dos limites`)
 		end
+	end
+
+	for id, parts in AlienMeshes do
+		Check.that(Species.ById[id] ~= nil, `{id}: malha de espécie que existe`)
+		Check.that(#parts <= MAX_PIECES, `{id}: poucas malhas para o celular ({#parts})`)
+		local seen: { [number]: boolean } = {}
+		local lowest = 0
+		for _, piece in parts do
+			Check.that(piece.Mesh > 0 and not seen[piece.Mesh], `{id}: malha {piece.Mesh} usada uma vez`)
+			seen[piece.Mesh] = true
+			lowest = math.min(lowest, piece.Center[2] - piece.Size[2] / 2)
+			if piece.Kind == "Eye" then
+				Check.that(piece.Center[3] < 0 and piece.Center[1] * piece.Side > 0, `{id}: olho na frente`)
+			end
+		end
+		Check.that(lowest >= -1.05, `{id}: a malha não entra no chão ({lowest})`)
 	end
 
 	local count = 0

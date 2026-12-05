@@ -90,6 +90,7 @@ function AlienModel.Mutate(part: Part, mutationId: string, gps: number)
 	part.Material = Enum.Material.SmoothPlastic
 	part.Transparency = 0
 	part.Reflectance = 0
+	part:SetAttribute("Meshed", nil)
 	part.Color = bodyColor(speciesId)
 	part:SetAttribute("Mutation", mutationId)
 	MutationLooks.Apply(part, mutationId)

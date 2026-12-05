@@ -32,6 +32,9 @@ type Rig = {
 local AlienAnimationController = {}
 
 local rigs: { [BasePart]: Rig } = {}
+-- Tamanho original dos olhos em malha, que piscam mudando de altura.
+local restSizes: { [BasePart]: Vector3 } = {}
+setmetatable(restSizes :: any, { __mode = "k" })
 
 local function register(instance: Instance)
 	if not instance:IsA("BasePart") or rigs[instance] then
@@ -100,12 +103,33 @@ local function moodOf(body: BasePart, rig: Rig): AlienAnimation.Mood
 	return mood
 end
 
+local function blink(limb: Limb, open: number)
+	if limb.Mesh then
+		limb.Mesh.Scale = Vector3.new(1, open, 1)
+		return
+	end
+	local part = limb.Part
+	local rest = restSizes[part]
+	if not rest then
+		rest = part.Size
+		restSizes[part] = rest
+	end
+	local size = rest * Vector3.new(1, open, 1)
+	if (part.Size - size).Magnitude > 0.001 then
+		part.Size = size
+	end
+end
+
 local function animate(body: BasePart, rig: Rig, now: number, dt: number)
 	local mesh = body:FindFirstChildOfClass("SpecialMesh")
 	local family = body:GetAttribute("Family")
 	local scale = body:GetAttribute("BodyScale")
 	local lift = body:GetAttribute("Lift")
-	if not mesh or type(family) ~= "string" or typeof(scale) ~= "Vector3" or type(lift) ~= "number" then
+	local meshed = body:GetAttribute("Meshed") == true
+	if type(family) ~= "string" then
+		return
+	end
+	if not meshed and (not mesh or typeof(scale) ~= "Vector3" or type(lift) ~= "number") then
 		return
 	end
 	if rig.Dirty then
@@ -125,10 +149,19 @@ local function animate(body: BasePart, rig: Rig, now: number, dt: number)
 	local radius = body.Size.Y / 2
 	local pose = AlienAnimation.Body(family, mood, time)
 	local stretch = Vector3.new(pose.ScaleX, pose.ScaleY, pose.ScaleZ)
-	local center = Vector3.new(0, lift * radius, 0)
+	local center = Vector3.zero
 	local rise = Vector3.new(0, pose.Rise * radius, 0)
-	mesh.Scale = scale * stretch
-	mesh.Offset = center + rise
+	local sway = CFrame.identity
+	if meshed then
+		-- Malha não achata sem trocar de tamanho: em vez disso o alien inteiro balança nos pés.
+		local lean = pose.ScaleY - 1
+		local foot = CFrame.new(0, -radius, 0)
+		sway = CFrame.new(rise) * foot * CFrame.Angles(lean * 0.7, 0, lean * 0.5) * foot:Inverse()
+	elseif mesh then
+		center = Vector3.new(0, (lift :: number) * radius, 0)
+		mesh.Scale = (scale :: Vector3) * stretch
+		mesh.Offset = center + rise
+	end
 
 	local open = AlienAnimation.EyeOpen(mood, time)
 	for _, limb in rig.Limbs do
@@ -140,13 +173,18 @@ local function animate(body: BasePart, rig: Rig, now: number, dt: number)
 			continue
 		end
 		local move = AlienAnimation.Joint(family, kind, index, side, mood, time)
-		-- A junta acompanha o corpo achatando e pulando.
-		local pivot = limb.Joint.C0.Position
-		local follow = (pivot - center) * (stretch - Vector3.one) + rise
-		limb.Joint.Transform = CFrame.new(follow + Vector3.new(move.X, move.Y, move.Z) * radius)
+		local swing = CFrame.new(Vector3.new(move.X, move.Y, move.Z) * radius)
 			* CFrame.Angles(math.rad(move.Pitch), math.rad(move.Yaw), math.rad(move.Roll))
-		if limb.Mesh and (kind == "Eye" or kind == "Pupil" or kind == "Shine") then
-			limb.Mesh.Scale = Vector3.new(1, open, 1)
+		local joint = limb.Joint
+		if meshed then
+			joint.Transform = joint.C0:Inverse() * sway * joint.C0 * swing
+		else
+			-- A junta acompanha o corpo achatando e pulando.
+			local follow = (joint.C0.Position - center) * (stretch - Vector3.one) + rise
+			joint.Transform = CFrame.new(follow) * swing
+		end
+		if kind == "Eye" or kind == "Pupil" or kind == "Shine" then
+			blink(limb, open)
 		end
 	end
 end

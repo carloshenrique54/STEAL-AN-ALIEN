@@ -154,6 +154,8 @@ executados por `shared/Util/Loader`.
 - `Logic/AlienRig` (peças por espécie) e `Logic/AlienAnimation` são puros e testados;
   `server/Aliens/AlienRigBuilder` monta com `Motor6D` na peça `Alien` (o corpo continua sendo ela);
   `AlienAnimationController` anima no cliente, só perto da câmera, sem mudar tamanho de peça.
+- Espécie em `Config/AlienMeshes` (hoje o Zorp) usa malha feita no Blender (`tools/blender`),
+  baixada por `server/Aliens/AlienMeshTemplates`; o corpo por peças é a reserva.
 - Peça presa por `Motor6D` segue o corpo sozinha; só os enfeites ancorados de mutação (atributo
   `Local`) precisam ser movidos. Peça com atributo `Shade` é repintada por `Visual/AlienPaint`.
 

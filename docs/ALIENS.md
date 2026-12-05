@@ -35,7 +35,28 @@ Espécies, raridades, produção e comportamento de fuga não mudaram.
 - O alien solto vira para onde anda (`AlienMotionController`); o carregado continua se mexendo nas
   costas do ladrão.
 
-Tudo por código: nada precisa ser publicado na conta.
+O corpo por peças é todo por código. Espécies com malha precisam dos assets na conta.
+
+## Corpos em malha (Blender)
+
+Aprovado o modelo, o Zorp passou a ser uma malha feita por script:
+
+1. `tools/blender/zorp.py` (Blender 5.3 sem janela; com `export`, gera o FBX em dez partes e as
+   medidas): `blender --background --factory-startup --python tools/blender/zorp.py -- <pasta> export`.
+2. O FBX (`assets/aliens/zorp.fbx`) vai à conta por Open Cloud ou **File → Import 3D**. Zorp:
+   modelo `103288332369917`.
+3. `Config/AlienMeshes` guarda o id de cada malha, centro, tamanho e ponto de balanço, em unidades
+   do raio. As malhas saem do importador 100 vezes maiores e viradas para +Z; as cores são por
+   vértice (peça branca = cor original).
+
+No jogo, `server/Aliens/AlienMeshTemplates` baixa as malhas uma vez por servidor; até chegarem (ou se
+falharem), vale o corpo por peças, trocado quando chegam. A peça `Alien` fica invisível (atributo
+`Meshed`). A mutação pinta só a pele (`Tinted`); no Sombrio vai um ponto vermelho sobre cada olho. A
+malha não achata: o alien balança nos pés, e pisca mudando a altura dos olhos.
+
+Testado no Studio (cópia local): câmaras, Sombrio, Dourado, Congelado, Gigante, solto no deserto e
+reduzido como no roubo. Falta: roubo com dois jogadores, celular (cerca de 9,5 mil triângulos por
+Zorp), a troca quando a malha demora e o carregamento no jogo publicado.
 
 ## Testado no Studio (PC)
 
