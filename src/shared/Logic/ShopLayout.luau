@@ -259,7 +259,8 @@ local function junkyard(): Shop
 	block("Vise", { 0.8, 0.6, 0.8 }, { 1, 3.1, 5.4 }, "#2F7FB5", { Material = "Metal" })
 
 	-- Pilha de sucata à esquerda.
-	local junk = {
+	-- tamanho (3), posição (3), giros (2) e cor.
+	local junk: { { any } } = {
 		{ 2.6, 1.4, 2, -10.4, 1, 3, 20, 12, rust },
 		{ 2, 1.2, 1.6, -9.4, 2, 4, -30, -18, zinc },
 		{ 1.4, 2.4, 0.5, -11.4, 2.4, 3.6, 10, 35, "#4E8C8A" },
@@ -269,33 +270,23 @@ local function junkyard(): Shop
 		{ 1.8, 0.9, 1.8, -9.2, 0.85, 1.6, 55, 4, "#C8463C" },
 	}
 	for _, spec in junk do
-		block(
-			"Junk",
-			{ spec[1] :: number, spec[2] :: number, spec[3] :: number },
-			{
-				spec[4] :: number,
-				spec[5] :: number,
-				spec[6] :: number,
-			},
-			spec[9] :: string,
-			{ Turn = { 0, spec[7] :: number, spec[8] :: number }, Material = "Metal", Solid = true }
-		)
+		block("Junk", { spec[1], spec[2], spec[3] }, {
+			spec[4],
+			spec[5],
+			spec[6],
+		}, spec[9], { Turn = { 0, spec[7], spec[8] }, Material = "Metal", Solid = true })
 	end
 	tube("Pipe", 0.7, 4.2, { -9.6, 3.4, 4.6 }, zinc, { Turn = { 0, 30, 38 }, Material = "Metal" })
-	-- Engrenagens.
-	for _, gear in
-		{ { -10.2, 4.4, 2.6, 1.1, orange }, { -7.6, 6.2, 6.4, 0.8, yellow }, { 4.2, 5.6, 6.2, 1.3, zinc } }
-	do
-		local x, y, z, radius = gear[1] :: number, gear[2] :: number, gear[3] :: number, gear[4] :: number
-		tube(
-			"Gear",
-			radius * 1.7,
-			0.45,
-			{ x, y, z },
-			gear[5] :: string,
-			{ Turn = { 0, 90, 0 }, Material = "Metal" }
-		)
-		ring("Tooth", radius, 0.42, 8, { x, y, z }, gear[5] :: string, "Front", { Material = "Metal" })
+	-- Engrenagens: x, y, z, raio e cor.
+	local gears: { { any } } = {
+		{ -10.2, 4.4, 2.6, 1.1, orange },
+		{ -7.6, 6.2, 6.4, 0.8, yellow },
+		{ 4.2, 5.6, 6.2, 1.3, zinc },
+	}
+	for _, gear in gears do
+		local x, y, z, radius, color = gear[1], gear[2], gear[3], gear[4], gear[5]
+		tube("Gear", radius * 1.7, 0.45, { x, y, z }, color, { Turn = { 0, 90, 0 }, Material = "Metal" })
+		ring("Tooth", radius, 0.42, 8, { x, y, z }, color, "Front", { Material = "Metal" })
 		tube("Axle", radius * 0.5, 0.55, { x, y, z }, dark, { Turn = { 0, 90, 0 }, Material = "Metal" })
 	end
 	-- Pneus empilhados e tambores à direita.
@@ -768,8 +759,11 @@ local function saucer(): Shop
 	end
 	tube("BrokenLeg", 0.6, 4.4, { 2.4, 1.2, 8.2 }, "#9AA3B8", { Turn = { 0, 28, 20 }, Material = "Metal" })
 	-- Cristais.
-	for _, cluster in { { -9, 3, violet }, { 9.2, 2.4, cyan }, { -5.6, 7.4, mint }, { 6.8, -4.8, violet } } do
-		local x, z, color = cluster[1] :: number, cluster[2] :: number, cluster[3] :: string
+	-- x, z e cor.
+	local clusters: { { any } } =
+		{ { -9, 3, violet }, { 9.2, 2.4, cyan }, { -5.6, 7.4, mint }, { 6.8, -4.8, violet } }
+	for _, cluster in clusters do
+		local x, z, color = cluster[1], cluster[2], cluster[3]
 		post("Rock", 3, 0.8, { x, 0.7, z }, "#3A2A58", { Solid = true })
 		for index, spec in { { 0, 3.6, 0, 0 }, { 0.8, 2.4, 22, -0.2 }, { -0.8, 2, -26, 0.3 } } do
 			block(
