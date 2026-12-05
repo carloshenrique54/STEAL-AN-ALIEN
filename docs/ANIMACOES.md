@@ -73,7 +73,7 @@ O usuário testou as poses no jogo e aprovou; a lista não foi confirmada item a
 - Configurações: "Som" (tudo), "Música da captura" e "Sons de efeitos" (disparo e Gosma), salvos
   no perfil.
 - Música da captura: opções em `Config/CaptureMusic`; `/somcaptura <1-5>` toca e escolhe na
-  sessão. Falta o usuário escolher.
+  sessão. Em uso: a 2 ("resposta certa"), escolhida pelo usuário.
 
 ### Roteiro de teste
 O usuário testou os efeitos e aprovou; faltam o facho novo, os botões de som e as músicas.
