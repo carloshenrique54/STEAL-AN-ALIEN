@@ -4,6 +4,7 @@ local Check = require("./lib/Check")
 local Events = require("../src/shared/Config/Events")
 local FleeConfig = require("../src/shared/Config/Flee")
 local Map = require("../src/shared/Config/Map")
+local Merchants = require("../src/shared/Config/Merchants")
 local Plots = require("../src/shared/Config/Plots")
 local Tutorial = require("../src/shared/Config/Tutorial")
 local Zones = require("../src/shared/Config/Zones")
@@ -214,6 +215,37 @@ return function()
 				{ X = math.cos(angle) * Tutorial.MoundRadius, Z = math.sin(angle) * Tutorial.MoundRadius }
 			Check.that(SpotPlacement.IsClear(keepOuts, point), `montinho do terreno {index} livre`)
 		end
+	end
+
+	-- Barracas: fora das zonas de caça e das bases, para dentro do paredão e longe dos morros.
+	local stalls = table.clone(Merchants.SpecialSpots)
+	for _, entry in Merchants.Fixed do
+		table.insert(stalls, entry.Spot)
+	end
+	for _, spot in stalls do
+		local angle = math.rad(spot.Degrees)
+		local x, z = math.cos(angle) * spot.Distance, math.sin(angle) * spot.Distance
+		local radius = 10
+		Check.that(
+			spot.Distance - radius > Shape.Radius(desert.Outer, angle),
+			`barraca {spot.Degrees}: fora do Deserto`
+		)
+		Check.that(
+			spot.Distance + radius < outline("Cliff", angle) - Map.Horizon.Cliff.Depth / 2,
+			`barraca {spot.Degrees}: antes do paredão`
+		)
+		Check.that(not inPlot(x, z, radius), `barraca {spot.Degrees}: fora das bases`)
+		local clear = true
+		for _, triangle in triangles do
+			if triangle.Collide then
+				for _, vertex in { triangle.A, triangle.B, triangle.C } do
+					if (vertex.X - x) ^ 2 + (vertex.Z - z) ^ 2 < radius * radius then
+						clear = false
+					end
+				end
+			end
+		end
+		Check.that(clear, `barraca {spot.Degrees}: sem morro nem duna em cima`)
 	end
 
 	local wreck = Map.Wreck

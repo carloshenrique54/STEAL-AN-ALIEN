@@ -148,6 +148,21 @@ local definitions: { [string]: Definition } = {
 
 	-- Um soldado atirou num invasor de zona restrita: (UserId do alvo).
 	GuardShot = { Direction = "ToClient" },
+
+	-- Mercadores. Abrir (pelo ProximityPrompt ou depois de um negócio): (id do mercador, ofertas).
+	MerchantOpen = { Direction = "ToClient" },
+	-- Vender ao mercador um alien da mochila: (id do mercador, id do alien).
+	MerchantSell = {
+		Direction = "ToServer",
+		Validators = { Validators.String(24), Validators.String(16) },
+		MaxPerSecond = 5,
+	},
+	-- Comprar iscas do mercador: (id do mercador, id da isca, quantidade).
+	MerchantBuy = {
+		Direction = "ToServer",
+		Validators = { Validators.String(24), Validators.String(24), Validators.Integer(1, 99) },
+		MaxPerSecond = 5,
+	},
 }
 
 return table.freeze(definitions)
