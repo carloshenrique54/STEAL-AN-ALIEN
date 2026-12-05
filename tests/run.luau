@@ -24,6 +24,7 @@ local specs = {
 	"tutorial",
 	"intro",
 	"settings",
+	"map",
 }
 
 for _, name in specs do

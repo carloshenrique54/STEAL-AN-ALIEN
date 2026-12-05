@@ -46,7 +46,8 @@ local list: { Zone } = {
 	{
 		Id = "Crater",
 		DisplayName = "Cratera do OVNI",
-		InnerRadius = 0,
+		-- No meio está a nave cravada (Config/Map.Wreck).
+		InnerRadius = 30,
 		OuterRadius = 110,
 		MaxRarity = "Secret",
 		Active = true,

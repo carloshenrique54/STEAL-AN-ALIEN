@@ -4,13 +4,13 @@
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
+local Map = require(ReplicatedStorage.Shared.Config.Map)
 local Rarities = require(ReplicatedStorage.Shared.Config.Rarities)
 local Species = require(ReplicatedStorage.Shared.Config.Species)
 local Takeover = require(script.Parent.Takeover)
 local Widgets = require(script.Parent.Parent.UI.Widgets)
 
 local Colors = Widgets.Colors
-local HULL = Color3.fromRGB(150, 158, 175)
 local INK = Color3.fromRGB(20, 22, 30)
 -- Cilindros do Roblox deitam no eixo X; isto os põe de pé.
 local UPRIGHT = CFrame.Angles(0, 0, math.pi / 2)
@@ -74,14 +74,42 @@ local function model(parent: Instance, name: string, pivot: CFrame): Model
 	return new
 end
 
--- Nave-Mãe: disco, aro de luz, cúpula e o reator embaixo. Soltando fogo enquanto cai.
+-- Nave-Mãe: disco, aro de luz, cúpula e o reator embaixo. Soltando fogo enquanto cai. As medidas
+-- são as da nave cravada no mapa (Config/Map.Wreck).
 function Props.Ship(parent: Instance): (Model, ParticleEmitter)
 	local ship = model(parent, "Ship", CFrame.identity)
-	local hull = Props.Disc(ship, 5, 34, CFrame.identity, HULL, Enum.Material.Metal)
-	Props.Disc(ship, 1.4, 42, CFrame.identity, Colors.Cyan, Enum.Material.Neon)
-	local dome = Props.Ball(ship, 17, CFrame.new(0, 2, 0), Color3.fromRGB(170, 245, 255))
-	dome.Transparency = 0.25
-	Props.Disc(ship, 2, 15, CFrame.new(0, -3, 0), Colors.Green, Enum.Material.Neon)
+	local config = Map.Wreck
+	local hull = Props.Disc(
+		ship,
+		config.Hull.Thickness,
+		config.Hull.Diameter,
+		CFrame.identity,
+		Color3.fromHex(config.Hull.Color),
+		Enum.Material.Metal
+	)
+	Props.Disc(
+		ship,
+		config.Ring.Thickness,
+		config.Ring.Diameter,
+		CFrame.identity,
+		Color3.fromHex(config.Ring.Color),
+		Enum.Material.Neon
+	)
+	local dome = Props.Ball(
+		ship,
+		config.Dome.Diameter,
+		CFrame.new(0, config.Dome.Offset, 0),
+		Color3.fromHex(config.Dome.Color)
+	)
+	dome.Transparency = config.Dome.Transparency
+	Props.Disc(
+		ship,
+		config.Reactor.Thickness,
+		config.Reactor.Diameter,
+		CFrame.new(0, config.Reactor.Offset, 0),
+		Color3.fromHex(config.Reactor.Color),
+		Enum.Material.Neon
+	)
 
 	local fire = Instance.new("ParticleEmitter")
 	fire.Rate = 120

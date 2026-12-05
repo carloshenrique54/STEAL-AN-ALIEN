@@ -1,9 +1,47 @@
-# Mapa vivo (plano)
+# Mapa vivo
 
-Plano escrito em 05/12/2026, **ainda sem aprovação**: nada daqui foi construído. Parte das ideias de
-`docs/IDEIAS.md`. O GDD continua sendo a fonte do design.
+Plano de 05/12/2026, aprovado no mesmo dia com o mapa montado pelo código (opção A). **M1 feita**;
+as outras etapas ainda não. Parte das ideias de `docs/IDEIAS.md`. O GDD continua sendo a fonte do
+design.
 
-## Como o mapa é hoje
+## M1: chão, céu, horizonte e Cratera (feito)
+
+Tudo em `Config/Map`; `Logic/MapLayout` calcula as peças (puro, testado) e `server/Map/MapBuilder`
+monta em `Workspace.Scenery`, criado pelo `MapService` junto com o céu.
+
+| Model | O que é |
+|---|---|
+| `Ground` | disco de areia (raio 920) e o tom avermelhado do Cânion |
+| `Crater` | chão roxo da Cratera e rachaduras de luz |
+| `Rim` | borda de pedra entre os raios 118 e 129, com entradas em 0°, 90°, 180° e 270° |
+| `Scraps` | destroços em volta da nave |
+| `Wreck` | a Nave-Mãe cravada, na mesma pose em que a abertura termina a queda, e o facho roxo |
+| `Horizon` | paredão contínuo no raio 730 (fecha o mapa) e 18 mesas atrás |
+
+- Cerca de 370 peças, todas ancoradas, em Models `Persistent`. O teto é 1.500.
+- A atmosfera **só aparece se houver um `Sky` no Lighting**: o `MapService` cria um se faltar.
+- Mudança no jogo: a Cratera passou a começar no raio 30 (a nave fica no meio), para nenhum
+  esconderijo nem alien entrar nela; as cápsulas dos OVNIs caem a partir do raio 34.
+- A abertura esconde `Wreck`, `Crater`, `Rim` e `Scraps`, que só existem depois da queda; a borda,
+  as rachaduras e os destroços surgem no impacto. O anoitecer dela passou de 17,7 para 17,1.
+- O lugar de teste (`tools/teste-local.project.json`) perdeu o chão antigo, e o ponto de nascimento
+  saiu do meio.
+
+### Testado no Studio (05/12/2026)
+
+Menu, abertura (antes e depois do impacto, e tudo de volta no fim), vistas do chão no PC e no
+celular simulado (Galaxy A06), Chuva de OVNIs (cápsulas nos raios 60 e 76), passagem pela entrada
+da Cratera, bloqueio pela borda e pelo paredão, esconderijo mais próximo no raio 31.
+
+**Não visto:** aparelho de verdade, servidor publicado, FPS, e a Cratera de perto com o boneco. Com
+a qualidade gráfica baixa, o Roblox pode deixar de desenhar as montanhas do lado oposto do mapa.
+
+### Antes de publicar
+
+Conferir o place publicado: chão ou cenário antigo fica por cima ou por baixo do novo, e um
+`SpawnLocation` no meio nasce dentro da nave (o servidor avisa no log).
+
+## Como o mapa era antes da M1
 
 | Peça | Estado |
 |---|---|
@@ -125,7 +163,6 @@ e então M3 a M5.
 
 ## Em aberto
 
-- Aprovar o desenho e onde o mapa mora (A, B ou C).
-- Ordem: meio-termo ou as cinco etapas direto.
+- Ordem depois da M2: teste fechado antes do resto, como sugerido, ou seguir direto.
 - Nomes dos marcos (provisórios).
 - Relevo dentro das zonas, mapa maior e jipe: depois do teste.

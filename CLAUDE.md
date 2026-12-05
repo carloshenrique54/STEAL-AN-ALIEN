@@ -22,7 +22,7 @@ técnicas em `docs/`.
   (lógica pura, sem serviços do Roblox, testável com Lune), `Net/` (remotes), `Util/`
 - `assets/` modelos `.rbxm`; `tests/` specs Lune; `tools/` scripts (ex.: simulação de economia); `docs/` decisões
   (ideias para depois em `docs/IDEIAS.md`)
-- O mapa/Terrain vive no place publicado, não no Git.
+- O cenário do mapa é montado pelo código (ver "Mapa"); o Terrain não é usado.
 
 Cada Service/Controller é um ModuleScript com `Init()` (sem yield) e `Start()`,
 executados por `shared/Util/Loader`.
@@ -53,6 +53,15 @@ executados por `shared/Util/Loader`.
   documentada no topo do BaseBuilder (Door, Chambers/ChamberN, CollectPanel, Spawn)
   é o contrato dos outros sistemas: manter os nomes ao trocar pela arte final.
 - Geometria pura em `shared/Logic/BaseLayout` (testada no Lune).
+
+## Mapa
+- Plano, etapas e o que já foi testado em `docs/MAPA.md`. Números em `Config/Map`; peças calculadas
+  em `Logic/MapLayout` (puro, testado) e montadas por `server/Map/MapBuilder` em `Workspace.Scenery`.
+  `MapService` cria o cenário e o céu (a atmosfera só aparece com um `Sky` no Lighting).
+- O chão de caça é plano (`Plots.GroundY`). Nada do cenário treme, solta partícula ou parece rocha
+  de esconderijo. Teto de `Map.MaxParts` peças.
+- A nave cravada ocupa o meio: a Cratera começa em `Zones.Crater.InnerRadius` =
+  `Map.Wreck.KeepOutRadius`. A abertura esconde por nome os Models que só existem depois da queda.
 
 ## Câmaras e produção
 - Alien é dado (`data.Aliens[id]`: espécie, mutação); câmara = `data.Chambers[slot] = id`.

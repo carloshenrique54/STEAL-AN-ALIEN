@@ -64,7 +64,8 @@ return table.freeze({
 		CapsuleOutsideSeconds = 25,
 		-- "Chance de Rare ou melhor dobrada". O Secret, que as iscas comuns não soltam, entra aqui.
 		Multipliers = table.freeze({ Rare = 2, Epic = 2, Legendary = 2, Mythic = 2, Secret = 2 }),
-		LandingInnerRadius = 12,
+		-- Fora da nave cravada no meio.
+		LandingInnerRadius = 34,
 		LandingOuterRadius = 90,
 		-- Voo do OVNI em volta do centro da Cratera.
 		FlightRadius = 45,

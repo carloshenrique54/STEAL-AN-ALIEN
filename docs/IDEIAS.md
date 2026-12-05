@@ -5,7 +5,7 @@ design.
 
 ## Mapa vivo (anotado em 05/12/2026)
 
-Plano em `docs/MAPA.md`, esperando aprovação.
+Plano e andamento em `docs/MAPA.md`.
 
 - [ ] Estudar jogos do Roblox com os melhores mapas e design, para tirar ideias de organização
   (sem copiar arte nem layout).
@@ -14,5 +14,5 @@ Plano em `docs/MAPA.md`, esperando aprovação.
 - [ ] Veículos e outros meios de locomoção, como no Lumber Tycoon e em outros jogos do Roblox.
 - [ ] Animações próprias do jogo.
 
-Para lembrar na hora: o mapa e o Terrain vivem no place publicado, não no Git; zonas, cercas e
-esconderijos dependem de `Config/Zones` e `Config/Plots`.
+Para lembrar na hora: o cenário é montado pelo código (`Config/Map`); zonas, cercas e esconderijos
+dependem de `Config/Zones` e `Config/Plots`.

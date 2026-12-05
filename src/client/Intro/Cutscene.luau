@@ -15,6 +15,7 @@ local Workspace = game:GetService("Workspace")
 
 local BaseLevels = require(ReplicatedStorage.Shared.Config.BaseLevels)
 local Config = require(ReplicatedStorage.Shared.Config.Intro)
+local Map = require(ReplicatedStorage.Shared.Config.Map)
 local Plots = require(ReplicatedStorage.Shared.Config.Plots)
 local BaseLayout = require(ReplicatedStorage.Shared.Logic.BaseLayout)
 local Intro = require(ReplicatedStorage.Shared.Logic.Intro)
@@ -32,7 +33,7 @@ local Widgets = require(script.Parent.Parent.UI.Widgets)
 local Colors = Widgets.Colors
 local PING_ID = "rbxasset://sounds/electronicpingshort.wav"
 local SKIP_ACTION = "IntroSkip"
-local DUSK_CLOCK = 17.7
+local DUSK_CLOCK = 17.1
 local BAR = 0.11
 local SKIP_WIDTH = 112
 local SKIP_HEIGHT = 44
@@ -88,6 +89,10 @@ local RUNAWAYS: { Runaway } = {
 		Hops = 5,
 	},
 }
+-- Cenário do mapa (Workspace.Scenery) que só existe depois da queda. A nave cravada fica
+-- escondida a abertura toda, porque quem aparece é a dela.
+local AFTER_IMPACT = { "Crater", "Rim", "Scraps" }
+local ALWAYS_HIDDEN = { "Wreck" }
 local ALIEN_SCALE = 1.35
 local ALIEN_START = 23
 
@@ -130,6 +135,21 @@ local function sound(speed: number, volume: number)
 	new.Parent = SoundService
 	new:Play()
 	Debris:AddItem(new, 6)
+end
+
+local function setScenery(names: { string }, hidden: boolean)
+	local scenery = Workspace:FindFirstChild("Scenery")
+	for _, name in names do
+		local model = scenery and scenery:FindFirstChild(name)
+		if not model then
+			continue
+		end
+		for _, piece in model:GetDescendants() do
+			if piece:IsA("BasePart") then
+				piece.LocalTransparencyModifier = if hidden then 1 else 0
+			end
+		end
+	end
 end
 
 local function findHome(player: Player): Home
@@ -249,12 +269,15 @@ local function buildScenes(
 	local smoke: ParticleEmitter? = nil
 	local glow: Part? = nil
 	local wave: Part? = nil
-	local crashed = CFrame.new(crater + Vector3.new(0, 3, 0)) * CFrame.Angles(math.rad(14), 0, math.rad(-11))
+	local rest = Map.Wreck
+	local crashed = CFrame.new(crater + Vector3.new(0, rest.Height, 0))
+		* CFrame.Angles(math.rad(rest.PitchDegrees), 0, math.rad(rest.RollDegrees))
 
 	local function impact()
 		if glow then
 			return
 		end
+		setScenery(AFTER_IMPACT, false)
 		if ship then
 			ship:PivotTo(crashed)
 		else
@@ -668,6 +691,12 @@ function Cutscene.Play()
 	local hud: Hud? = nil
 	IntroState.SetPlaying(true)
 	table.insert(undo, hideCharacters())
+	setScenery(ALWAYS_HIDDEN, true)
+	setScenery(AFTER_IMPACT, true)
+	table.insert(undo, function()
+		setScenery(ALWAYS_HIDDEN, false)
+		setScenery(AFTER_IMPACT, false)
+	end)
 
 	local ok, problem = pcall(function()
 		local new = buildHud()
