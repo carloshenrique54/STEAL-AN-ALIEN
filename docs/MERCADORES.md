@@ -1,0 +1,34 @@
+# Mercadores
+
+Pedido do usuário em 05/12/2026: dois mercadores fixos e alguns especiais que vão aparecendo. Não
+está no GDD. Tudo em Gosma, sem Robux. Valores preliminares em `Config/Merchants`.
+
+| Mercador | Quando | O que faz |
+|---|---|---|
+| Zé Sucata | sempre | compra qualquer alien da mochila pagando 30% a mais que a venda na base |
+| Dona Cometa | sempre | iscas Comum e Radioativa 20% mais baratas que na loja |
+| Colecionador Misterioso | visita | paga 2,5x por 3 espécies sorteadas na visita (até Épico) |
+| Mercador Cósmico | visita | iscas com 30% de desconto; por jogador e por visita, 3 Cósmicas e 20 Radioativas |
+
+- Os fixos ficam entre as bases, na borda do mapa. Os especiais se revezam: o primeiro 4 min depois
+  que o servidor abre, fica 3 min, avisa 30 s antes de sair e o próximo vem 6 a 8 min depois.
+- Vender a um mercador só vale para o que está na **mochila**: levar o alien até lá é o risco que
+  paga o bônus. Fechado enquanto o tutorial não termina.
+- Cada barraca tem um facho alto na cor do mercador, a placa e o ProximityPrompt "Negociar".
+- Servidor (`MerchantService`) confere presença, distância (`Reach`), o que o mercador aceita,
+  estoque, cota e preço; o cliente só manda os ids.
+- Debug: `/mercador colecionador`, `/mercador cosmico`, `/mercador fim`.
+
+## Roteiro de teste (ainda não feito no Studio)
+
+1. Achar as duas barracas pelo facho; conferir que não atravessam duna, morro, base ou paredão.
+2. Com alien na mochila, vender ao Zé Sucata (dois toques) e conferir a Gosma.
+3. Comprar 1 e 5 iscas na Dona Cometa; sem Gosma e com estoque cheio.
+4. `/mercador colecionador`: placa com as procuradas; vender uma delas; outra espécie não aparece.
+5. `/mercador cosmico`: comprar até acabar a cota; sair de perto fecha a janela.
+6. Celular simulado: botões da janela e o prompt.
+
+## A rever
+
+- O bônus do Colecionador e o desconto das iscas contra a economia (nenhuma simulação feita).
+- Aviso de chegada para quem está longe: hoje é um Toast e o facho.

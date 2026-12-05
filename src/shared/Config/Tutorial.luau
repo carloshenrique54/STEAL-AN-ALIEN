@@ -41,7 +41,8 @@ return table.freeze({
 			"Jogue a isca: olhe o montinho e toque em ISCA."
 		),
 		Wait = same("Shh... tem alguém acordando."),
-		Fire = split("Agora o Arpão! Clique no alien ou aperte F.", "Agora o Arpão! Toque em ARPÃO."),
+		-- {button} é a legenda do botão da ferramenta escolhida (Config/Loadout).
+		Fire = split("Agora capture! Clique no alien ou aperte F.", "Agora capture! Toque em {button}."),
 		PullFirst = split("Segure E. Muito barulho? Solte!", "Segure PUXAR. Muito barulho? Solte!"),
 		Unload = split("Pegamos um! Aperte E no painel laranja.", "Pegamos um! Leve pro painel laranja."),
 		Collect = split("Olha a Gosma! Aperte E no painel azul.", "Olha a Gosma! Pegue no painel azul."),

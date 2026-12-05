@@ -4,6 +4,25 @@ Plano de 05/12/2026, aprovado no mesmo dia com o mapa montado pelo código (opç
 as outras etapas ainda não. Parte das ideias de `docs/IDEIAS.md`. O GDD continua sendo a fonte do
 design.
 
+## Contornos, bordas e cercas (feito, 05/12/2026)
+
+Pedido do usuário depois da M1. Vale por cima dos números da seção da M1.
+
+- **Nada de círculo perfeito:** bordas das zonas e paredão são perfis ondulados (`Logic/Shape`). O
+  Deserto recua na frente das bases e a fuga dos aliens segue o contorno.
+- **Bases perto da borda:** anel de raio 520 (era 300); o paredão fica por volta do raio 640.
+- **Morros e dunas** em volta e entre as zonas, com círculos sem esconderijos.
+- **Cercas com 4 portões** nos graus 22,5, 112,5, 202,5 e 292,5. Qualquer um passa; sem a
+  credencial, alarme em seguida, 4 soldados descem do céu e atiram (aviso de 2,5 s, 17 de dano a
+  cada 0,45 s: queda em uns 4,75 s). Morrer devolve o alien roubado, mantém a mochila e volta à
+  base. **Muda o GDD**, onde a cerca barra a passagem.
+- **Distâncias a pé** (16 studs/s): da base à cerca do Cânion ~14 s, à Cratera ~23 s; entre bases
+  vizinhas ~25 s (era ~14), entre opostas ~65 s. Atravessar o mapa carregando um alien leva ~100 s,
+  dentro do limite de 150 s. A prancha flutuante da M4 passou a fazer mais falta.
+- **Mercadores:** ver `docs/MERCADORES.md`.
+
+Ainda **não testado no Studio**.
+
 ## M1: chão, céu, horizonte e Cratera (feito)
 
 Tudo em `Config/Map`; `Logic/MapLayout` calcula as peças (puro, testado) e `server/Map/MapBuilder`

@@ -11,6 +11,7 @@ local SoundService = game:GetService("SoundService")
 local TweenService = game:GetService("TweenService")
 local Workspace = game:GetService("Workspace")
 
+local Loadout = require(ReplicatedStorage.Shared.Config.Loadout)
 local BaseLevels = require(ReplicatedStorage.Shared.Config.BaseLevels)
 local Config = require(ReplicatedStorage.Shared.Config.Tutorial)
 local BaseLayout = require(ReplicatedStorage.Shared.Logic.BaseLayout)
@@ -483,7 +484,12 @@ function TutorialController:Start()
 		local theft = TheftState.IsAlert()
 		balloon.Visible = content ~= nil and not theft
 		if content and camera then
-			words.Text = if touch then content.Touch else content.Keyboard
+			local gear = player:GetAttribute("GearTool")
+			local tool = (type(gear) == "string" and Loadout.ToolById[gear])
+				or Loadout.ToolById[Loadout.Default.Tool]
+			words.Text = (
+				string.gsub(if touch then content.Touch else content.Keyboard, "{button}", tool.Button)
+			)
 			local showButton = mode ~= "" and not pulling
 			setButton(if showButton then mode else "")
 			local event = Workspace:GetAttribute("EventPhase") ~= nil

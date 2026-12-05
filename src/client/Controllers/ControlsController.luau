@@ -17,7 +17,7 @@ local ROW_HEIGHT = 20
 
 -- Manter em dia com os atalhos dos outros controllers e dos ProximityPrompts.
 local CONTROLS = {
-	{ "Clique no alien / F", "Disparar o Arpão" },
+	{ "Clique no alien / F", "Capturar o alien" },
 	{ "E / mouse", "Puxar (segurar ou tocar)" },
 	{ "Q e E", "Cabo de guerra: os lados" },
 	{ "1, 2 e 3", "Cadê ele?: escolher o ponto" },

@@ -19,7 +19,8 @@ técnicas em `docs/`.
 - `src/server` → ServerScriptService.Server — `init.server.luau` carrega `Services/`
 - `src/client` → StarterPlayerScripts.Client — `init.client.luau` carrega `Controllers/`
 - `src/shared` → ReplicatedStorage.Shared — `Config/` (tabelas de dados), `Logic/`
-  (lógica pura, sem serviços do Roblox, testável com Lune), `Net/` (remotes), `Util/`
+  (lógica pura, sem serviços do Roblox, testável com Lune), `Net/` (remotes), `Util/`, `Visual/`
+  (montagem de modelos usada pelo servidor e pelo cliente)
 - `assets/` modelos `.rbxm`; `tests/` specs Lune; `tools/` scripts (ex.: simulação de economia); `docs/` decisões
   (ideias para depois em `docs/IDEIAS.md`)
 - O cenário do mapa é montado pelo código (ver "Mapa"); o Terrain não é usado.
@@ -48,7 +49,8 @@ executados por `shared/Util/Loader`.
 - `lune run tests/run.luau` — testes da lógica pura e das Configs
 
 ## Terrenos e base
-- `PlotService` atribui um dos 8 terrenos (anel, `Config/Plots`) quando o perfil carrega e libera na saída.
+- `PlotService` atribui um dos 8 terrenos (anel de raio `Plots.RingRadius`, perto da borda do mapa)
+  quando o perfil carrega e libera na saída.
 - `BaseService` monta a base via `server/Base/BaseBuilder` (greybox). A hierarquia
   documentada no topo do BaseBuilder (Door, Chambers/ChamberN, CollectPanel, Spawn)
   é o contrato dos outros sistemas: manter os nomes ao trocar pela arte final.
@@ -60,8 +62,12 @@ executados por `shared/Util/Loader`.
   `MapService` cria o cenário e o céu (a atmosfera só aparece com um `Sky` no Lighting).
 - O chão de caça é plano (`Plots.GroundY`). Nada do cenário treme, solta partícula ou parece rocha
   de esconderijo. Teto de `Map.MaxParts` peças.
-- A nave cravada ocupa o meio: a Cratera começa em `Zones.Crater.InnerRadius` =
-  `Map.Wreck.KeepOutRadius`. A abertura esconde por nome os Models que só existem depois da queda.
+- Nada é círculo perfeito: as bordas das zonas e o paredão são perfis ondulados (`Logic/Shape`:
+  raio em função do ângulo). Quem precisa saber o raio de uma zona usa `Shape.Radius(perfil, ângulo)`.
+- Morros (`Map.Hills`) e dunas (`Map.Dunes`) ficam fora do chão de caça, ou com círculo sem
+  esconderijos (`MapLayout.KeepOuts`). Fora das zonas e dos terrenos.
+- A nave cravada ocupa o meio: a Cratera começa em `Zones.Crater.Inner` = `Map.Wreck.KeepOutRadius`.
+  A abertura esconde por nome os Models que só existem depois da queda.
 
 ## Câmaras e produção
 - Alien é dado (`data.Aliens[id]`: espécie, mutação); câmara = `data.Chambers[slot] = id`.
@@ -99,8 +105,8 @@ executados por `shared/Util/Loader`.
   sinais vêm do mundo (alien, cabo vermelho): nada de aviso "solte agora".
 - Mochila: `data.Backpack` (ids de `data.Aliens`, fora das câmaras), capacidade por nível em
   `Config/Backpack`. `AlienService` (AddToBackpack, UnloadBackpack) guarda as regras;
-  `BackpackService` cuida do tanque nas costas e do Painel de Descarga (`UnloadPanel`, laranja,
-  só o dono). `Logic/Backpack` é puro e testado. Contagem replicada nos atributos
+  `BackpackService` cuida da mochila nas costas (modelo da aparência) e do Painel de Descarga
+  (`UnloadPanel`, laranja, só o dono). `Logic/Backpack` é puro e testado. Contagem replicada nos atributos
   `BackpackCount`/`BackpackCapacity` do Player. Debug: `/mochila`.
 - Base cheia: o que não cabe ao descarregar vira a janela `BackpackFullController`
   (`BackpackLeftovers`); `BackpackSell` e `BackpackSwap` (troca pelo alien de câmara que menos
@@ -142,19 +148,45 @@ executados por `shared/Util/Loader`.
   (`KnockedDown`).
 
 ## Zonas e credenciais (5c)
-- `Config/Zones`: discos concêntricos (Cratera no meio, Cânion até o raio 230, Deserto fora do
-  anel de bases). `Spots` é a cota de esconderijos de cada zona (soma = `Hunt.MaxSpots`).
+- `Config/Zones`: anéis de contorno irregular (perfis `Inner`/`Outer`): Cratera no meio, Cânion em
+  volta, Deserto até a borda, onde ficam as bases. `Spots` é a cota de esconderijos de cada zona
+  (soma = `Hunt.MaxSpots`).
 - Zona com `CredentialCost` é cercada: `ZoneService` vende (`CredentialBuy(zoneId)`, regras em
   `Logic/ZoneAccess`, `Requires` = compra em ordem), grava em `data.Credentials` e replica nos
   atributos `Credential_<ZoneId>`.
-- A parede (`Workspace.ZoneFences/<ZoneId>`, Model Persistent) é sólida para todos; o
-  `ZoneFenceController` tira a colisão no cliente de quem tem a credencial. O servidor só
-  teleporta de volta quem passar dela (trapaça). O raio do Arpão ignora a pasta; raios novos no
-  servidor precisam fazer o mesmo. Arpão e iscas recusam esconderijos de zona bloqueada
-  (`ZoneService:CanHunt`).
+- A cerca (`Workspace.ZoneFences/<ZoneId>`, Model Persistent, `Logic/FenceLayout`) é sólida, com 4
+  portões (`Zones.GateDegrees`) por onde qualquer um passa. Sem a credencial, quem entra dispara o
+  alarme e é fuzilado por soldados invencíveis (`GuardService`, `Config/Intrusion`,
+  `Logic/Intrusion`; soldados e avisos no `GuardController`). É decisão do usuário que muda o GDD,
+  onde a cerca barra. Cerca aberta por evento (atributo `Open`) não dispara alarme. O raio do Arpão
+  ignora a pasta; raios novos no servidor precisam fazer o mesmo. Arpão e iscas continuam recusando
+  esconderijos de zona bloqueada (`ZoneService:CanHunt`).
 - Cliente: `client/State/Credentials` (visual) filtra Detector e mira; a compra fica na tela
   do Laboratório.
 - Os comandos `/ir` e `/sair` só usam esconderijos de zonas liberadas para quem digitou.
+
+## Mercadores
+- Detalhes e roteiro de teste em `docs/MERCADORES.md`. Números em `Config/Merchants`, regras puras
+  em `Logic/Merchants`.
+- `MerchantService`: dois fixos (Zé Sucata compra da mochila; Dona Cometa vende iscas) e os
+  especiais que se revezam (atributos `MerchantSpecial`, `MerchantSpecialEndsAt` no Workspace).
+  Barracas em `server/Merchants/StallBuilder`; janela no `MerchantController`.
+- O cliente só pede `MerchantSell(mercador, alien)` ou `MerchantBuy(mercador, isca, qtd)`; o servidor
+  confere distância, o que o mercador aceita, cota da visita e preço. Debug:
+  `/mercador [colecionador|cosmico|fim]`.
+
+## Aparência (ferramenta e mochila)
+- Detalhes e roteiro de teste em `docs/APARENCIA.md`. Opções em `Config/Loadout`, modelos como listas
+  de peças em `Logic/GearLayout` (puro, testado), montados por `shared/Visual/Gear`.
+- É só visual: Arpão, Aspirador e Raio Trator têm o mesmo alcance e puxão; as mochilas, a mesma
+  capacidade. No código o sistema de captura continua se chamando Arpão (`Harpoon`).
+- `data.Loadout` salvo no perfil; `LoadoutSet` validado no `LoadoutService`, que replica `GearTool`,
+  `GearToolColor`, `GearPack`, `GearPackColor`, `GearChosen` e põe a ferramenta na mão. Quem ocupa a
+  mão usa `LoadoutService:Stow`.
+- Tela em `WardrobeController` (prévia em `client/UI/GearPreview`): obrigatória no primeiro JOGAR,
+  depois pelo botão APARÊNCIA do menu e pela camiseta no topo do Laboratório.
+- Toda ferramenta nova mantém o aviso de tranco: o cabo (`client/Effects/Cable`, estilo em
+  `Config/Loadout`) fica vermelho e treme, e nenhum estilo usa vermelho fora disso.
 
 ## Economia (Etapa 5)
 - Venda: `AlienService:Sell` paga `Logic/Upgrades.SellValue` (valor base = Gosma/s × `ValueSeconds`
@@ -168,8 +200,8 @@ executados por `shared/Util/Loader`.
   `InMVP`, hoje até o 3), cobra `BaseLevels.Cost`, sobe `data.BaseLevel` e chama
   `BaseService:Rebuild` (refaz a base no mesmo terreno; `Built` repovoa câmaras e painéis e o
   dono volta ao Spawn). O nível vai ao cliente no atributo `BaseLevel`.
-- Tela do Laboratório: `LabController` (botão LAB / tecla L); a engrenagem no topo abre as
-  Configurações.
+- Tela do Laboratório: `LabController` (botão LAB / tecla L); no topo, a camiseta abre a Aparência e
+  a engrenagem, as Configurações.
 
 ## Câmara de Mutação (Etapa 6)
 - `MutationService`: prompt "Mutar" no console da máquina (só o dono) → `MutationOffers`; o cliente
