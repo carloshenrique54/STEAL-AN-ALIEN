@@ -18,7 +18,7 @@ end
 return table.freeze({
 	Title = "STEAL AN ALIEN!",
 	-- Id da imagem enviada ("rbxassetid://..."; arte em assets/logo). Vazio = título em texto.
-	Logo = "",
+	Logo = "rbxassetid://130997205757383",
 	Subtitle = "A Queda da Nave-Mãe",
 	Guide = Guide,
 	-- Enquanto está no menu, o laboratório não pode ser roubado, por no máximo isto desde a entrada.
