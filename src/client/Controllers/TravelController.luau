@@ -1,6 +1,7 @@
 --!strict
 -- Botões de teleporte: base e mercadores fixos. No teclado e mouse ficam em coluna no meio da
--- borda esquerda; no toque, numa linha abaixo dos menus. Somem durante o puxão. O cliente só pede.
+-- borda esquerda; no toque, numa linha abaixo dos menus. Somem durante o puxão e com o menu do
+-- relógio aberto (o personagem olhando o holograma fica desse lado). O cliente só pede.
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -14,6 +15,7 @@ local Icons = require(script.Parent.Parent.UI.Icons)
 local Kit = require(script.Parent.Parent.UI.Kit)
 local Plate = require(script.Parent.Parent.UI.Plate)
 local Theme = require(script.Parent.Parent.UI.Theme)
+local Watch = require(script.Parent.Parent.UI.Watch)
 
 local WIDE = 168
 local TALL = 56
@@ -63,9 +65,9 @@ function TravelController:Start()
 		parts[order] = { Button = button, Art = art, Label = label, Detail = detail }
 	end
 
-	local touch, pulling = false, false
+	local touch, pulling, watching = false, false, false
 	local function arrange()
-		holder.Visible = not pulling
+		holder.Visible = not pulling and not watching
 		list.FillDirection = if touch then Enum.FillDirection.Horizontal else Enum.FillDirection.Vertical
 		holder.AnchorPoint = Vector2.new(0, if touch then 0 else 0.5)
 		holder.Position = if touch
@@ -94,6 +96,10 @@ function TravelController:Start()
 	end)
 	PullState.Observe(function(value)
 		pulling = value
+		arrange()
+	end)
+	Watch.Observe(function(open)
+		watching = open
 		arrange()
 	end)
 	arrange()
