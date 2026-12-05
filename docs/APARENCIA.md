@@ -21,10 +21,16 @@ ferramenta de captura (arpão, aspirador e uma terceira), como numa criação de
 - Prévia 3D do próprio avatar, que gira arrastando.
 - O cliente manda `LoadoutSet(ferramenta, cor, mochila, cor)`; o servidor valida os ids, grava em
   `data.Loadout` e remonta o equipamento. No meio de um puxão a troca é recusada.
+- Acessórios de costas do avatar ficam invisíveis no jogo e na prévia: tapariam a mochila e as
+  bolinhas dos aliens.
 - A ferramenta some da mão enquanto o jogador carrega um alien roubado e no golpe do Bastão.
 - No toque, o botão principal muda de nome e desenho (ARPÃO, SUGAR, RAIO).
 
-## Roteiro de teste (ainda não feito no Studio)
+## Roteiro de teste
+
+Feito no Studio em 05/12/2026 (parte): tela de Aparência no PC e no celular simulado, mochilas,
+X e PRONTO!, camiseta do Laboratório, ferramenta e mochila no jogo, cabo do Arpão e do Raio Trator.
+Faltam a captura com o Aspirador, o cabo vermelho no tranco, o roubo e dois jogadores.
 
 1. Perfil novo (`/resetdados`) e reentrar: JOGAR abre a Aparência; X volta ao menu; PRONTO! segue
    para a abertura.

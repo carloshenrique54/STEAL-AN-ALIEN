@@ -32,6 +32,35 @@ function Intrusion.Step(config: Config, state: State?, zoneId: string?, now: num
 	return state, nil
 end
 
+export type Segment = { AX: number, AZ: number, BX: number, BZ: number }
+export type Wire = { Bottom: number, Top: number, Reach: number }
+
+-- O corpo (de `feet` a `head` de altura, centro em x, z) encosta na fiação de algum pedaço do muro?
+function Intrusion.TouchesWire(
+	wire: Wire,
+	segments: { Segment },
+	x: number,
+	z: number,
+	feet: number,
+	head: number
+): boolean
+	if head < wire.Bottom or feet > wire.Top then
+		return false
+	end
+	for _, segment in segments do
+		local alongX, alongZ = segment.BX - segment.AX, segment.BZ - segment.AZ
+		local squared = alongX * alongX + alongZ * alongZ
+		local t = if squared > 0
+			then math.clamp(((x - segment.AX) * alongX + (z - segment.AZ) * alongZ) / squared, 0, 1)
+			else 0
+		local offX, offZ = x - segment.AX - alongX * t, z - segment.AZ - alongZ * t
+		if offX * offX + offZ * offZ <= wire.Reach * wire.Reach then
+			return true
+		end
+	end
+	return false
+end
+
 -- Segundos entre o alarme e a queda de quem ficar parado.
 function Intrusion.SecondsToFall(config: Config, health: number, damage: number): number
 	local shots = math.ceil(health / damage)

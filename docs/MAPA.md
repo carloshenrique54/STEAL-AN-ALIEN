@@ -21,7 +21,33 @@ Pedido do usuário depois da M1. Vale por cima dos números da seção da M1.
   dentro do limite de 150 s. A prancha flutuante da M4 passou a fazer mais falta.
 - **Mercadores:** ver `docs/MERCADORES.md`.
 
-Ainda **não testado no Studio**.
+## Relevo, muro militar e soldados (feito, 05/12/2026)
+
+Pedidos do usuário jogando.
+
+- **Chão irregular:** ondulações baixas de areia em triângulos low-poly (`Config/Map.Relief`,
+  `Logic/Relief`, `Util/Ground.Height`). Não é o Terrain do Roblox. Rochas, aliens, iscas, cápsulas
+  e setas pousam na altura delas.
+- **Montinho do tutorial:** monte de facetas (`server/Map/SandPile`).
+- **Muro de base militar** (`server/Map/FenceBuilder`): chapas de metal de 26,5 studs, faixa amarela
+  e preta, placas de perigo no meio do painel, portões com pilares e uma barreira invisível até 70
+  studs. **Muda o jogo:** o muro agora também barra o disparo do Arpão (os portões não).
+- **Fios elétricos matam** quem encosta (`Config/Intrusion.Wire`, `Logic/Intrusion.TouchesWire`,
+  decidido no `GuardService`), com ou sem credencial. Do chão, nem pulando se alcança: é preciso
+  subir em algo. Muro derrubado por evento não dá choque.
+- **Soldados:** personagens R15 com farda e capacete do catálogo (`Config/Intrusion.Outfit`: camisa
+  e calça de Thinking Project, capacete de Shadow Revenants), o jetpack do Roblox nas costas e rifle
+  (`server/Guards/SoldierTemplate`, `client/Guards/Soldier`). Chegam e vão embora voando.
+- Regra para todo NPC novo: personagem do Roblox com roupa pronta do catálogo
+  (`server/Npc/CatalogNpc`).
+
+### Testado no Studio (05/12/2026)
+
+Andar sobre o relevo, montinho e Detector; pular contra o muro; fio mata e chão não; muro aberto
+pela Chuva de OVNIs (sem colisão e sem choque); portão sem credencial, soldados correndo, atirando,
+decolando; PC e celular simulado (Galaxy A06).
+
+**Não visto:** disparo barrado pelo muro jogando, aparelho de verdade, dois jogadores, FPS.
 
 ## M1: chão, céu, horizonte e Cratera (feito)
 

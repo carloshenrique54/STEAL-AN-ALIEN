@@ -107,6 +107,8 @@ function DetectorController:Start()
 
 	local shaking: BasePart? = nil
 	local shakeOrigin = Vector3.zero
+	-- Peças que formam o esconderijo (os grãos do montinho): tremem junto.
+	local pieces: { { Part: BasePart, Origin: Vector3 } } = {}
 	local emitter: ParticleEmitter? = nil
 	local nextBeep = 0
 	local lastGlow = 1
@@ -114,12 +116,16 @@ function DetectorController:Start()
 	local function stopShake()
 		if shaking then
 			shaking.Position = shakeOrigin
+			for _, piece in pieces do
+				piece.Part.Position = piece.Origin
+			end
 			if emitter then
 				emitter.Rate = 0
 			end
 		end
 		shaking = nil
 		emitter = nil
+		table.clear(pieces)
 	end
 
 	-- Rochas com alien escondido, em zonas liberadas, dentro do alcance.
@@ -228,6 +234,11 @@ function DetectorController:Start()
 			stopShake()
 			shaking = rock
 			shakeOrigin = rock.Position
+			for _, child in rock:GetChildren() do
+				if child:IsA("BasePart") then
+					table.insert(pieces, { Part = child, Origin = child.Position })
+				end
+			end
 			local clone = sparks:Clone()
 			clone.Parent = rock
 			emitter = clone
@@ -241,8 +252,11 @@ function DetectorController:Start()
 			nextBeep = now + interval
 		end
 		local jitter = SHAKE_STUDS * intensity
-		rock.Position = shakeOrigin
-			+ Vector3.new((math.random() - 0.5) * jitter, 0, (math.random() - 0.5) * jitter)
+		local offset = Vector3.new((math.random() - 0.5) * jitter, 0, (math.random() - 0.5) * jitter)
+		rock.Position = shakeOrigin + offset
+		for _, piece in pieces do
+			piece.Part.Position = piece.Origin + offset
+		end
 		if emitter then
 			emitter.Rate = 30 * intensity
 		end

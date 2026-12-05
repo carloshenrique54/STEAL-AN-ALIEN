@@ -23,10 +23,10 @@ export type Preview = {
 	Look: (view: View) -> (),
 }
 
--- Ângulo (0 = de frente), distância e altura do olhar em cada vista.
-local VIEWS: { [string]: { Yaw: number, Distance: number, Height: number } } = {
-	Tool = { Yaw = -55, Distance = 11, Height = -0.4 },
-	Pack = { Yaw = 155, Distance = 10, Height = 0 },
+-- Ângulo (0 = de frente), distância, altura do olhar e quanto ele avança para a frente do boneco.
+local VIEWS: { [string]: { Yaw: number, Distance: number, Height: number, Forward: number } } = {
+	Tool = { Yaw = -65, Distance = 12, Height = -0.4, Forward = 0.9 },
+	Pack = { Yaw = 155, Distance = 10, Height = 0, Forward = 0 },
 }
 
 -- Para quando o personagem ainda não existe.
@@ -79,6 +79,9 @@ local function avatar(): Model
 			item:Destroy()
 		end
 	end
+	for _, item in copy:GetChildren() do
+		Gear.HideBackAccessory(item)
+	end
 	copy.PrimaryPart = copyRoot
 	copy:PivotTo(CFrame.identity)
 	for _, item in copy:GetDescendants() do
@@ -113,7 +116,7 @@ function GearPreview.new(parent: GuiObject): Preview
 
 	local function aim()
 		local spec = VIEWS[view]
-		local focus = Vector3.new(0, spec.Height, 0)
+		local focus = Vector3.new(0, spec.Height, -spec.Forward)
 		local offset = CFrame.Angles(0, math.rad(yaw), 0) * Vector3.new(0, 1.4, -spec.Distance)
 		camera.CFrame = CFrame.lookAt(focus + offset, focus)
 		-- A luz acompanha a câmera: o lado que se vê está sempre claro.

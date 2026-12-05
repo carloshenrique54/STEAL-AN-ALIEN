@@ -1,7 +1,7 @@
 --!strict
--- Cercas de zona do lado do cliente: nos portões, quem tem a credencial vê o vão liberado (verde
--- e quase invisível) e quem não tem vê a cortina vermelha da área restrita. Uma cerca derrubada
--- por um evento some e deixa de colidir para todos. Quem invade é assunto do GuardService.
+-- Muros de zona do lado do cliente: nos portões, quem tem a credencial vê o vão liberado (verde
+-- e quase invisível) e quem não tem vê a cortina vermelha da área restrita. Um muro derrubado por
+-- um evento fica fantasma e deixa de colidir para todos. Quem invade é assunto do GuardService.
 
 local Players = game:GetService("Players")
 local Workspace = game:GetService("Workspace")
@@ -38,6 +38,10 @@ local function refreshFence(fence: Instance, gone: boolean)
 			faded = false
 		end
 		part.LocalTransparencyModifier = if gone then 1 elseif faded then OPEN_TRANSPARENCY else 0
+		local warning = part:FindFirstChild("Warning")
+		if warning and warning:IsA("SurfaceGui") then
+			warning.Enabled = not gone and not open
+		end
 		local sign = part:FindFirstChild("Sign")
 		if sign and sign:IsA("BillboardGui") then
 			sign.Enabled = not allowed and not gone

@@ -23,15 +23,22 @@ local RED = Color3.fromRGB(255, 45, 45)
 local TRACER = Color3.fromRGB(255, 214, 64)
 local BEEP_ID = "rbxasset://sounds/electronicpingshort.wav"
 local SIREN_SECONDS = 0.3
-local LEAVE_SECONDS = 0.5
+local LEAVE_SECONDS = Config.TakeOffSeconds
 -- Altura do centro do corpo em relação aos pés.
 local ROOT_HEIGHT = 3
+-- Quanto o soldado continua correndo depois do último passo (o alvo replicado anda aos trancos).
+local RUN_HOLD_SECONDS = 0.2
+local RUN_MIN_SPEED = 2
+local PROBE_UP = 12
+local PROBE_DOWN = 60
 
 local player = Players.LocalPlayer
 
 type Squad = {
 	Folder: Folder,
 	Soldiers: { Model },
+	Gaits: { (running: boolean) -> () },
+	SteppedAt: { number },
 	Feet: { Vector3 },
 	Shooter: number,
 	-- os.clock() em que o alarme acabou (os soldados sobem de volta).
@@ -67,12 +74,29 @@ local function post(index: number, feet: Vector3): Vector3
 	return feet + Vector3.new(math.cos(angle) * Config.Distance, 0, math.sin(angle) * Config.Distance)
 end
 
+local ground = RaycastParams.new()
+ground.FilterType = Enum.RaycastFilterType.Include
+
+-- O lugar com a altura do cenário ali embaixo (areia irregular, morros); sem nada, a do alvo.
+local function onGround(at: Vector3, fallback: number): Vector3
+	local scenery = Workspace:FindFirstChild("Scenery")
+	ground.FilterDescendantsInstances = if scenery then { scenery } else {}
+	local hit = Workspace:Raycast(
+		Vector3.new(at.X, fallback + PROBE_UP, at.Z),
+		Vector3.new(0, -PROBE_DOWN, 0),
+		ground
+	)
+	return Vector3.new(at.X, if hit then hit.Position.Y else fallback, at.Z)
+end
+
 local function spawnSquad(root: BasePart): Squad
 	local folder = Instance.new("Folder")
 	folder.Name = "Guards"
 	local squad: Squad = {
 		Folder = folder,
 		Soldiers = {},
+		Gaits = {},
+		SteppedAt = {},
 		Feet = {},
 		Shooter = 0,
 		LeftAt = nil,
@@ -81,12 +105,17 @@ local function spawnSquad(root: BasePart): Squad
 	local feet = root.Position - Vector3.new(0, ROOT_HEIGHT, 0)
 	for index = 1, Config.Soldiers do
 		local soldier = Soldier.Build()
-		squad.Feet[index] = post(index, feet)
+		squad.Feet[index] = onGround(post(index, feet), feet.Y)
 		soldier:PivotTo(CFrame.new(squad.Feet[index] + Vector3.new(0, Config.DropHeight, 0)))
 		soldier.Parent = folder
 		squad.Soldiers[index] = soldier
+		squad.SteppedAt[index] = 0
 	end
 	folder.Parent = Workspace
+	-- As animações só carregam com o personagem já no mundo.
+	for index, soldier in squad.Soldiers do
+		squad.Gaits[index] = Soldier.Animate(soldier)
+	end
 	return squad
 end
 
@@ -103,12 +132,24 @@ local function moveSquad(squad: Squad, who: Player, root: BasePart?, delta: numb
 	for index, soldier in squad.Soldiers do
 		local at = squad.Feet[index]
 		if not left then
-			local offset = post(index, feet) - at
+			local goal = post(index, feet)
+			local offset = Vector3.new(goal.X - at.X, 0, goal.Z - at.Z)
 			local reach = Config.RunSpeed * delta
-			at += if offset.Magnitude <= reach then offset else offset.Unit * reach
+			local move = if offset.Magnitude <= reach then offset else offset.Unit * reach
+			if move.Magnitude > RUN_MIN_SPEED * delta then
+				squad.SteppedAt[index] = clock
+			end
+			at = onGround(at + move, feet.Y)
 			squad.Feet[index] = at
 		end
-		local height = falling * falling * Config.DropHeight + leaving * leaving * Config.DropHeight
+		squad.Gaits[index](falling == 0 and not left and clock - squad.SteppedAt[index] < RUN_HOLD_SECONDS)
+		-- Chegam e vão embora de jetpack, balançando um pouco no ar.
+		local flying = falling > 0 or left ~= nil
+		Soldier.SetThrust(soldier, flying)
+		local sway = if flying and not Accessibility.ReducedMotion()
+			then math.sin(clock * 7 + index * 2) * 0.35 * math.max(falling, leaving)
+			else 0
+		local height = falling * falling * Config.DropHeight + leaving * leaving * Config.DropHeight + sway
 		local position = at + Vector3.new(0, height, 0)
 		local look = Vector3.new(target.X, position.Y, target.Z)
 		if (look - position).Magnitude < 0.1 then
@@ -153,7 +194,8 @@ local function buildHud(): (ScreenGui, Frame, UIStroke, Frame, TextLabel)
 	gui.Name = "AlarmHud"
 	gui.ResetOnSpawn = false
 	gui.IgnoreGuiInset = true
-	gui.DisplayOrder = 1
+	-- Urgente: por cima do HUD e do balão do tutorial.
+	gui.DisplayOrder = 4
 	gui.Enabled = false
 
 	local border = Instance.new("Frame")
@@ -211,6 +253,14 @@ function GuardController:Start()
 		local root = who and rootOf(who)
 		if squad and root then
 			fire(squad, root)
+		end
+	end)
+
+	RunService.Stepped:Connect(function()
+		for _, squad in squads do
+			for _, soldier in squad.Soldiers do
+				Soldier.Ghost(soldier)
+			end
 		end
 	end)
 

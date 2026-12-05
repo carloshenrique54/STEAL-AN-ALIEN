@@ -19,7 +19,17 @@ está no GDD. Tudo em Gosma, sem Robux. Valores preliminares em `Config/Merchant
   estoque, cota e preço; o cliente só manda os ids.
 - Debug: `/mercador colecionador`, `/mercador cosmico`, `/mercador fim`.
 
-## Roteiro de teste (ainda não feito no Studio)
+## Personagens
+
+Cada mercador é um personagem R15 vestido com itens do catálogo (`Look` em `Config/Merchants`,
+montado por `server/Npc/CatalogNpc`), em cima de um degrau atrás do balcão. Enquanto o Roblox monta
+o personagem, um boneco de blocos segura o lugar.
+
+## Roteiro de teste
+
+Feito no Studio em 05/12/2026: os quatro personagens, a janela do Zé Sucata (mochila vazia),
+compra de 5 iscas na Dona Cometa (80 de Gosma) e a janela dela no celular simulado. Faltam a venda
+da mochila e a cota do Cósmico.
 
 1. Achar as duas barracas pelo facho; conferir que não atravessam duna, morro, base ou paredão.
 2. Com alien na mochila, vender ao Zé Sucata (dois toques) e conferir a Gosma.

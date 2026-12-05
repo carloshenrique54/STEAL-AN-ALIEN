@@ -10,6 +10,7 @@ local FleeConfig = require(ReplicatedStorage.Shared.Config.Flee)
 local Zones = require(ReplicatedStorage.Shared.Config.Zones)
 local Flee = require(ReplicatedStorage.Shared.Logic.Flee)
 local Shape = require(ReplicatedStorage.Shared.Logic.Shape)
+local Ground = require(ReplicatedStorage.Shared.Util.Ground)
 local AlienPose = require(script.Parent.Parent.State.AlienPose)
 
 local VANISH_TRANSPARENCY = 0.85
@@ -40,6 +41,7 @@ local function readMotion(spot: Instance, alien: BasePart): Flee.Motion?
 		HomeY = home.Y,
 		HomeZ = home.Z,
 		Limits = Shape.Band(zone.Inner, zone.Outer),
+		Ground = Ground.Height,
 		EmergedAt = emergedAt,
 		ClaimedAt = if type(claimedAt) == "number" then claimedAt else nil,
 	}

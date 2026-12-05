@@ -25,6 +25,7 @@ local specs = {
 	"intro",
 	"settings",
 	"map",
+	"relief",
 	"intrusion",
 	"merchants",
 	"loadout",

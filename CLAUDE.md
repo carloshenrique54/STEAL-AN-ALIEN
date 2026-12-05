@@ -60,7 +60,9 @@ executados por `shared/Util/Loader`.
 - Plano, etapas e o que já foi testado em `docs/MAPA.md`. Números em `Config/Map`; peças calculadas
   em `Logic/MapLayout` (puro, testado) e montadas por `server/Map/MapBuilder` em `Workspace.Scenery`.
   `MapService` cria o cenário e o céu (a atmosfera só aparece com um `Sky` no Lighting).
-- O chão de caça é plano (`Plots.GroundY`). Nada do cenário treme, solta partícula ou parece rocha
+- O chão de caça tem ondulações baixas de areia (`Logic/Relief`, `Config/Map.Relief`): quem põe algo
+  no chão soma `shared/Util/Ground.Height(x, z)` a `Plots.GroundY`. O terreno das bases é plano.
+  Nada do cenário treme, solta partícula ou parece rocha
   de esconderijo. Teto de `Map.MaxParts` peças.
 - Nada é círculo perfeito: as bordas das zonas e o paredão são perfis ondulados (`Logic/Shape`:
   raio em função do ângulo). Quem precisa saber o raio de uma zona usa `Shape.Radius(perfil, ângulo)`.
@@ -158,9 +160,14 @@ executados por `shared/Util/Loader`.
   portões (`Zones.GateDegrees`) por onde qualquer um passa. Sem a credencial, quem entra dispara o
   alarme e é fuzilado por soldados invencíveis (`GuardService`, `Config/Intrusion`,
   `Logic/Intrusion`; soldados e avisos no `GuardController`). É decisão do usuário que muda o GDD,
-  onde a cerca barra. Cerca aberta por evento (atributo `Open`) não dispara alarme. O raio do Arpão
-  ignora a pasta; raios novos no servidor precisam fazer o mesmo. Arpão e iscas continuam recusando
+  onde a cerca barra. Cerca aberta por evento (atributo `Open`) não dispara alarme. O muro
+  (`server/Map/FenceBuilder`) barra o disparo do Arpão; os portões não. Arpão e iscas continuam recusando
   esconderijos de zona bloqueada (`ZoneService:CanHunt`).
+- Os fios do alto do muro matam quem encosta (`Config/Intrusion.Wire`, `Logic/Intrusion.TouchesWire`,
+  no `GuardService`).
+- Todo NPC é um personagem R15 do Roblox com roupa pronta do catálogo (`server/Npc/CatalogNpc`;
+  soldados em `server/Guards/SoldierTemplate` e `client/Guards/Soldier`). Nunca trazer scripts de
+  itens de terceiros.
 - Cliente: `client/State/Credentials` (visual) filtra Detector e mira; a compra fica na tela
   do Laboratório.
 - Os comandos `/ir` e `/sair` só usam esconderijos de zonas liberadas para quem digitou.
@@ -170,7 +177,7 @@ executados por `shared/Util/Loader`.
   em `Logic/Merchants`.
 - `MerchantService`: dois fixos (Zé Sucata compra da mochila; Dona Cometa vende iscas) e os
   especiais que se revezam (atributos `MerchantSpecial`, `MerchantSpecialEndsAt` no Workspace).
-  Barracas em `server/Merchants/StallBuilder`; janela no `MerchantController`.
+  Barracas em `server/Merchants/StallBuilder` (roupa de cada mercador em `Look`); janela no `MerchantController`.
 - O cliente só pede `MerchantSell(mercador, alien)` ou `MerchantBuy(mercador, isca, qtd)`; o servidor
   confere distância, o que o mercador aceita, cota da visita e preço. Debug:
   `/mercador [colecionador|cosmico|fim]`.

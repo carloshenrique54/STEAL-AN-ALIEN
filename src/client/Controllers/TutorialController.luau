@@ -18,6 +18,7 @@ local BaseLayout = require(ReplicatedStorage.Shared.Logic.BaseLayout)
 local Guide = require(ReplicatedStorage.Shared.Logic.Guide)
 local TouchLayout = require(ReplicatedStorage.Shared.Logic.TouchLayout)
 local TutorialLogic = require(ReplicatedStorage.Shared.Logic.Tutorial)
+local Ground = require(ReplicatedStorage.Shared.Util.Ground)
 local NetClient = require(script.Parent.Parent.Net.NetClient)
 local Accessibility = require(script.Parent.Parent.State.Accessibility)
 local Audio = require(script.Parent.Parent.State.Audio)
@@ -153,7 +154,10 @@ local function layArrows(arrows: { Arrow }, plot: Model?, base: Model?, points: 
 							inside = BaseLayout.Contains(BaseLayout.Room(config.Chambers), here.X, here.Z, 1)
 						end
 					end
-					position += Vector3.new(0, if inside then FLOOR_INSIDE else FLOOR_OUTSIDE, 0)
+					local lift = if inside
+						then FLOOR_INSIDE
+						else FLOOR_OUTSIDE + Ground.Height(position.X, position.Z)
+					position += Vector3.new(0, lift, 0)
 					at = CFrame.lookAt(position, position + leg.Unit)
 					break
 				end

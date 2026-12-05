@@ -23,6 +23,28 @@ local function extremes(behavior, seed)
 end
 
 return function()
+	do
+		local motion = {
+			Behavior = "Dorminhoco",
+			Seed = 3,
+			HomeX = 300,
+			HomeY = 2,
+			HomeZ = 0,
+			Limits = function(): (number, number)
+				return 100, 500
+			end,
+			Ground = function(x: number): number
+				return x / 100
+			end,
+			EmergedAt = 0,
+			ClaimedAt = nil,
+		}
+		local config = require("../src/shared/Config/Flee")
+		local logic = require("../src/shared/Logic/Flee")
+		local _, y = logic.Position(config, motion, 1)
+		require("./lib/Check").near(y, 5, "o alien acompanha o relevo")
+	end
+
 	for _, species in Species.List do
 		Check.that(table.find(BEHAVIORS, species.Behavior) ~= nil, `{species.Id}: comportamento conhecido`)
 	end

@@ -224,10 +224,22 @@ function BackpackService:Start()
 	NetServer.On("BackpackSell", onSell)
 	NetServer.On("BackpackSwap", onSwap)
 
+	-- Os acessórios chegam depois do corpo: cada um é conferido ao entrar.
+	local function watchBack(character: Model)
+		character.ChildAdded:Connect(Gear.HideBackAccessory)
+		for _, item in character:GetChildren() do
+			Gear.HideBackAccessory(item)
+		end
+	end
+
 	local function onPlayerAdded(player: Player)
-		player.CharacterAdded:Connect(function()
+		player.CharacterAdded:Connect(function(character)
+			watchBack(character)
 			refreshVisual(player)
 		end)
+		if player.Character then
+			watchBack(player.Character)
+		end
 	end
 	Players.PlayerAdded:Connect(onPlayerAdded)
 	for _, player in Players:GetPlayers() do

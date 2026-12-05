@@ -37,6 +37,20 @@ return function()
 	Check.that(Config.WarnSeconds >= 2, "aviso de pelo menos 2 s")
 	Check.that(fall > Config.WarnSeconds + 1.5 and fall < 6, `cai depressa, mas dá para tentar ({fall} s)`)
 
+	-- Fiação elétrica.
+	local wall = { { AX = 0, AZ = 0, BX = 10, BZ = 0 } }
+	local wire = Config.Wire
+	local function touches(x: number, z: number, height: number): boolean
+		return Intrusion.TouchesWire(wire, wall, x, z, height - Config.BodyBelow, height + Config.BodyAbove)
+	end
+	Check.that(touches(5, 2.4, 23), "encostado na altura dos fios: choque")
+	Check.that(touches(5, -2.4, 23), "dos dois lados do muro")
+	Check.that(not touches(5, 2.4, 10), "no chão não leva choque, nem pulando")
+	Check.that(not touches(5, 6, 23), "longe do muro não leva choque")
+	Check.that(not touches(18, 0, 23), "além do fim do pedaço (portão) não leva choque")
+	Check.that(not touches(5, 0, wire.Top + Config.BodyBelow + 1), "acima da fiação não conta")
+	Check.that(wire.Bottom - Config.BodyAbove > 3 + 7.5, "um pulo normal não alcança os fios")
+
 	-- Cercas.
 	Check.that(#Zones.GateDegrees == 4, "4 portões")
 	for _, zone in Zones.List do

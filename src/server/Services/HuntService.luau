@@ -33,6 +33,8 @@ local Production = require(ReplicatedStorage.Shared.Logic.Production)
 local RarityRoll = require(ReplicatedStorage.Shared.Logic.RarityRoll)
 local Shape = require(ReplicatedStorage.Shared.Logic.Shape)
 local SpotPlacement = require(ReplicatedStorage.Shared.Logic.SpotPlacement)
+local Ground = require(ReplicatedStorage.Shared.Util.Ground)
+local SandPile = require(script.Parent.Parent.Map.SandPile)
 local AlienModel = require(script.Parent.Parent.Aliens.AlienModel)
 
 export type Spot = {
@@ -70,8 +72,6 @@ export type Spot = {
 
 local ROCK_SIZE = Vector3.new(7, 4, 7)
 local ROCK_COLOR = Color3.fromRGB(176, 120, 84)
-local MOUND_SIZE = Vector3.new(8, 3, 8)
-local MOUND_COLOR = Color3.fromRGB(255, 212, 128)
 local EMERGE_DISTANCE = 6
 
 -- Morros e dunas: nenhum esconderijo nasce em cima nem encostado.
@@ -92,6 +92,16 @@ for _, species in Species.List do
 end
 
 local HuntService = {}
+
+-- Altura do chão sob uma peça de apoio plano: a mais baixa entre o meio e os lados, para num
+-- declive ela entrar um pouco na areia em vez de ficar com um lado no ar.
+local function restingHeight(x: number, z: number, reach: number): number
+	local lowest = Ground.Height(x, z)
+	for _, side in { { reach, 0 }, { -reach, 0 }, { 0, reach }, { 0, -reach } } do
+		lowest = math.min(lowest, Ground.Height(x + side[1], z + side[2]))
+	end
+	return lowest
+end
 
 -- Esconderijo comum do mapa: entra nas cotas das zonas e nos limites.
 local function isCommon(spot: Spot): boolean
@@ -185,7 +195,8 @@ local function createSpot(zone: Zones.Zone): Spot?
 		return nil
 	end
 
-	local position = Vector3.new(point.X, Plots.GroundY + ROCK_SIZE.Y / 2, point.Z)
+	local floor = Plots.GroundY + restingHeight(point.X, point.Z, ROCK_SIZE.X / 2)
+	local position = Vector3.new(point.X, floor + ROCK_SIZE.Y / 2, point.Z)
 	local spot = newSpot(zone, position)
 
 	local rock = Instance.new("Part")
@@ -293,6 +304,7 @@ local function releaseAlien(spot: Spot, speciesId: string, x: number, z: number,
 		HomeY = Plots.GroundY + AlienModel.Size / 2,
 		HomeZ = z,
 		Limits = Shape.Band(zone.Inner, zone.Outer),
+		Ground = Ground.Height,
 		EmergedAt = Workspace:GetServerTimeNow(),
 		ClaimedAt = nil,
 	}
@@ -357,7 +369,8 @@ function HuntService:DropCapsule(
 	speciesId: string,
 	seconds: number
 ): Spot
-	local spot = newSpot(Zones.ById[zoneId], Vector3.new(x, Plots.GroundY, z))
+	local floor = Plots.GroundY + Ground.Height(x, z)
+	local spot = newSpot(Zones.ById[zoneId], Vector3.new(x, floor, z))
 	spot.Capsule = true
 	spot.Occupied = true
 	spot.Model:SetAttribute("Occupied", true)
@@ -367,7 +380,7 @@ function HuntService:DropCapsule(
 	pod.Name = "Pod"
 	pod.Shape = Enum.PartType.Cylinder
 	pod.Size = Vector3.new(0.5, 7, 7)
-	pod.CFrame = CFrame.new(x, Plots.GroundY + 0.25, z) * CFrame.Angles(0, 0, math.pi / 2)
+	pod.CFrame = CFrame.new(x, floor + 0.25, z) * CFrame.Angles(0, 0, math.pi / 2)
 	pod.Color = Color3.fromRGB(95, 232, 255)
 	pod.Material = Enum.Material.Neon
 	pod.Transparency = 0.35
@@ -408,7 +421,8 @@ function HuntService:CreatePrivate(
 		end
 	end
 
-	local position = Vector3.new(x, Plots.GroundY + MOUND_SIZE.Y / 2, z)
+	local floor = Plots.GroundY + Ground.Height(x, z)
+	local position = Vector3.new(x, floor + Map.Mound.Height / 2, z)
 	local spot = newSpot(Zones.ById[zoneId], position)
 	spot.Owner = owner
 	spot.ForcedSpecies = speciesId
@@ -417,17 +431,9 @@ function HuntService:CreatePrivate(
 	spot.Model:SetAttribute("Occupied", true)
 	spot.Model:SetAttribute("Owner", owner.UserId)
 
-	local mound = Instance.new("Part")
+	local mound = SandPile.Build(Vector3.new(x, floor, z), math.random(1, 10000))
 	mound.Name = "Rock"
-	mound.Anchored = true
-	mound.Size = MOUND_SIZE
-	mound.CFrame = CFrame.new(position)
-	mound.Color = MOUND_COLOR
-	mound.Material = Enum.Material.Sand
 	mound.Parent = spot.Model
-	local dome = Instance.new("SpecialMesh")
-	dome.MeshType = Enum.MeshType.Sphere
-	dome.Parent = mound
 	spot.Model.PrimaryPart = mound
 	spot.Model.Parent = folder
 
@@ -545,7 +551,8 @@ function HuntService:Bait(
 	part.CanCollide = false
 	part.Material = Enum.Material.Neon
 	part.Color = Color3.fromHex(colorHex)
-	part.Position = Vector3.new(spot.Position.X + 5, Plots.GroundY + 0.7, spot.Position.Z)
+	local baitX, baitZ = spot.Position.X + 6, spot.Position.Z
+	part.Position = Vector3.new(baitX, Plots.GroundY + Ground.Height(baitX, baitZ) + 0.7, baitZ)
 	part.Parent = spot.Model
 	spot.BaitPart = part
 	spot.Model:SetAttribute("Baited", true)

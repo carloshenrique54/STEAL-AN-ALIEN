@@ -1,13 +1,20 @@
 --!strict
--- Barraca de mercador em blocos (visual provisório): estrado, balcão, toldo listrado, o mercador,
--- um facho para ser visto de longe, a placa e o ProximityPrompt "Negociar". O pivô fica no chão e
+-- Barraca de mercador em blocos: estrado, balcão, toldo listrado, o mercador (personagem do
+-- Roblox; um boneco de blocos segura o lugar até ele chegar), um facho para ser visto de longe, a placa e o ProximityPrompt "Negociar". O pivô fica no chão e
 -- a frente (-Z) olha para o centro do mapa.
+
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local Merchants = require(ReplicatedStorage.Shared.Config.Merchants)
+local CatalogNpc = require(script.Parent.Parent.Npc.CatalogNpc)
 
 local Stall = {}
 
 local WOOD = Color3.fromRGB(150, 104, 70)
 local DARK = Color3.fromRGB(78, 62, 54)
 local CREAM = Color3.fromRGB(245, 232, 205)
+-- Altura do degrau do mercador.
+local STEP_TOP = 1.6
 
 -- Pele, roupa e chapéu de cada mercador.
 local LOOKS: { [string]: { Skin: Color3, Suit: Color3, Hat: Color3, Tall: number } } = {
@@ -138,15 +145,27 @@ function Stall.Build(
 		decoration(jar)
 	end
 
-	-- O mercador, atrás do balcão.
-	block(model, "Body", Vector3.new(2.6, 4, 1.6), at(0, 2.4, 0.4), look.Suit)
-	block(model, "Head", Vector3.new(1.9, 1.8, 1.7), at(0, 5.3, 0.4), look.Skin)
+	-- O mercador, atrás do balcão. O de blocos sai quando o personagem fica pronto.
+	-- Degrau para o balcão não esconder o mercador.
+	block(
+		model,
+		"Step",
+		Vector3.new(5, STEP_TOP - 0.4, 3),
+		at(0, (STEP_TOP + 0.4) / 2, 0.4),
+		WOOD,
+		Enum.Material.Wood
+	)
+	local standIn = Instance.new("Model")
+	standIn.Name = "StandIn"
+	standIn.Parent = model
+	block(standIn, "Body", Vector3.new(2.6, 4, 1.6), at(0, 2.4, 0.4), look.Suit)
+	block(standIn, "Head", Vector3.new(1.9, 1.8, 1.7), at(0, 5.3, 0.4), look.Skin)
 	for _, side in { -0.45, 0.45 } do
-		local eye = block(model, "Eye", Vector3.new(0.4, 0.4, 0.15), at(side, 5.5, -0.5), DARK)
+		local eye = block(standIn, "Eye", Vector3.new(0.4, 0.4, 0.15), at(side, 5.5, -0.5), DARK)
 		decoration(eye)
 	end
-	block(model, "Brim", Vector3.new(3, 0.35, 2.8), at(0, 6.35, 0.4), look.Hat)
-	block(model, "Hat", Vector3.new(1.8, look.Tall, 1.7), at(0, 6.5 + look.Tall / 2, 0.4), look.Hat)
+	block(standIn, "Brim", Vector3.new(3, 0.35, 2.8), at(0, 6.35, 0.4), look.Hat)
+	block(standIn, "Hat", Vector3.new(1.8, look.Tall, 1.7), at(0, 6.5 + look.Tall / 2, 0.4), look.Hat)
 
 	-- Facho e losango no alto, na cor do mercador.
 	local beam = block(model, "Beam", Vector3.new(1.2, 70, 1.2), at(0, 47, 3.6), color, Enum.Material.Neon)
@@ -173,6 +192,12 @@ function Stall.Build(
 
 	model.PrimaryPart = counter
 	model.WorldPivot = pivot
+	local merchant = Merchants.ById[id]
+	if merchant then
+		CatalogNpc.Spawn("Keeper", merchant.Look, at(0, STEP_TOP, 0.4), model, function()
+			standIn:Destroy()
+		end)
+	end
 	return model, prompt
 end
 

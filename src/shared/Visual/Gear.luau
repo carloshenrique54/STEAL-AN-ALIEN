@@ -154,6 +154,24 @@ function Gear.Pack(
 	return model
 end
 
+-- Acessório de costas do avatar taparia a mochila e as bolinhas dos aliens: fica invisível.
+function Gear.HideBackAccessory(item: Instance)
+	if not item:IsA("Accessory") then
+		return
+	end
+	local handle = item:FindFirstChild("Handle")
+	local back = item.AccessoryType == Enum.AccessoryType.Back
+		or (handle ~= nil and handle:FindFirstChild("BodyBackAttachment") ~= nil)
+	if not back then
+		return
+	end
+	for _, piece in item:GetDescendants() do
+		if piece:IsA("BasePart") or piece:IsA("Decal") then
+			(piece :: any).Transparency = 1
+		end
+	end
+end
+
 -- Solda o modelo a uma parte do corpo, mantendo cada peça onde foi montada em relação a `origin`.
 function Gear.Weld(model: Model, body: BasePart, origin: CFrame)
 	local inBody = body.CFrame:ToObjectSpace(origin)

@@ -18,6 +18,7 @@ local Config = require(ReplicatedStorage.Shared.Config.Intro)
 local Map = require(ReplicatedStorage.Shared.Config.Map)
 local Plots = require(ReplicatedStorage.Shared.Config.Plots)
 local BaseLayout = require(ReplicatedStorage.Shared.Logic.BaseLayout)
+local Ground = require(ReplicatedStorage.Shared.Util.Ground)
 local Intro = require(ReplicatedStorage.Shared.Logic.Intro)
 local Curtain = require(script.Parent.Curtain)
 local Props = require(script.Parent.Props)
@@ -399,6 +400,7 @@ local function buildScenes(
 					2.7 + math.abs(math.sin(walk * plan.Hops * math.pi)) * plan.Hop - buried * 8,
 					0
 				)
+			position += Vector3.new(0, Ground.Height(position.X, position.Z), 0)
 			-- O Zorp para, vira para a câmera e boceja antes de sumir.
 			local facing = if walk >= 1 and plan.Pause > 1 then Vector3.new(1, 0, 1).Unit else actor.Heading
 			local pose = CFrame.lookAt(position, position + facing)
@@ -406,6 +408,7 @@ local function buildScenes(
 			actor.Yawn.Enabled = plan.Pause > 1 and walk >= 1 and buried <= 0
 			if buried > 0 and not actor.Mound then
 				local at = crater + actor.Heading * plan.Distance
+				at += Vector3.new(0, Ground.Height(at.X, at.Z), 0)
 				actor.Mound =
 					Props.Ball(folder, 5, CFrame.new(at + Vector3.new(0, -1.2, 0)), ROCK, Enum.Material.Slate)
 				sound(0.6, 0.5)

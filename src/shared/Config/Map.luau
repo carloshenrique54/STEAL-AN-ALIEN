@@ -202,6 +202,72 @@ return frozen({
 	-- Folga em volta de morros e dunas em que nenhum esconderijo nasce (cobre a fuga).
 	FeatureMargin = 18,
 
+	-- Chão irregular: ondulações baixas de areia nas áreas livres (Logic/Relief). Dá para andar
+	-- por cima, e rochas, aliens e iscas pousam na altura delas.
+	Relief = frozen({
+		Sides = 6,
+		Jitter = 0.22,
+		-- Quanto o cume pode sair do meio, em fração do raio.
+		Lean = 0.18,
+		Layers = frozen({ frozen({ Scale = 0.6, Rise = 0.62 }) }),
+		-- Borda um pouco abaixo dos tons do chão, para não aparecer degrau.
+		Bottom = -0.25,
+		-- Altura máxima em fração do raio: a ladeira fica suave.
+		MaxSteepness = 0.17,
+		-- Distância mínima entre centros, em fração da soma dos raios (abaixo de 1 se sobrepõem).
+		Spacing = 0.6,
+		Attempts = 3000,
+		StallRadius = 16,
+		-- Folga entre a ondulação e um morro ou duna.
+		FeatureGap = 4,
+		Bands = frozen({
+			Desert = frozen({
+				Count = 68,
+				MinRadius = 26,
+				MaxRadius = 60,
+				MinHeight = 2.4,
+				MaxHeight = 6.5,
+				Colors = frozen({ "#DD9C60", "#D18C55", "#E4A86B" }),
+			}),
+			Canyon = frozen({
+				Count = 22,
+				MinRadius = 13,
+				MaxRadius = 27,
+				MinHeight = 1.4,
+				MaxHeight = 3.6,
+				Colors = frozen({ "#CB7A50", "#BC6B47" }),
+			}),
+			Crater = frozen({
+				Count = 7,
+				MinRadius = 7,
+				MaxRadius = 13,
+				MinHeight = 0.8,
+				MaxHeight = 1.8,
+				Colors = frozen({ "#8F5E78", "#7E4F69" }),
+			}),
+		}),
+	}),
+
+	-- Montinho de areia que esconde um alien (o do tutorial).
+	Mound = frozen({
+		Radius = 5,
+		Height = 3.6,
+		Bottom = -0.25,
+		Sides = 9,
+		Jitter = 0.18,
+		Lean = 0.12,
+		-- Perfil de monte despejado: barriga larga e cume pequeno.
+		Layers = frozen({
+			frozen({ Scale = 0.74, Rise = 0.34 }),
+			frozen({ Scale = 0.46, Rise = 0.7 }),
+			frozen({ Scale = 0.2, Rise = 0.93 }),
+		}),
+		Color = "#E2A663",
+		TopColor = "#F5C985",
+		-- Torrões soltos em volta.
+		Clumps = frozen({ Count = 5, Distance = 5.6, MinSize = 0.5, MaxSize = 1.2 }),
+	}),
+
 	-- Entardecer claro (GDD seção 3: céu roxo e laranja, nunca mapa escuro).
 	Sky = frozen({
 		ClockTime = 16.2,
@@ -219,5 +285,5 @@ return frozen({
 	}),
 
 	-- Teto de peças do cenário inteiro (celular).
-	MaxParts = 1700,
+	MaxParts = 5200,
 })
