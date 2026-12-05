@@ -21,6 +21,17 @@ function PoseLayers.Joint(character: Instance, partName: string, jointName: stri
 	return nil
 end
 
+local nudged: { [any]: { Base: CFrame, Written: CFrame } } = setmetatable({}, { __mode = "k" }) :: any
+
+-- Soma `offset` à pose que a animação pôs na junta. Se ninguém a reescreveu desde o último quadro,
+-- parte da mesma base, para a soma não acumular.
+function PoseLayers.Nudge(joint: any, offset: CFrame)
+	local known = nudged[joint]
+	local base: CFrame = if known and joint.Transform == known.Written then known.Base else joint.Transform
+	joint.Transform = base * offset
+	nudged[joint] = { Base = base, Written = joint.Transform }
+end
+
 function PoseLayers.Add(order: number, step: (delta: number) -> ())
 	table.insert(layers, { Order = order, Step = step })
 	table.sort(layers, function(a, b)

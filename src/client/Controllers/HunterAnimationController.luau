@@ -11,25 +11,8 @@ local HunterMoves = require(ReplicatedStorage.Shared.Logic.HunterMoves)
 local Gear = require(ReplicatedStorage.Shared.Visual.Gear)
 local Footsteps = require(script.Parent.Parent.Effects.Footsteps)
 local PoseLayers = require(script.Parent.Parent.Effects.PoseLayers)
+local Rig = require(script.Parent.Parent.Effects.Rig)
 local PullState = require(script.Parent.Parent.State.PullState)
-
-local JOINTS: { [string]: string } = {
-	LowerTorso = "Root",
-	UpperTorso = "Waist",
-	Head = "Neck",
-	RightUpperArm = "RightShoulder",
-	RightLowerArm = "RightElbow",
-	RightHand = "RightWrist",
-	LeftUpperArm = "LeftShoulder",
-	LeftLowerArm = "LeftElbow",
-	LeftHand = "LeftWrist",
-	RightUpperLeg = "RightHip",
-	RightLowerLeg = "RightKnee",
-	RightFoot = "RightAnkle",
-	LeftUpperLeg = "LeftHip",
-	LeftLowerLeg = "LeftKnee",
-	LeftFoot = "LeftAnkle",
-}
 
 -- Prioridades de emote e de ação. Comparar por número não serve: Core, a do andar e do parado do
 -- Roblox, vale 1000, acima de todas.
@@ -213,7 +196,7 @@ local function update(player: Player, delta: number)
 	end
 
 	local rise = HunterMoves.Offset(pose) * humanoid.HipHeight / Config.HipHeight
-	for partName, jointName in JOINTS do
+	for partName, jointName in Rig do
 		local joint = PoseLayers.Joint(character, partName, jointName)
 		local angles = pose.Joints[partName]
 		if joint and angles then

@@ -1,5 +1,7 @@
 # Mercadores
 
+Animações dos mercadores: ver `docs/ANIMACOES.md`.
+
 A janela dos mercadores usa o desenho da carta (`client/UI/MerchantWindow`), e os botões SUCATA e
 COMETA da tela teleportam para os fixos (`Config/Travel`).
 

@@ -185,6 +185,8 @@ executados por `shared/Util/Loader`.
   esconderijos de zona bloqueada (`ZoneService:CanHunt`).
 - Os fios do alto do muro matam quem encosta (`Config/Intrusion.Wire`, `Logic/Intrusion.TouchesWire`,
   no `GuardService`).
+- Gestos dos mercadores e soldados (só visual): `Config/NpcMoves`, `Logic/NpcMoves`,
+  `MerchantAnimationController` (atributo `DealAt` na barraca) e `GuardController`.
 - Todo NPC é um personagem R15 do Roblox com roupa pronta do catálogo (`server/Npc/CatalogNpc`;
   soldados em `server/Guards/SoldierTemplate` e `client/Guards/Soldier`). Nunca trazer scripts de
   itens de terceiros.

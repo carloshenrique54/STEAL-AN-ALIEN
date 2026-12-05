@@ -199,6 +199,11 @@ function MerchantService:GetArrival(merchantId: string, distance: number): CFram
 	return nil
 end
 
+-- Só visual: o mercador comemora em todas as telas.
+local function celebrate(entry: Present)
+	entry.Model:SetAttribute("DealAt", Workspace:GetServerTimeNow())
+end
+
 local function onSell(player: Player, ...: any)
 	local merchantId, alienId = ...
 	local entry = reach(player, merchantId :: string)
@@ -223,6 +228,7 @@ local function onSell(player: Player, ...: any)
 	local paid = AlienService:Sell(player, id, entry.Merchant.Bonus)
 	if paid then
 		notify(player, `{entry.Merchant.DisplayName} levou {name}: +{paid} Gosma.`, "good")
+		celebrate(entry)
 		MerchantService:Open(player, merchantId :: string)
 	end
 end
@@ -253,6 +259,7 @@ local function onBuy(player: Player, ...: any)
 	end
 	local got = BaitService:Buy(player, bait.Id, count, Merchants.Price(bait.Price, merchant.Discount or 0))
 	if got > 0 then
+		celebrate(entry :: Present)
 		if merchant.Restock then
 			local mine = restocked(player, merchant)
 			if mine then

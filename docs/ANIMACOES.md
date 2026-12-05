@@ -54,6 +54,21 @@ O usuário testou as poses no jogo e aprovou; a lista não foi confirmada item a
 5. Aspirador e Raio Trator: as mãos ficam bem neles.
 6. Dois jogadores: um vê o puxão e a comemoração do outro.
 
+## Mercadores e soldados
+- Só visual; números e falas em `Config/NpcMoves`, poses em `Logic/NpcMoves`.
+- Mercadores (`MerchantAnimationController`): cada um com parado, cumprimento (com balão) e
+  comemoração próprios; viram para o jogador mais perto. O `MerchantService` marca o negócio no
+  atributo `DealAt` da barraca. Especiais chegam e vão embora com clarão.
+- Soldados (`GuardController`): agacham ao pousar e antes de decolar, com areia; rifle baixo no
+  ar; miram na altura do alvo; coice e cápsula a cada tiro.
+
+### Roteiro de teste
+Ainda não testado no jogo.
+1. Chegar perto de Zé Sucata e Dona Cometa; vender e comprar.
+2. `/mercador colecionador`, `/mercador cosmico`, `/mercador fim`.
+3. Entrar numa zona sem credencial: pouso, tiros, saída.
+4. Conferir se as mãos não atravessam o balcão ou o chapéu.
+
 ## Efeitos de ação
 - Só visual; números em `Config/ActionFx`, contas em `Logic/ActionFx`. Formas e cores são peças
   (`client/Effects/Burst`), para aparecer igual no gráfico baixo.
