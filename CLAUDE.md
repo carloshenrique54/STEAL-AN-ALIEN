@@ -114,8 +114,8 @@ executados por `shared/Util/Loader`.
   nível; `client/Controllers/DetectorController` treme a rocha ocupada mais próxima (State Hidden)
   e bipa. Quem tem o Radar de Bolso vê o celular no canto da tela (`client/UI/Radar`, geometria
   em `Logic/Detector.RadarPoint`) com ping no lugar do bipe. Controles: G joga a isca, T troca de
-  isca, V tira/guarda o radar, M som (as duas escolhas valem só na sessão); no toque, botões
-  abaixo da LOJA.
+  isca, V tira/guarda o radar (vale só na sessão), M liga e desliga o bipe (salvo nas
+  Configurações); no toque, o botão RADAR fica abaixo da LOJA.
 - Aparelhos da loja (`Config/Gadgets`, `GadgetService`): compra única em Gosma
   (`GadgetBuy(id)`), gravada em `data.Gadgets[id]` e replicada no atributo `Gadget_<Id>`. Hoje só o
   Radar. A janela da loja (`ShopHud`, no `BaitController`) lista iscas e aparelhos.
@@ -219,6 +219,19 @@ executados por `shared/Util/Loader`.
 - Aviso que o novato precisa ver vai como `Toast` (tela); `Notice` só aparece no chat.
 - Debug: `/tutorial [reiniciar|pular|mutacao]`, `/fora <minutos>`.
 
+## Menu, abertura e configurações
+- Detalhes, história ("A Queda da Nave-Mãe", guia BIP) e roteiro de teste em `docs/HISTORIA.md`.
+- `MenuController` (uma vez por sessão) e `client/Intro` (Cutscene, Props, Takeover, Curtain).
+  Roteiro em `Config/Intro` + `Logic/Intro`. Na primeira vez (`data.IntroSeen`), JOGAR passa pela
+  abertura.
+- Enquanto `State/Intro.IsActive()`, o jogo está escondido. Interface que precisa aparecer por
+  cima do menu leva o atributo `Takeover.Attribute`; quem redesenha a cada quadro confere o estado.
+- Proteção contra roubo no menu: `IntroService:GetMenuProtection` (acaba no `IntroFinished` ou em
+  60 s), regra `VictimInMenu` em `Logic/Steal`.
+- Configurações (`SettingsController`, tecla P / botão CONFIG): volume e bipe do Detector, em
+  `data.Settings`, com `SettingsSet` validado no `SettingsService` e `State/Settings` no cliente.
+  Todo som novo entra no grupo do jogo com `State/Audio.Add`.
+
 ## HUD
 - Layout do GDD (seção 13): Gosma no topo à direita (`GosmaHudController`: total animado,
   Gosma/s e "Pronta"), Mochila à esquerda, botões de caça nos cantos inferiores direitos.
@@ -228,9 +241,9 @@ executados por `shared/Util/Loader`.
   por `UserInputService.PreferredInput`). No teclado há o quadro da isca, a dica do minigame e a
   lista de controles (`ControlsController`, tecla H). Atalho novo entra também nessa lista.
 - No toque o meio da tela fica livre: Arpão (ou Bastão, com um ladrão perto), Isca e os botões do minigame se agrupam em volta do pulo do Roblox
-  (`Logic/TouchLayout`, testado no Lune; `client/State/TouchSlots`), LABORATÓRIO, LOJA e
-  CATÁLOGO ficam na coluna da esquerda (que não pode descer até o analógico) e a barra do puxão
-  vai para o topo.
+  (`Logic/TouchLayout`, testado no Lune; `client/State/TouchSlots`), LABORATÓRIO, LOJA,
+  CATÁLOGO, RADAR e CONFIG ficam na coluna da esquerda (que não pode descer até o analógico) e a
+  barra do puxão vai para o topo.
 
 ## Dados salvos
 - ProfileStore oficial copiado em `src/server/Vendor/` (não editar; fora do lint).

@@ -1,10 +1,14 @@
-# História, cutscene e menu
+# História, menu e abertura
 
-**História escolhida em 04/12/2026: "A Queda da Nave-Mãe".** O resto deste documento ainda é
-proposta e **nada foi programado**.
+**História escolhida em 04/12/2026: "A Queda da Nave-Mãe".** Menu, abertura, tela de
+configurações e o guia BIP foram programados no mesmo dia, em versão greybox.
 
-Também decidido: a meta de "primeiro alien em menos de 60 s" pode aumentar para caber a abertura,
-e o jogo pode ganhar um menu.
+Decidido junto:
+
+- O guia é o robozinho **BIP**.
+- A meta de "primeiro alien em menos de 60 s" é contada **depois da abertura**.
+- Quem já tinha progresso também vê a abertura uma vez, podendo pular.
+- No menu, a base fica protegida de roubo por até 60 s.
 
 ## 1. A história
 
@@ -25,78 +29,94 @@ Mistério: o **Null** não está na lista de carga. Ninguém sabe de onde veio.
 | Catálogo | A lista de carga, sendo refeita |
 | Queda da Nave-Mãe (futuro) | A segunda nave |
 
-## 2. Personagem guia (proposta)
+## 2. BIP
 
-**BIP**, um robozinho de tela flutuante que é o assistente do laboratório. Narra a abertura e vira
-o rosto dos balões do tutorial. Fala pouco, em frases curtas, sem voz gravada: bipes e texto.
+Um robozinho de tela flutuante, assistente do laboratório. Narra a abertura e é o rosto dos balões
+do tutorial. Fala pouco, em frases curtas, sem voz gravada. Os textos dos balões estão em
+`Config/Tutorial`; o rosto 2D em `client/UI/BipFace` e o modelo 3D em `client/Intro/Props`.
 
-Os balões na voz dele (no celular, as teclas viram os nomes dos botões, como hoje):
-
-| Passo | Texto |
-|---|---|
-| Ir ao montinho | "Sinal na areia! Siga a seta, chefe." |
-| Isca | "Jogue a isca: aperte G." |
-| Esperar | "Shh... tem alguém acordando." |
-| Arpão | "Agora o Arpão! Aperte F." |
-| Primeiro puxão | "Segure E. Muito barulho? Solte!" |
-| Descarregar | "Pegamos um! Leve pro painel laranja." |
-| Coletar | "Olha a Gosma! Pegue no painel azul." |
-| Segundo sinal | "Esse sinal corre! Atrás dele!" |
-| Puxão do corredor | "Puxe pro lado contrário!" |
-| Fim | "Muito bem, chefe. O laboratório é seu." |
-| Mutação grátis | "A máquina acordou. A primeira é grátis!" |
-
-## 3. Roteiro da cutscene (cerca de 35 s)
-
-| Tempo | Na tela | Texto | Som |
-|---|---|---|---|
-| 0–5 s | Deserto no entardecer, câmera deslizando, tudo quieto | "Deserto da Área 51." | vento |
-| 5–11 s | A Nave-Mãe risca o céu e cai; clarão, tremor, Cratera brilhando | (sem texto) | assobio e estrondo |
-| 11–18 s | Aliens saem da fumaça: Zorp boceja, Ozzo sai correndo, e cada um se enterra | "A carga escapou." | estalos engraçados |
-| 18–24 s | Fachada discreta se abre; as luzes do laboratório acendem uma a uma; BIP liga | BIP: "Chefe! Choveu alien!" | bipes |
-| 24–29 s | Câmera sobe: os outros sete laboratórios acendem em volta | BIP: "E não fomos os únicos a ver." | alarme curto |
-| 29–35 s | Câmera desce até o jogador, ao lado da câmara vazia piscando; título | BIP: "Vamos encher essa câmara?" | música sobe |
-
-No fim, a câmera volta ao jogador e o tutorial começa.
-
-- Botão **PULAR** sempre visível a partir de 2 s.
-- Toca sozinha só na primeira vez; depois, só pelo menu.
-- Num canto escuro do último quadro, os olhos brancos do Null piscam uma vez, sem explicação.
-
-## 4. Menu
+## 3. Menu
 
 ```
 +--------------------------------------------------+
 |                 STEAL AN ALIEN!                  |
+|              A Queda da Nave-Mãe                 |
 |      (ao fundo, a câmera girando pelo mapa)      |
-|                                                  |
 |                  [   JOGAR   ]                   |
-|                                                  |
-|          [ HISTÓRIA ]      [ SOM: SIM ]          |
+|        [ HISTÓRIA ]    [ CONFIGURAÇÕES ]         |
 +--------------------------------------------------+
 ```
 
-- Jogador novo: JOGAR → cutscene → tutorial.
-- Quem volta: JOGAR → direto na base, e aí a janela "Enquanto você estava fora...".
-- Aparece uma vez por sessão, nunca ao renascer.
-- Três botões só, grandes, para funcionar no celular. Loja, Catálogo e Laboratório continuam
-  dentro do jogo.
+- Aparece uma vez por sessão, nunca ao renascer. JOGAR fica em "CARREGANDO..." até o perfil
+  chegar.
+- **Primeira vez** (`data.IntroSeen` falso): JOGAR sempre passa pela abertura, mesmo que ela já
+  tenha sido vista pelo botão HISTÓRIA. Depois vem o jogo (e o tutorial, para o novato).
+- **Quem volta:** JOGAR vai direto para a base.
+- HISTÓRIA repete a abertura e volta ao menu.
+- Enquanto o menu ou a abertura estão na tela, `client/Intro/Takeover` esconde o resto da
+  interface, os letreiros do mundo e os prompts, e trava o movimento e os atalhos.
 
-## 5. Propostas para confirmar antes de programar
+## 4. Abertura (35 s)
 
-- Guia: BIP.
-- Meta de tempo: manter 60 s para o primeiro alien, **contados depois da abertura**.
-- Quem já tem progresso também vê a abertura uma vez, podendo pular.
-- No menu, a base fica protegida de roubo por até 60 s.
+Tempos e legendas em `Config/Intro`; qual quadro está na tela é conta pura (`Logic/Intro`); a
+câmera e os atores em `client/Intro/Cutscene` e `Props`, criados no aparelho e apagados no fim.
 
-## 6. Como seria feito
+| Tempo | Na tela | Texto |
+|---|---|---|
+| 0–5 s | Deserto no entardecer, câmera deslizando | "Deserto da Área 51." |
+| 5–11 s | A Nave-Mãe risca o céu e cai; clarão, tremor, Cratera brilhando | (sem texto) |
+| 11–18 s | Zorp, Ozzo, Glub e Sputnik saem da fumaça e se enterram; o Zorp para para bocejar | "A carga escapou." |
+| 18–24 s | A fachada discreta sobe; as luzes das câmaras acendem uma a uma; BIP liga | BIP: "Chefe! Choveu alien!" |
+| 24–29 s | A câmera sobe: os outros laboratórios acendem em volta | BIP: "E não fomos os únicos a ver." |
+| 29–35 s | Câmera desce até a câmara vazia piscando, com BIP ao lado; título | BIP: "Vamos encher essa câmara?" |
 
-- Cutscene dentro do próprio jogo (câmera animada no cliente com peças simples), sem vídeo
-  enviado. Começa em greybox e ganha a arte final depois.
-- O perfil guarda que a abertura já foi vista.
-- O roubo é no servidor e hoje não sabe do menu: a proteção da seção 5 é uma regra nova,
-  decidida pelo servidor.
-- Ordem: menu e proteção, depois a cutscene, depois o BIP nos balões.
+- Botão **PULAR** a partir de 2 s (no teclado, Espaço ou Enter; no controle, B).
+- No último quadro, dois olhos brancos aparecem numa sombra no fundo, piscam uma vez e somem. É o
+  Null, sem explicação.
+- Os bonecos dos jogadores ficam escondidos durante a cena.
+
+## 5. Configurações
+
+Abre pelo menu, pela tecla **P** ou pelo botão CONFIG (toque). Só o básico:
+
+- **Som do jogo:** volume de 0 a 100% em passos de 25.
+- **Bipe do Detector:** ligado ou desligado (é a mesma escolha da tecla M).
+
+As duas ficam salvas no perfil (`data.Settings`). O aparelho aplica na hora e avisa o servidor
+(`SettingsSet`), que valida e replica em `Setting_Volume` e `Setting_DetectorSound`. Todo som novo
+precisa entrar no grupo do jogo com `State/Audio.Add`, senão o volume não vale para ele.
+
+## 6. O que fica no servidor
+
+- `IntroService` replica `IntroSeen` e grava quando o aparelho manda `IntroFinished` (sem
+  argumentos).
+- **Proteção no menu:** conta a partir do carregamento do perfil, acaba no `IntroFinished` ou em
+  60 s, o que vier primeiro. `Logic/Steal` recusa o roubo com o aviso "ainda está no menu".
+
+## 7. Testar
+
+Num lugar sem DataStore (`tools/teste-local.project.json`) todo Play é um jogador novo. Para
+simular quem volta, ponha o atributo `IntroSeen` do Player como `true` pelo servidor antes de
+apertar JOGAR.
+
+### Resultado (04/12/2026)
+
+No Studio, em um lugar local, com um jogador.
+
+- PC: menu, configurações (volume e bipe chegando ao servidor), abertura no primeiro JOGAR,
+  HISTÓRIA voltando ao menu, pular com Espaço e pelo botão, JOGAR de quem já viu indo direto,
+  teclas P e M, BIP no balão.
+- Simulador de celular (Samsung Galaxy A06): menu, configurações, abertura inteira, botão CONFIG e
+  balão com BIP na tela do jogo.
+
+Falta testar: a proteção no menu com dois jogadores (a regra está nos testes Lune), celular de
+verdade, servidor publicado (se `IntroSeen` e as configurações voltam na sessão seguinte) e o som.
+
+## 8. Provisório
+
+- Cenário e atores em blocos.
+- Todos os sons da abertura são o mesmo bipe do Roblox em tons diferentes: não há vento,
+  estrondo nem música.
 
 ## Ideias descartadas por enquanto
 
