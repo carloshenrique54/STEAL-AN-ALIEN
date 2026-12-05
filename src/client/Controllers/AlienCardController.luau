@@ -3,12 +3,12 @@
 -- Fecha no botão ou tocando fora. Com "Cenas animadas" desligado, aparece sem animação.
 
 local Players = game:GetService("Players")
-local TweenService = game:GetService("TweenService")
 
 local NetClient = require(script.Parent.Parent.Net.NetClient)
 local Accessibility = require(script.Parent.Parent.State.Accessibility)
 local SettingsState = require(script.Parent.Parent.State.Settings)
 local AlienCard = require(script.Parent.Parent.UI.AlienCard)
+local CardReveal = require(script.Parent.Parent.UI.CardReveal)
 local Modal = require(script.Parent.Parent.UI.Modal)
 
 -- Depois da cena de captura (CaptureSceneController).
@@ -21,8 +21,8 @@ local AlienCardController = {}
 
 local function show(speciesId: string, animate: boolean)
 	local modal = Modal.new("AlienCardWindow", player:WaitForChild("PlayerGui"))
-	local panel = AlienCard.new(modal.Gui, speciesId)
-	panel.Close.Activated:Connect(modal.Close)
+	local card = AlienCard.new(modal.Gui, speciesId)
+	card.Panel.Close.Activated:Connect(modal.Close)
 	modal.Open()
 	if not modal.Gui.Enabled then
 		modal.Gui:Destroy()
@@ -34,10 +34,7 @@ local function show(speciesId: string, animate: boolean)
 		end
 	end)
 	if animate and not Accessibility.ReducedMotion() then
-		local scale = Instance.new("UIScale")
-		scale.Scale = 0.6
-		scale.Parent = panel.Root
-		TweenService:Create(scale, TweenInfo.new(0.35, Enum.EasingStyle.Back), { Scale = 1 }):Play()
+		CardReveal.Play(modal.Gui, card, speciesId)
 	end
 end
 

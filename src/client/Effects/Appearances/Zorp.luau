@@ -175,11 +175,12 @@ function Zorp.Update(
 		end
 	end
 
-	if passed(UP + 0.15) then
-		say("Zzz... só mais cinco minutinhos...", STRETCH - UP - 0.15, VOICE * 0.8)
+	-- A frase leva uns 1,9 s para ser digitada: entra no começo do ronco e invade o espreguiçar.
+	if passed(UP + 0.05) then
+		say("Zzz... só mais cinco minutinhos...", STRETCH - UP + 0.25, VOICE * 0.8)
 	end
-	if passed(STRETCH + 0.05) then
-		say("Uaaaah...", POP - STRETCH, VOICE * 0.75)
+	if passed(STRETCH + 0.3) then
+		say("Uaaaah...", POP - STRETCH - 0.3, VOICE * 0.75)
 	end
 	if passed(POP) then
 		AlienPuppet.Sound(spot, POP_SOUND, 1, 2)

@@ -21,6 +21,10 @@ return function()
 		Check.that(card.Description ~= "" and card.Family ~= "", `{id}: carta com texto`)
 	end
 
+	for _, species in Species.List do
+		Check.that(AlienCards[species.Id] ~= nil, `{species.Id}: tem carta`)
+	end
+
 	local families: { [string]: boolean } = {}
 	for _, species in Species.List do
 		local id = species.Id
