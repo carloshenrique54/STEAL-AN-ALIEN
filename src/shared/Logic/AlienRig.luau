@@ -340,7 +340,7 @@ end
 -- Piloto do visual fofo.
 builders.Zorp = function()
 	local target = rig({ 1.05, 0.9, 1 }, -0.1)
-	target.Tint = "#FFE0D2"
+	target.Tint = "#B9F0A0"
 	cuteEye(target, -0.4, 0, 0.5, 1)
 	cuteEye(target, 0.4, 0, 0.5, 2)
 	for _, side in { -1, 1 } do

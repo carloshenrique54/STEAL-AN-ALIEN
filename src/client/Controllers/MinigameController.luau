@@ -307,6 +307,7 @@ function MinigameController:Start()
 		end
 		session = nil
 		AlienPose.Set(current.Alien, nil)
+		current.Alien:SetAttribute("Noise", nil)
 		if current.Cable then
 			current.Cable:Destroy()
 		end

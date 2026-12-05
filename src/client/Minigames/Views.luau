@@ -145,6 +145,8 @@ local function dorminhoco(context: Context): View
 					else -dt / context.Setup.NoiseFallSeconds
 				noise = math.clamp(noise + change, 0, 1)
 			end
+			-- O alien reage ao barulho (bolha e olhos, no AlienAnimationController).
+			context.Alien:SetAttribute("Noise", noise)
 			fill.Size = UDim2.fromScale(noise, 1)
 			fill.BackgroundColor3 = GREEN:Lerp(RED, noise)
 			mood.Text = if noise < 0.35 then "Zzz..." elseif noise < 0.7 then "hmm?" else "!!"

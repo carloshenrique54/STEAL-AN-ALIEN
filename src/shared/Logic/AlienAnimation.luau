@@ -37,6 +37,29 @@ local function squash(amount: number, rise: number): Body
 	return { ScaleX = 1 - amount * 0.5, ScaleY = 1 + amount, ScaleZ = 1 - amount * 0.5, Rise = rise }
 end
 
+-- Dorminhocos (corpo com olhos fechados): com este barulho no minigame "Não acorde", acordam.
+local WAKE_NOISE = 0.85
+
+-- `noise` (0 a 1) só existe para quem está puxando; os outros veem o alien arpoado ainda dormindo.
+-- Fora do Arpão, quem se debate (no tubo ou carregado) está acordado.
+function AlienAnimation.Awake(mood: Mood, harpooned: boolean, noise: number?): boolean
+	if noise then
+		return noise >= WAKE_NOISE
+	end
+	return mood == "Struggle" and not harpooned
+end
+
+export type Bubble = { Scale: number, Shake: number }
+
+-- A bolha do nariz: enche e esvazia com a respiração; com barulho, incha e treme até estourar.
+function AlienAnimation.Bubble(time: number, harpooned: boolean, noise: number?): Bubble
+	if noise then
+		return { Scale = 0.95 + noise * 0.65, Shake = math.sin(time * 41) * noise * 0.07 }
+	end
+	local breath = 0.82 + 0.28 * (0.5 + 0.5 * math.sin(time * 1.7))
+	return { Scale = breath, Shake = if harpooned then math.sin(time * 33) * 0.025 else 0 }
+end
+
 function AlienAnimation.Body(family: string, mood: Mood, time: number): Body
 	if mood == "Struggle" then
 		return squash(math.sin(time * 17) * 0.12, math.abs(math.sin(time * 9)) * 0.1)

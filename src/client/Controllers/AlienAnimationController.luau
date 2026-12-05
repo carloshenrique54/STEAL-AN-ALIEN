@@ -103,21 +103,32 @@ local function moodOf(body: BasePart, rig: Rig): AlienAnimation.Mood
 	return mood
 end
 
-local function blink(limb: Limb, open: number)
-	if limb.Mesh then
-		limb.Mesh.Scale = Vector3.new(1, open, 1)
-		return
+local function show(part: BasePart, visible: boolean)
+	local rest = part:GetAttribute("Opacity")
+	local transparency = if not visible then 1 elseif type(rest) == "number" then rest else 0
+	if part.Transparency ~= transparency then
+		part.Transparency = transparency
 	end
-	local part = limb.Part
+end
+
+local function resize(part: BasePart, scale: Vector3)
 	local rest = restSizes[part]
 	if not rest then
 		rest = part.Size
 		restSizes[part] = rest
 	end
-	local size = rest * Vector3.new(1, open, 1)
-	if (part.Size - size).Magnitude > 0.001 then
+	local size = rest * scale
+	if (part.Size - size).Magnitude > 0.012 then
 		part.Size = size
 	end
+end
+
+local function blink(limb: Limb, open: number)
+	if limb.Mesh then
+		limb.Mesh.Scale = Vector3.new(1, open, 1)
+		return
+	end
+	resize(limb.Part, Vector3.new(1, open, 1))
 end
 
 local function animate(body: BasePart, rig: Rig, now: number, dt: number)
@@ -164,6 +175,12 @@ local function animate(body: BasePart, rig: Rig, now: number, dt: number)
 	end
 
 	local open = AlienAnimation.EyeOpen(mood, time)
+	local sleeper = body:GetAttribute("Sleeper") == true
+	local harpooned = body:GetAttribute("ClaimedAt") ~= nil
+	local noise = body:GetAttribute("Noise")
+	local level: number? = if type(noise) == "number" then noise else nil
+	local awake = sleeper and AlienAnimation.Awake(mood, harpooned, level)
+	local bubble = AlienAnimation.Bubble(time, harpooned, level)
 	for _, limb in rig.Limbs do
 		local part = limb.Part
 		local kind = part.Name
@@ -176,6 +193,21 @@ local function animate(body: BasePart, rig: Rig, now: number, dt: number)
 		local swing = CFrame.new(Vector3.new(move.X, move.Y, move.Z) * radius)
 			* CFrame.Angles(math.rad(move.Pitch), math.rad(move.Yaw), math.rad(move.Roll))
 		local joint = limb.Joint
+		if sleeper then
+			if kind == "Eye" or kind == "Pupil" then
+				show(part, awake)
+			elseif kind == "Shut" then
+				show(part, not awake)
+			elseif kind == "Bubble" then
+				show(part, not awake)
+				resize(part, Vector3.one * bubble.Scale)
+				-- Cresce para fora do rosto, em volta do centro da bolha.
+				local offset = joint.C1:Inverse().Position
+				local grow = offset * (bubble.Scale - 1)
+					+ Vector3.new(bubble.Shake, 0, -(bubble.Scale - 1) * 0.28) * radius
+				swing = CFrame.new(grow)
+			end
+		end
 		if meshed then
 			joint.Transform = joint.C0:Inverse() * sway * joint.C0 * swing
 		else

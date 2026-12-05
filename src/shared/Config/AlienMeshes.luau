@@ -18,6 +18,10 @@ export type Part = {
 	-- Pele: recebe a cor e o acabamento da mutação.
 	Skin: boolean?,
 	Neon: boolean?,
+	-- Cor da peça para malhas brancas (as outras já trazem a cor nos vértices).
+	Ink: string?,
+	-- Transparência da peça quando aparece.
+	Opacity: number?,
 }
 
 local function part(
@@ -45,110 +49,96 @@ local function skin(piece: Part): Part
 	return piece
 end
 
+local function ink(color: string, piece: Part): Part
+	piece.Ink = color
+	return piece
+end
+
 local function neon(piece: Part): Part
 	piece.Neon = true
 	return piece
 end
 
-local EYE_SIZE_Y = 0.594
-local ANTENNA_BASE = { 0, 1.05, 0 }
+local function glass(opacity: number, piece: Part): Part
+	piece.Opacity = opacity
+	return piece
+end
 
+local INK = "#1F4D2B"
+local TIP_BASE = { 0, 0.58, 0 }
+local BUBBLE = { -0.34, -0.448, -1.339 }
+
+-- Peças "Eye" e "Shut" juntas fazem um dorminhoco: olhos fechados até acordar.
 local AlienMeshes: { [string]: { Part } } = {
+	-- A Bolha (tools/blender/zorp_bolha.py).
 	Zorp = {
 		skin(
 			part(
 				"Trunk",
 				1,
 				0,
-				98759326102063,
-				{ 0, 0.181, 0.086 },
-				{ 2.248, 1.867, 2.247 },
-				{ 0, 0.181, 0.086 }
+				84658871945487,
+				{ 0, -0.098, -0.003 },
+				{ 2.246, 1.743, 2.114 },
+				{ 0, -0.098, -0.003 }
+			)
+		),
+		skin(part("Antenna", 1, 0, 114123663566208, { 0, 0.782, 0 }, { 0.384, 0.44, 0.384 }, TIP_BASE)),
+		ink(
+			INK,
+			part(
+				"Shut",
+				1,
+				1,
+				109076471412794,
+				{ 0.406, -0.182, -0.838 },
+				{ 0.452, 0.137, 0.23 },
+				{ 0.406, -0.182, -0.838 }
+			)
+		),
+		ink(
+			INK,
+			part(
+				"Shut",
+				2,
+				-1,
+				82522014217174,
+				{ -0.406, -0.182, -0.838 },
+				{ 0.451, 0.137, 0.231 },
+				{ -0.406, -0.182, -0.838 }
 			)
 		),
 		part(
 			"Eye",
 			1,
 			1,
-			136059033979890,
-			{ 0.363, 0.124, -0.902 },
-			{ 0.505, EYE_SIZE_Y, 0.315 },
-			{ 0.363, 0.124, -0.902 }
+			121974964446942,
+			{ 0.392, -0.192, -0.824 },
+			{ 0.415, 0.478, 0.278 },
+			{ 0.392, -0.192, -0.824 }
 		),
 		part(
 			"Eye",
 			2,
 			-1,
-			132135269719847,
-			{ -0.363, 0.124, -0.915 },
-			{ 0.505, EYE_SIZE_Y, 0.339 },
-			{ -0.363, 0.124, -0.915 }
+			118854620156441,
+			{ -0.392, -0.192, -0.831 },
+			{ 0.414, 0.477, 0.295 },
+			{ -0.392, -0.192, -0.831 }
 		),
 		part(
 			"Mouth",
 			1,
 			0,
-			121312123585638,
-			{ 0, -0.273, -1.012 },
-			{ 0.313, 0.194, 0.053 },
-			{ 0, -0.273, -1.012 }
+			110963729284949,
+			{ 0.061, -0.586, -1.045 },
+			{ 0.262, 0.122, 0.038 },
+			{ 0.061, -0.586, -1.045 }
 		),
-		skin(
-			part(
-				"Foot",
-				1,
-				1,
-				91127646592165,
-				{ 0.47, -0.778, -0.544 },
-				{ 0.62, 0.356, 0.788 },
-				{ 0.45, -0.65, -0.35 }
-			)
+		glass(0.45, part("Bubble", 1, 0, 114335926005611, BUBBLE, { 0.68, 0.68, 0.68 }, BUBBLE)),
+		neon(
+			part("Bubble", 2, 0, 93484092991541, { -0.211, -0.305, -1.618 }, { 0.11, 0.116, 0.054 }, BUBBLE)
 		),
-		skin(
-			part(
-				"Foot",
-				2,
-				-1,
-				75842405030172,
-				{ -0.47, -0.778, -0.544 },
-				{ 0.62, 0.356, 0.788 },
-				{ -0.45, -0.65, -0.35 }
-			)
-		),
-		skin(
-			part(
-				"Arm",
-				1,
-				1,
-				93345037454580,
-				{ 1.154, -0.31, -0.24 },
-				{ 0.478, 0.526, 0.39 },
-				{ 0.95, -0.12, -0.22 }
-			)
-		),
-		skin(
-			part(
-				"Arm",
-				2,
-				-1,
-				127929293287233,
-				{ -1.153, -0.31, -0.24 },
-				{ 0.476, 0.526, 0.39 },
-				{ -0.95, -0.12, -0.22 }
-			)
-		),
-		skin(
-			part(
-				"Antenna",
-				1,
-				0,
-				113777705681982,
-				{ -0.186, 1.33, -0.017 },
-				{ 0.502, 0.667, 0.161 },
-				ANTENNA_BASE
-			)
-		),
-		neon(part("Antenna", 1, 0, 124237737784216, { -0.5, 1.6, -0.065 }, { 0.3, 0.3, 0.3 }, ANTENNA_BASE)),
 	},
 }
 

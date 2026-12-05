@@ -66,7 +66,7 @@ return function()
 			Check.that(piece.Mesh > 0 and not seen[piece.Mesh], `{id}: malha {piece.Mesh} usada uma vez`)
 			seen[piece.Mesh] = true
 			lowest = math.min(lowest, piece.Center[2] - piece.Size[2] / 2)
-			if piece.Kind == "Eye" then
+			if piece.Kind == "Eye" or piece.Kind == "Shut" then
 				Check.that(piece.Center[3] < 0 and piece.Center[1] * piece.Side > 0, `{id}: olho na frente`)
 			end
 		end
@@ -78,6 +78,19 @@ return function()
 		count += 1
 	end
 	Check.that(count == 8, `8 famílias em uso ({count})`)
+
+	Check.that(not AlienAnimation.Awake("Idle", false, nil), "dorminhoco parado dorme")
+	Check.that(not AlienAnimation.Awake("Struggle", true, nil), "arpoado visto por outro continua dormindo")
+	Check.that(not AlienAnimation.Awake("Struggle", true, 0.5), "pouco barulho não acorda")
+	Check.that(AlienAnimation.Awake("Struggle", true, 1), "barulho cheio acorda")
+	Check.that(AlienAnimation.Awake("Struggle", false, nil), "carregado ou no tubo está acordado")
+	for step = 0, 100 do
+		local calm = AlienAnimation.Bubble(step * 0.1, false, nil)
+		local loud = AlienAnimation.Bubble(step * 0.1, true, 0.8)
+		if calm.Scale < 0.7 or calm.Scale > 1.2 or loud.Scale <= calm.Scale or math.abs(loud.Shake) > 0.1 then
+			Check.that(false, `bolha fora dos limites em {step}`)
+		end
+	end
 
 	Check.that(AlienAnimation.EyeOpen("Idle", 0.05) < 0.5, "pisca")
 	Check.that(AlienAnimation.EyeOpen("Idle", 1) == 1, "olho aberto na maior parte do tempo")

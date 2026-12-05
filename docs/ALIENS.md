@@ -44,7 +44,8 @@ Aprovado o modelo, o Zorp passou a ser uma malha feita por script:
 1. `tools/blender/zorp.py` (Blender 5.3 sem janela; com `export`, gera o FBX em dez partes e as
    medidas): `blender --background --factory-startup --python tools/blender/zorp.py -- <pasta> export`.
 2. O FBX (`assets/aliens/zorp.fbx`) vai à conta por Open Cloud ou **File → Import 3D**. Zorp:
-   modelo `103288332369917`.
+   modelo `122622535641629` (a Bolha, de `tools/blender/zorp_bolha.py`; o primeiro Zorp em malha,
+   `103288332369917`, saiu do jogo).
 3. `Config/AlienMeshes` guarda o id de cada malha, centro, tamanho e ponto de balanço, em unidades
    do raio. As malhas saem do importador 100 vezes maiores e viradas para +Z; as cores são por
    vértice (peça branca = cor original).
@@ -77,6 +78,20 @@ Piloto do Zorp (05/12/2026), em comparação pelo usuário:
 
 Referências: [Motor6D.Transform e animação no cliente](https://create.roblox.com/docs/performance-optimization/improve),
 [animação procedural (DevForum)](https://devforum.roblox.com/t/procedural-animation-what-it-is-and-how-to-do-it/564782).
+
+### A Bolha (Zorp escolhido)
+
+Blob dorminhoco: dorme de olhos fechados com uma bolha no nariz que enche e esvazia. Peças `Shut` e
+`Eye` juntas marcam o corpo como `Sleeper`. No minigame "Não acorde" o cliente de quem puxa grava o
+atributo local `Noise` no alien: a bolha incha e treme e, a partir de 0,85, estoura e os olhos
+abrem. Quem escapa some na hora (o servidor o enterra), então o despertar só aparece perto do
+limite. Os outros jogadores veem o alien arpoado dormindo.
+Carregado ou no tubo, fica acordado (`Logic/AlienAnimation.Awake` e `Bubble`).
+
+Testado no Studio (cópia local): câmaras, Sombrio (olhos fechados vermelhos), barulho 0,7 e 0,95 e
+o arpão num Zorp solto. Falta: puxar segurando o botão de verdade, tubo, roubo, celular.
+**Pendente:** a mutação multiplica a cor verde dos vértices, e o Dourado sai verde-amarelado; o
+conserto é uma segunda pele branca para as mutações (mais um envio à conta).
 
 ## Cinco opções por alien (procedimento padrão)
 

@@ -56,13 +56,14 @@ local function connect(body: BasePart, part: BasePart, pivot: Vector3, rest: CFr
 end
 
 -- Olho vermelho do Sombrio: a malha do olho é escura e não aceita a cor, então vai um ponto por cima.
-local function somberPupil(body: BasePart, piece: AlienMeshes.Part, radius: number)
+local function somberPupil(body: BasePart, piece: AlienMeshes.Part, radius: number, hidden: boolean)
 	local part = Instance.new("Part")
 	part.Name = "Pupil"
 	part.Size = Vector3.new(0.13, 0.16, 0.08) * radius
 	loose(part)
 	part.Color = SOMBER_EYE
 	part.Material = Enum.Material.Neon
+	part.Transparency = if hidden then 1 else 0
 	sphere(part)
 	part:SetAttribute("Index", piece.Index)
 	part:SetAttribute("Side", piece.Side)
@@ -82,13 +83,30 @@ local function attachMesh(
 	body:SetAttribute("Meshed", true)
 	body:SetAttribute("SkinTransparency", body.Transparency)
 	body.Transparency = 1
+	local sleeper = false
+	for _, piece in parts do
+		sleeper = sleeper or piece.Kind == "Shut"
+	end
+	body:SetAttribute("Sleeper", sleeper or nil)
 	for index, piece in parts do
 		local part = copies[index]
 		part.Name = piece.Kind
 		part.Size = vector(piece.Size) * radius
 		loose(part)
-		part.Color = Color3.new(1, 1, 1)
+		part.Color = if piece.Ink then Color3.fromHex(piece.Ink) else Color3.new(1, 1, 1)
 		part.Material = if piece.Neon then Enum.Material.Neon else Enum.Material.SmoothPlastic
+		if piece.Opacity then
+			part.Transparency = piece.Opacity
+			part:SetAttribute("Opacity", piece.Opacity)
+		end
+		-- Dorminhoco nasce dormindo; o cliente abre os olhos.
+		if sleeper and piece.Kind == "Eye" then
+			part.Transparency = 1
+		end
+		if mutationId == "Sombrio" and piece.Kind == "Shut" then
+			part.Color = SOMBER_EYE
+			part.Material = Enum.Material.Neon
+		end
 		part:SetAttribute("Index", piece.Index)
 		part:SetAttribute("Side", piece.Side)
 		if piece.Skin then
@@ -99,7 +117,7 @@ local function attachMesh(
 		local rest = CFrame.new(vector(piece.Center) * radius - pivot) * CFrame.Angles(0, math.pi, 0)
 		connect(body, part, pivot, rest)
 		if mutationId == "Sombrio" and piece.Kind == "Eye" then
-			somberPupil(body, piece, radius)
+			somberPupil(body, piece, radius, sleeper)
 		end
 	end
 end
