@@ -89,6 +89,29 @@ local function colorOf(id: string, fallback: string): Color3
 	return Color3.fromHex(color.Hex)
 end
 
+-- A mão que segura a ferramenta (R15 ou R6) e onde a origem do modelo fica em relação a ela.
+function Gear.HandOf(character: Instance): (BasePart?, CFrame)
+	local hand = character:FindFirstChild("RightHand")
+	if hand and hand:IsA("BasePart") then
+		return hand, CFrame.new(0, -0.1, -0.1)
+	end
+	local arm = character:FindFirstChild("Right Arm")
+	if arm and arm:IsA("BasePart") then
+		return arm, CFrame.new(0, -1, -0.1)
+	end
+	return nil, CFrame.identity
+end
+
+function Gear.TorsoOf(character: Instance): BasePart?
+	local torso = character:FindFirstChild("UpperTorso") or character:FindFirstChild("Torso")
+	return if torso and torso:IsA("BasePart") then torso else nil
+end
+
+-- O centro da mochila encostada nas costas.
+function Gear.PackOrigin(torso: BasePart): CFrame
+	return torso.CFrame * CFrame.new(0, 0, torso.Size.Z / 2 + TANK.Depth / 2)
+end
+
 -- A ferramenta de captura, com a mão em `origin` (frente = -Z). Tem uma peça invisível "Muzzle".
 function Gear.Tool(toolId: string, colorId: string, origin: CFrame): Model
 	local layout = GearLayout.Tools[toolId] or GearLayout.Tools[Loadout.Default.Tool]

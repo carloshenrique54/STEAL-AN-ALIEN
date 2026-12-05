@@ -22,20 +22,16 @@ local LoadoutService = require(script.Parent.LoadoutService)
 local NetServer = require(script.Parent.Parent.Net.NetServer)
 
 local VISUAL_NAME = "BackpackVisual"
-local TANK = BackpackConfig.Tank
 
 local BackpackService = {}
 
-local function getTorso(character: Model): BasePart?
+local function waitForTorso(character: Model): BasePart?
 	for _ = 1, 50 do
-		local torso = character:FindFirstChild("UpperTorso") or character:FindFirstChild("Torso")
-		if torso and torso:IsA("BasePart") then
+		local torso = Gear.TorsoOf(character)
+		if torso or character.Parent == nil then
 			return torso
 		end
 		task.wait(0.1)
-		if character.Parent == nil then
-			return nil
-		end
 	end
 	return nil
 end
@@ -47,7 +43,7 @@ local function refreshVisual(player: Player)
 	if not character or not data then
 		return
 	end
-	local torso = getTorso(character)
+	local torso = waitForTorso(character)
 	if not torso or player.Character ~= character then
 		return
 	end
@@ -63,7 +59,7 @@ local function refreshVisual(player: Player)
 			table.insert(balls, Color3.fromHex(Rarities.ById[Species.ById[record.Species].Rarity].Color))
 		end
 	end
-	local origin = torso.CFrame * CFrame.new(0, 0, torso.Size.Z / 2 + TANK.Depth / 2)
+	local origin = Gear.PackOrigin(torso)
 	local capacity = AlienService:GetBackpackCapacity(player)
 	local model = Gear.Pack(data.Loadout.Pack, data.Loadout.PackColor, origin, balls, capacity)
 	model.Name = VISUAL_NAME

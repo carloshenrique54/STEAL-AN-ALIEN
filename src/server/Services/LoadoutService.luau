@@ -39,7 +39,6 @@ local function setStowed(player: Player)
 	local stowed = player:GetAttribute("CarryingFrom") ~= nil or player:GetAttribute("ToolStowed") == true
 	for _, part in tool:GetChildren() do
 		if part:IsA("BasePart") and part.Name ~= Gear.MuzzleName then
-			part.LocalTransparencyModifier = 0
 			local shown = part:GetAttribute("Shown")
 			if type(shown) ~= "number" then
 				shown = part.Transparency
@@ -50,21 +49,14 @@ local function setStowed(player: Player)
 	end
 end
 
--- A mão do personagem (R15 ou R6) e onde a ferramenta fica nela.
-local function findHand(character: Model): (BasePart?, CFrame)
+-- Espera a mão do personagem aparecer.
+local function waitForHand(character: Model): (BasePart?, CFrame)
 	for _ = 1, 50 do
-		local hand = character:FindFirstChild("RightHand")
-		if hand and hand:IsA("BasePart") then
-			return hand, CFrame.new(0, -0.1, -0.1)
-		end
-		local arm = character:FindFirstChild("Right Arm")
-		if arm and arm:IsA("BasePart") then
-			return arm, CFrame.new(0, -1, -0.1)
+		local hand, offset = Gear.HandOf(character)
+		if hand or character.Parent == nil then
+			return hand, offset
 		end
 		task.wait(0.1)
-		if character.Parent == nil then
-			break
-		end
 	end
 	return nil, CFrame.identity
 end
@@ -74,7 +66,7 @@ local function refreshTool(player: Player)
 	if not character then
 		return
 	end
-	local hand, offset = findHand(character)
+	local hand, offset = waitForHand(character)
 	local data = DataService:GetData(player)
 	if not hand or not data or player.Character ~= character then
 		return
