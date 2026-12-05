@@ -11,6 +11,7 @@ local Workspace = game:GetService("Workspace")
 
 local Config = require(ReplicatedStorage.Shared.Config.MutationChamber)
 local Mutations = require(ReplicatedStorage.Shared.Config.Mutations)
+local AlienPaint = require(ReplicatedStorage.Shared.Visual.AlienPaint)
 
 local SHAKE_STUDS = 0.18
 
@@ -135,6 +136,7 @@ local function animateAliens(now: number)
 		local step = math.floor(now * 7)
 		if glitch then
 			body.Color = Color3.fromHSV((step * 0.37) % 1, 0.85, 1)
+			AlienPaint.Skin(body)
 		end
 		for index, child in body:GetChildren() do
 			if not child:IsA("BasePart") then

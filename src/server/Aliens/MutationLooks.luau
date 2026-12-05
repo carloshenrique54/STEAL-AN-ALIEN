@@ -77,19 +77,9 @@ local looks: { [string]: (body: Part, radius: number) -> () } = {
 		local smoke = particles(body, SMOKE, Color3.fromRGB(220, 240, 255), 1.2, 4)
 		smoke.Transparency = NumberSequence.new(0.5, 1)
 	end,
-	-- Preto-arroxeado, olhos vermelhos e névoa no chão.
+	-- Preto-arroxeado, névoa no chão e olhos vermelhos (pintados no AlienRigBuilder).
 	Sombrio = function(body, radius)
 		body.Color = Color3.fromRGB(38, 16, 56)
-		for _, side in { -1, 1 } do
-			local eye = bit(
-				body,
-				"Eye",
-				Vector3.one * 0.45,
-				CFrame.new(side * radius * 0.35, radius * 0.2, -radius * 0.92),
-				Color3.fromRGB(255, 40, 40)
-			)
-			eye.Shape = Enum.PartType.Ball
-		end
 		local ground = Instance.new("Attachment")
 		ground.Position = Vector3.new(0, -radius, 0)
 		ground.Parent = body

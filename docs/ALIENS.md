@@ -1,0 +1,51 @@
+# Corpos e animações dos aliens
+
+Feito em 05/12/2026 (branch `animacoes`). Visual ainda provisório: o usuário aprovou os modelos e
+pediu uma próxima versão mais detalhada e fofa.
+
+## Famílias
+
+O GDD previa três famílias de rig (Biped, Blob, Floater). Por pedido do usuário são oito
+(`Species.Rig`):
+
+| Família | Espécies | Como se mexe |
+|---|---|---|
+| Blob (gelatina) | Zorp, Pipoco | respira largo, anda aos pulos |
+| Biped | Glub, Fritz Antena | passos, braços balançando |
+| Beast (quadrúpede) | Ozzo | galope em diagonal, rabo |
+| Bug (inseto) | Blib | seis patas e asas que zumbem |
+| Tentacle (polvo) | Mimi Tentáculo, Cerebrox | tentáculos ondulando |
+| Brute (brutamontes) | Glorbo, Bonk, Gorbul | passo pesado, punhos grandes |
+| Floater (flutuante) | Sputnik, Rei Quasar, Abduktor | paira; peças em órbita |
+| Ghost (espectro) | Xyron, Null | paira; cauda ondulando, mãos soltas |
+
+Espécies, raridades, produção e comportamento de fuga não mudaram.
+
+## Como funciona
+
+- `Logic/AlienRig` (puro): cada espécie é uma lista de peças em unidades do raio (chão em y = -1,
+  frente em -Z), no máximo 18.
+- `server/Aliens/AlienRigBuilder`: a peça `Alien` continua sendo o corpo (agora um bloco com malha de
+  elipsoide, mesmo tamanho de antes) e as demais são presas por `Motor6D`. Cor "Skin", "Dark" e
+  "Light" acompanham o corpo e a mutação (atributo `Shade`, `Visual/AlienPaint`).
+- `Logic/AlienAnimation` (puro): três humores (parado, andando, se debatendo), piscada e um pulinho
+  de tempos em tempos.
+- `AlienAnimationController`: anima no cliente, só a menos de 110 studs da câmera, mexendo na malha
+  do corpo e no `Motor6D.Transform` (não muda tamanho de peça).
+- O alien solto vira para onde anda (`AlienMotionController`); o carregado continua se mexendo nas
+  costas do ladrão.
+
+Tudo por código: nada precisa ser publicado na conta.
+
+## Testado no Studio (PC)
+
+As 16 espécies, as 7 mutações, câmaras, corrida do alien solto, arpoado, tubo da mutação e o corpo
+nas costas (montado à mão no teste). Custo medido do laço de animação: cerca de 1,8 ms por quadro no
+PC com 80 aliens andando e todos dentro do alcance.
+
+Falta: roubo de verdade com dois jogadores, aparência e desempenho no celular.
+
+## Para a próxima versão
+
+Referências: [Motor6D.Transform e animação no cliente](https://create.roblox.com/docs/performance-optimization/improve),
+[animação procedural (DevForum)](https://devforum.roblox.com/t/procedural-animation-what-it-is-and-how-to-do-it/564782).

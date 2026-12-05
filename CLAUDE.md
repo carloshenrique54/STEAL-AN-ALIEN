@@ -149,6 +149,14 @@ executados por `shared/Util/Loader`.
 - Dorminhoco volta a se enterrar em 6 s; Brutamontes derruba quem continua puxando no tranco
   (`KnockedDown`).
 
+## Corpos e animações dos aliens
+- Detalhes em `docs/ALIENS.md`. 8 famílias (`Species.Rig`; o GDD previa 3, mudança do usuário).
+- `Logic/AlienRig` (peças por espécie) e `Logic/AlienAnimation` são puros e testados;
+  `server/Aliens/AlienRigBuilder` monta com `Motor6D` na peça `Alien` (o corpo continua sendo ela);
+  `AlienAnimationController` anima no cliente, só perto da câmera, sem mudar tamanho de peça.
+- Peça presa por `Motor6D` segue o corpo sozinha; só os enfeites ancorados de mutação (atributo
+  `Local`) precisam ser movidos. Peça com atributo `Shade` é repintada por `Visual/AlienPaint`.
+
 ## Zonas e credenciais (5c)
 - `Config/Zones`: anéis de contorno irregular (perfis `Inner`/`Outer`): Cratera no meio, Cânion em
   volta, Deserto até a borda, onde ficam as bases. `Spots` é a cota de esconderijos de cada zona
