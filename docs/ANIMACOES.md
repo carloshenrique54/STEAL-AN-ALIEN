@@ -37,5 +37,18 @@ Testado pelo usuário: as poses aparecem. Faltam os itens abaixo depois dos ajus
 6. Abrir o relógio: o braço esquerdo sobe como antes.
 7. Dois jogadores: um vê o outro andar e correr.
 
-## Falta
-Poses da ferramenta (disparo, puxão, tranco, captura, fuga).
+## Ferramenta
+- O `HarpoonService` põe `HuntAct` ("Shot", "Pull", "Captured", "Perfect", "Escaped") e
+  `HuntActAt` no Player; cada tela monta a pose (`HunterMoves.Act`).
+- Coice no disparo; no puxão, duas mãos, corpo para trás e o caçador virado para o alien; tremida
+  no tranco (só na tela de quem puxa, junto do cabo vermelho); comemoração na captura (maior na
+  perfeita); ombros caídos quando o alien foge.
+- Sem pose com a ferramenta guardada ou o relógio aberto. Andando, as pernas seguem o passo.
+
+### Roteiro de teste (ainda não testado no jogo)
+1. Disparar no vazio: coice.
+2. `/sair` e arpoar: vira para o alien, duas mãos na ferramenta, o cabo sai do bocal.
+3. Brutamontes: no tranco o corpo treme.
+4. Capturar, capturar sem erro e deixar escapar.
+5. Aspirador e Raio Trator: as mãos ficam bem neles.
+6. Dois jogadores: um vê o puxão e a comemoração do outro.

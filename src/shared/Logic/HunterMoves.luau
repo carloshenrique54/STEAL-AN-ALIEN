@@ -15,6 +15,15 @@ export type Pose = {
 	Lift: number,
 }
 
+export type ActName = "Shot" | "Pull" | "Captured" | "Perfect" | "Escaped"
+
+export type ActConfig = {
+	Acts: { Shot: number, Captured: number, Perfect: number, Escaped: number },
+	RecoilSeconds: number,
+	ActOutSeconds: number,
+	PullMaxSeconds: number,
+}
+
 export type Config = {
 	WalkStride: number,
 	RunStride: number,
@@ -182,6 +191,179 @@ function HunterMoves.Sample(config: Config, speed: number, phase: number, time: 
 			moving = HunterMoves.Mix(moving, HunterMoves.Run(phase, armed), run)
 		end
 		pose = HunterMoves.Mix(pose, moving, walk)
+	end
+	return pose
+end
+
+local function copy(pose: Pose): Pose
+	local joints: { [string]: Angles } = {}
+	for name, angles in pose.Joints do
+		joints[name] = { angles[1], angles[2], angles[3] }
+	end
+	return { Joints = joints, Lift = pose.Lift }
+end
+
+-- Soma graus a uma junta.
+local function nudge(pose: Pose, name: string, x: number, y: number?, z: number?)
+	local angles = pose.Joints[name]
+	angles[1] += x
+	angles[2] += y or 0
+	angles[3] += z or 0
+end
+
+local UPPER = { "UpperTorso", "Head" }
+local ARMS = {
+	"RightUpperArm",
+	"RightLowerArm",
+	"RightHand",
+	"LeftUpperArm",
+	"LeftLowerArm",
+	"LeftHand",
+}
+local LEGS = {
+	"RightUpperLeg",
+	"RightLowerLeg",
+	"RightFoot",
+	"LeftUpperLeg",
+	"LeftLowerLeg",
+	"LeftFoot",
+}
+
+local function take(pose: Pose, from: { [string]: Angles }, names: { string })
+	for _, name in names do
+		pose.Joints[name] = from[name]
+	end
+end
+
+-- Com o jogador parado, as pernas entram na pose; andando, continuam as do passo.
+local function brace(pose: Pose, joints: { [string]: Angles }, lift: number, still: number)
+	for _, name in LEGS do
+		local a, b = pose.Joints[name], joints[name]
+		pose.Joints[name] = {
+			a[1] + (b[1] - a[1]) * still,
+			a[2] + (b[2] - a[2]) * still,
+			a[3] + (b[3] - a[3]) * still,
+		}
+	end
+	pose.Lift += (lift - pose.Lift) * still
+end
+
+local function leg(joints: { [string]: Angles }, side: string, hip: number, knee: number, out: number)
+	joints[side .. "UpperLeg"] = { hip, 0, out }
+	joints[side .. "LowerLeg"] = { knee, 0, 0 }
+	joints[side .. "Foot"] = { -(hip + knee) * 0.75, 0, 0 }
+end
+
+-- Puxão: as duas mãos na ferramenta, corpo para trás e uma perna de cada lado.
+local function pull(base: Pose, elapsed: number, still: number, jerk: boolean): Pose
+	local pose = copy(base)
+	local joints: { [string]: Angles } = {}
+	local lean = 12 + 4 * wave(elapsed / 0.8)
+	joints.UpperTorso = { lean, -27, 0 }
+	joints.Head = { -8, 31, 0 }
+	arm(joints, "Right", 70, 20, -35, 0, -(90 + lean))
+	arm(joints, "Left", 81, 0, -30)
+	take(pose, joints, UPPER)
+	take(pose, joints, ARMS)
+	leg(joints, "Left", 28, -30, -4)
+	leg(joints, "Right", -20, -14, 6)
+	brace(pose, joints, 0, still)
+	if jerk then
+		local shake = math.sin(elapsed * 47)
+		local roll = math.sin(elapsed * 59)
+		nudge(pose, "UpperTorso", 5 * shake, 0, 6 * roll)
+		nudge(pose, "Head", -4 * shake, 0, -5 * roll)
+		nudge(pose, "RightUpperArm", 9 * shake)
+		nudge(pose, "LeftUpperArm", 9 * shake)
+		nudge(pose, "RightHand", -6 * shake, 8 * roll)
+	end
+	return pose
+end
+
+-- Comemoração: a ferramenta para o alto e pulinhos; na perfeita, os dois braços e mais alto.
+local function celebrate(base: Pose, elapsed: number, still: number, perfect: boolean): Pose
+	local pose = copy(base)
+	local joints: { [string]: Angles } = {}
+	local beat = elapsed / 0.7
+	local sway = wave(beat)
+	joints.UpperTorso = { 8, 6 * sway, 6 * sway }
+	joints.Head = { 18, 0, 9 * sway }
+	arm(joints, "Right", 162 + 12 * wave(elapsed / 0.35), 14, 16, 0, -70)
+	if perfect then
+		arm(joints, "Left", 162 - 12 * wave(elapsed / 0.35), 14, 28 + 14 * sway)
+	else
+		-- Soco no ar.
+		arm(joints, "Left", 70 + 45 * bump(elapsed / 0.35), 95, 10)
+	end
+	take(pose, joints, UPPER)
+	take(pose, joints, ARMS)
+	local hop = math.abs(wave(beat * 1))
+	local crouch = 1 - hop
+	leg(joints, "Right", 14 * crouch, -28 * crouch, 4)
+	leg(joints, "Left", 14 * crouch, -28 * crouch, -4)
+	brace(pose, joints, (if perfect then 1.1 else 0.55) * hop, still)
+	return pose
+end
+
+-- O alien fugiu: ombros caídos, a ferramenta apontando para o chão e a cabeça dizendo que não.
+local function slump(base: Pose, elapsed: number, still: number): Pose
+	local pose = copy(base)
+	local joints: { [string]: Angles } = {}
+	joints.UpperTorso = { -28, 0, 0 }
+	joints.Head = { -24, 16 * wave(elapsed / 0.6), 0 }
+	arm(joints, "Right", 24, 6, 6, 0, -22)
+	arm(joints, "Left", 28, 6, 4)
+	take(pose, joints, UPPER)
+	take(pose, joints, ARMS)
+	leg(joints, "Right", 6, -14, 3)
+	leg(joints, "Left", 6, -14, -3)
+	brace(pose, joints, 0, still)
+	return pose
+end
+
+-- Coice: o cano sobe e o tronco vai para trás num tranco.
+local function recoil(pose: Pose, amount: number)
+	nudge(pose, "UpperTorso", 14 * amount)
+	nudge(pose, "Head", -8 * amount)
+	nudge(pose, "RightUpperArm", 18 * amount)
+	nudge(pose, "RightLowerArm", 9 * amount)
+	nudge(pose, "RightHand", 11 * amount)
+end
+
+-- A pose de um momento da caçada sobre `base`, `elapsed` segundos depois de começar. `walk` (0 a
+-- 1) é o quanto o jogador anda; `jerk`, o tranco do puxão. Momento que já acabou devolve `base`.
+function HunterMoves.Act(
+	config: ActConfig,
+	base: Pose,
+	act: ActName,
+	elapsed: number,
+	walk: number,
+	jerk: boolean
+): Pose
+	local duration = if act == "Pull" then config.PullMaxSeconds else (config.Acts :: any)[act]
+	if not duration or elapsed < 0 or elapsed >= duration then
+		return base
+	end
+	local still = 1 - walk
+	local pose: Pose
+	if act == "Shot" then
+		pose = copy(base)
+	elseif act == "Pull" then
+		pose = pull(base, elapsed, still, jerk)
+	elseif act == "Escaped" then
+		pose = slump(base, elapsed, still)
+	else
+		pose = celebrate(base, elapsed, still, act == "Perfect")
+	end
+	if (act == "Shot" or act == "Pull") and elapsed < config.RecoilSeconds then
+		local part = elapsed / config.RecoilSeconds
+		-- Sobe de uma vez e volta devagar.
+		local amount = if part < 0.18 then part / 0.18 else (1 - (part - 0.18) / 0.82) ^ 2
+		recoil(pose, amount)
+	end
+	local out = math.clamp((duration - elapsed) / config.ActOutSeconds, 0, 1)
+	if act ~= "Shot" and out < 1 then
+		return HunterMoves.Mix(base, pose, out)
 	end
 	return pose
 end

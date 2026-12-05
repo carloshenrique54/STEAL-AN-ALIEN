@@ -4,12 +4,14 @@
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local Workspace = game:GetService("Workspace")
 
 local Config = require(ReplicatedStorage.Shared.Config.HunterMoves)
 local HunterMoves = require(ReplicatedStorage.Shared.Logic.HunterMoves)
 local Gear = require(ReplicatedStorage.Shared.Visual.Gear)
 local Footsteps = require(script.Parent.Parent.Effects.Footsteps)
 local PoseLayers = require(script.Parent.Parent.Effects.PoseLayers)
+local PullState = require(script.Parent.Parent.State.PullState)
 
 local JOINTS: { [string]: string } = {
 	LowerTorso = "Root",
@@ -54,6 +56,13 @@ type Mover = {
 	Speed: number,
 	Phase: number,
 	Time: number,
+	-- Momento da caçada em curso: qual, há quanto tempo e a passagem desde a pose anterior.
+	Act: HunterMoves.ActName?,
+	ActAt: number,
+	Elapsed: number,
+	Fade: number,
+	From: HunterMoves.Pose?,
+	Last: HunterMoves.Pose?,
 }
 
 local movers: { [Player]: Mover } = {}
@@ -100,14 +109,64 @@ local function moverOf(player: Player, character: Model): Mover
 		return known
 	end
 	-- Cada um começa num ponto do ciclo, para ninguém se mexer em coro.
-	local mover: Mover =
-		{ Character = character, Weight = 0, Speed = 0, Phase = 0, Time = math.random() * 10 }
+	local mover: Mover = {
+		Character = character,
+		Weight = 0,
+		Speed = 0,
+		Phase = 0,
+		Time = math.random() * 10,
+		Act = nil,
+		ActAt = 0,
+		Elapsed = 0,
+		Fade = 1,
+		From = nil,
+		Last = nil,
+	}
 	movers[player] = mover
 	local root = character:FindFirstChild("HumanoidRootPart")
 	if root and root:IsA("BasePart") then
 		Footsteps.Mute(root)
 	end
 	return mover
+end
+
+-- Põe o momento da caçada (atributos HuntAct e HuntActAt) sobre a pose de parado e andar.
+local function withAct(
+	player: Player,
+	mover: Mover,
+	base: HunterMoves.Pose,
+	walk: number,
+	free: boolean,
+	delta: number
+): HunterMoves.Pose
+	local name = player:GetAttribute("HuntAct")
+	local at = player:GetAttribute("HuntActAt")
+	if type(name) == "string" and type(at) == "number" and at ~= mover.ActAt then
+		mover.ActAt = at
+		local age = Workspace:GetServerTimeNow() - at
+		-- Quem chega depois não revê um momento antigo (o puxão, se ainda dura, vale).
+		local fresh = age < 3 or (name == "Pull" and age < Config.PullMaxSeconds)
+		mover.Act = if fresh then name :: any else nil
+		mover.Elapsed = 0
+		mover.From = mover.Last
+		mover.Fade = 0
+	else
+		mover.Elapsed += delta
+	end
+	mover.Fade = math.min(1, mover.Fade + delta / Config.ActInSeconds)
+
+	local pose = base
+	local act = mover.Act
+	if act and free then
+		local jerk = player == Players.LocalPlayer and PullState.IsJerking()
+		pose = HunterMoves.Act(Config, base, act :: any, mover.Elapsed, walk, jerk)
+	end
+	local from = mover.From
+	if from and mover.Fade < 1 then
+		pose = HunterMoves.Mix(from, pose, mover.Fade)
+	end
+	mover.Last = pose
+	return pose
 end
 
 local function update(player: Player, delta: number)
@@ -144,12 +203,15 @@ local function update(player: Player, delta: number)
 	if covers and walk > 0.5 and HunterMoves.Stepped(before, current.Phase) then
 		Footsteps.Step(character, root, run > 0.5)
 	end
+	-- Com o relógio aberto os braços são dele.
+	local armed = isArmed(player, character)
+	local base = HunterMoves.Sample(Config, current.Speed, current.Phase, current.Time, armed)
+	local free = armed and player:GetAttribute("WatchOpen") ~= true
+	local pose = withAct(player, current, base, walk, free, delta)
 	if current.Weight <= 0 then
 		return
 	end
 
-	local pose =
-		HunterMoves.Sample(Config, current.Speed, current.Phase, current.Time, isArmed(player, character))
 	local rise = HunterMoves.Offset(pose) * humanoid.HipHeight / Config.HipHeight
 	for partName, jointName in JOINTS do
 		local joint = PoseLayers.Joint(character, partName, jointName)

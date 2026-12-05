@@ -69,6 +69,33 @@ return function()
 		Check.that(math.abs(idle.Joints[side .. "LowerLeg"][1]) <= 6, "joelho quase reto")
 	end
 
+	local base = HunterMoves.Idle(1, true)
+	for _, act in { "Shot", "Pull", "Captured", "Perfect", "Escaped" } do
+		local pose = HunterMoves.Act(Config, base, act, 0.2, 0, false)
+		Check.that(count(pose) == 15, `{act}: as 15 juntas`)
+		Check.that(not close(pose, base), `{act}: muda a pose`)
+		local offset = HunterMoves.Offset(pose)
+		Check.that(offset > -1.2 and offset < 1.5, `{act}: quadril no lugar`)
+	end
+	Check.that(close(base, HunterMoves.Idle(1, true)), "o momento não estraga a pose de baixo")
+	for act, seconds in Config.Acts do
+		Check.that(HunterMoves.Act(Config, base, act, seconds + 0.1, 0, false) == base, `{act} acaba`)
+	end
+	Check.that(HunterMoves.Act(Config, base, "Pull", 30, 0, false) ~= base, "o puxão continua")
+	Check.that(
+		not close(
+			HunterMoves.Act(Config, base, "Pull", 3.01, 0, true),
+			HunterMoves.Act(Config, base, "Pull", 3.01, 0, false)
+		),
+		"o tranco treme"
+	)
+	local walking = HunterMoves.Walk(0.2, true)
+	local pulled = HunterMoves.Act(Config, walking, "Pull", 2, 1, false)
+	Check.that(
+		math.abs(pulled.Joints.RightUpperLeg[1] - walking.Joints.RightUpperLeg[1]) < 0.001,
+		"andando no puxão, as pernas seguem o passo"
+	)
+
 	-- O quadril nunca sobe nem desce a ponto de arrancar o corpo do lugar.
 	for step = 0, 40 do
 		local phaseNow = step / 40

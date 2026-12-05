@@ -230,6 +230,9 @@ executados por `shared/Util/Loader`.
   `tools/blender/cacador.py`), aplicado nas juntas R15 pelo `HunterAnimationController`. Quem põe
   pose em personagem usa `client/Effects/PoseLayers` (camadas em ordem fixa; o relógio por cima).
   Prioridade de animação se compara por item (`Core` vale 1000, acima de `Action`).
+- Ferramenta: o `HarpoonService` replica `HuntAct`/`HuntActAt`; as poses são de `HunterMoves.Act`.
+  O tranco vem de `State/PullState.IsJerking`; no puxão o `MinigameController` vira o caçador para
+  o alien.
 - Pegadas: `client/Effects/Footsteps` (sons em `Config/Footsteps`), no ritmo do ciclo, no lugar do
   `Running` do Roblox. Medidor de fôlego em `client/UI/StaminaMeter`.
 

@@ -88,6 +88,12 @@ local function buildRayParams(): RaycastParams
 	return params
 end
 
+-- O momento da caçada, para cada tela pôr a pose no caçador.
+local function showAct(player: Player, act: string)
+	player:SetAttribute("HuntActAt", Workspace:GetServerTimeNow())
+	player:SetAttribute("HuntAct", act)
+end
+
 local function miss(player: Player, now: number)
 	cooldownUntil[player] = now + Harpoon.MissCooldownSeconds
 	NetServer.Send(player, "HarpoonResult", false)
@@ -121,6 +127,7 @@ local function startPull(player: Player, data: any, spot: HuntService.Spot)
 		LastSentAt = now,
 		LastRevision = game:GetRevision(),
 	}
+	showAct(player, "Pull")
 	NetServer.Send(player, "HarpoonResult", true)
 	NetServer.Send(player, "PullStarted", alien, species.Behavior, game.Setup, game:GetState())
 end
@@ -180,6 +187,7 @@ local function onFire(player: Player, ...: any)
 	local spot = if targetId then HuntService:GetSpots()[targetId] else nil
 	-- Claim é atômico: se outro caçador arpoou no mesmo instante, este falha.
 	if not spot or not HuntService:Claim(spot, player) then
+		showAct(player, "Shot")
 		miss(player, now)
 		return
 	end
@@ -250,6 +258,7 @@ local function finish(player: Player, result: string)
 		cooldownUntil[player] = os.clock() + cooldown
 		NetServer.Send(player, "Notice", text)
 	end
+	showAct(player, if result ~= "Captured" then "Escaped" elseif perfect then "Perfect" else "Captured")
 	NetServer.Send(player, "PullEnded", result, perfect, bonus)
 end
 
