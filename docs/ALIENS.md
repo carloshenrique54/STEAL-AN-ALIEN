@@ -82,4 +82,6 @@ Referências: [Motor6D.Transform e animação no cliente](https://create.roblox.
 
 Pedido do usuário (05/12/2026), vale para o Zorp e para cada um dos outros: antes de pôr um visual no
 jogo, apresentar **cinco opções** bem diferentes e esperar a escolha. Só a escolhida é exportada.
-As do Zorp saem de `tools/blender/zorp_opcoes.py` (Soneca, Geleca, Bocão, Cogumelo, Orelhudo).
+Cada opção tem de seguir a família (`Species.Rig`) e a captura (`Species.Behavior`) do alien, com um
+sinal visual que sirva ao minigame. Zorp: Blob e Dorminhoco ("Não acorde"). As opções dele saem de
+`tools/blender/zorp_opcoes.py` (Pompom, Bolha, Pudim, Touca, Brotinho).

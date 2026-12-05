@@ -142,172 +142,162 @@ def flat_bottom(limit, keep):
     return apply
 
 
-# 1 - Soneca: gominha sonolenta de olhos meio fechados, antena comprida caída com a luz na cara.
-def soneca():
-    color = "#B7A6F5"
+# Regras do Zorp, valendo para as cinco: família Blob (uma peça gelatinosa, sem pernas nem braços,
+# que respira e pula) e fuga Dorminhoco (minigame "Não acorde": sempre com sono, e com um sinal que
+# possa reagir ao barulho). Comum: silhueta simples.
 
-    def shape(p):
-        wide = 1 + 0.22 * smooth(0.4, -0.6, p.z)
-        p.x *= wide
-        p.y *= wide
-        return flat_bottom(-0.5, 0.45)(p)
 
-    body = Body("Corpo", (0, 0, 0.78), (1.08, 0.98, 0.95), skin(color, "#EDE7FF", top="#8F7BE0", center_z=0.78, cheek_at=(0.68, -0.14)), shape)
-    for side in (-1, 1):
-        point, normal = body.at(side * 0.37, 0.1)
-        look = (normal + Vector((0, -0.9, 0))).normalized()
-        center = point - look * 0.05
-        eye("Olho", center, look, (0.25, 0.14, 0.27), "#6C8CFF")
-        right, back, top = basis(look)
+def gel(wide=0.3, floor=-0.55, ripple=0.06, tall=1.0):
+    """Gota de gelatina assentada: base espalhada e levemente ondulada, topo redondo."""
 
-        # pálpebra: calota da cor da pele cobrindo a metade de cima
-        def lid(p):
-            if p.z < 0:
-                p.z *= 0.06
-            return p
+    def apply(p):
+        low = smooth(0.15, -0.75, p.z)
+        angle = math.atan2(p.y, p.x)
+        spread = 1 + wide * low + ripple * smooth(-0.35, -0.8, p.z) * math.sin(angle * 7)
+        p.x *= spread
+        p.y *= spread
+        if p.z > 0:
+            p.z *= tall
+        if p.z < floor:
+            p.z = floor + (p.z - floor) * 0.22
+        return p
 
-        blob("Palpebra", center + top * 0.03, (0.285, 0.185, 0.29), "#9D89E8", shape=lid, axes=(right, back, top))
-        edge = [center + right * (0.285 * math.cos(a)) - back * (0.185 * math.sin(a)) + top * 0.025 for a in (math.pi * 0.98, math.pi * 0.7, math.pi * 0.3, math.pi * 0.02)]
-        edge[1] -= back * 0.07
-        edge[2] -= back * 0.07
-        tube("Cilio", edge, 0.026, 0.026, "#3C2C73")
-    patch(body, "Boca", oval(0.05, -0.27, 0.075, 0.095), MOUTH)
-    patch(body, "Lingua", oval(0.05, -0.315, 0.048, 0.035), TONGUE, lift=0.022)
-    tip = Vector((0.98, -0.72, 1.55))
-    tube("Antena", [(0, 0, 1.66), (0.1, 0, 2.75), (1.25, -0.4, 2.65), tip], 0.13, 0.05, "#8F7BE0", sides=12, steps=26)
-    blob("Pompom", tip + Vector((0.01, -0.01, -0.17)), (0.2, 0.2, 0.2), GLOW, glow=1.5)
-    for side in (-1, 1):
-        blob("Pata", (side * 0.55, -0.74, 0.12), (0.3, 0.3, 0.16), "#9D89E8")
-    for x, z, r in ((1.35, 2.15, 0.09), (1.6, 2.5, 0.13)):
+    return apply
+
+
+def sleepy(body, x, z, size, iris, lid, ink, drop=0.06, sink=0.34):
+    """Olho quase fechando: pálpebra pesada com cílio."""
+    point, normal = body.at(x, z)
+    look = (normal + Vector((0, -0.9, 0))).normalized()
+    center = point - look * size[1] * sink
+    eye("Olho", center, look, size, iris)
+    right, back, top = basis(look)
+
+    def half(p):
+        if p.z < 0:
+            p.z *= 0.06
+        return p
+
+    w, d, h = size[0] * 1.14, size[1] * 1.3, size[2] * 1.08
+    edge_z = -drop
+    blob("Palpebra", center + top * (edge_z + 0.01), (w, d, h + drop), lid, shape=half, axes=(right, back, top))
+    edge = [center + right * (w * math.cos(t)) - back * (d * math.sin(t)) + top * edge_z for t in (math.pi, math.pi * 0.7, math.pi * 0.3, 0)]
+    edge[1] -= back * d * 0.4
+    edge[2] -= back * d * 0.4
+    tube("Cilio", edge, 0.025, 0.025, ink, sides=8, steps=20)
+
+
+def shut(body, x, z, width, ink):
+    """Olho fechado, dormindo."""
+    line(body, "Fechado", [(x - width, z + 0.03), (x - width * 0.5, z - 0.085), (x + width * 0.5, z - 0.085), (x + width, z + 0.03)], 0.03, ink, lift=0.015)
+
+
+def glass(name, center, radius, color, alpha=0.42):
+    obj = blob(name, center, (radius, radius, radius), color, detail=4)
+    mat = bpy.data.materials.new("Vidro")
+    mat.use_nodes = True
+    shader = mat.node_tree.nodes["Principled BSDF"]
+    shader.inputs["Base Color"].default_value = (*linear(color), 1)
+    shader.inputs["Roughness"].default_value = 0.05
+    shader.inputs["Alpha"].default_value = alpha
+    shader.inputs["Emission Color"].default_value = (*linear(color), 1)
+    shader.inputs["Emission Strength"].default_value = 0.25
+    obj.data.materials[0] = mat
+    blob(name + "Brilho", Vector(center) + Vector((-0.38, -0.82, 0.42)) * radius, (radius * 0.17, radius * 0.08, radius * 0.17), WHITE, detail=2, glow=0.9)
+
+
+def zzz(x, z):
+    for dx, dz, r in ((0, 0, 0.085), (0.27, 0.34, 0.125)):
         for points in (((-1, 1), (1, 1)), ((1, 1), (-1, -1)), ((-1, -1), (1, -1))):
-            a, b = (Vector((x + p[0] * r, -0.4, z + p[1] * r)) for p in points)
+            a, b = (Vector((x + dx + p[0] * r, -0.4, z + dz + p[1] * r)) for p in points)
             tube("Z", [a, a.lerp(b, 0.33), a.lerp(b, 0.66), b], 0.028, 0.028, WHITE, sides=6, steps=3)
 
 
-# 2 - Geleca: gelatina verde-limão de um olho só, escorrendo no chão, com um dentinho.
-def geleca():
-    def shape(p):
-        wide = 1 + 0.2 * smooth(0.2, -0.8, p.z)
-        p.x *= wide
-        p.y *= wide
-        if p.z > 0:
-            p.z *= 1.16
-        return flat_bottom(-0.55, 0.3)(p)
-
-    body = Body("Corpo", (0, 0, 0.84), (0.98, 0.92, 1.05), skin("#8EE53F", "#E4FFA8", cheek="#FF9E4D", top="#3FC46B", center_z=0.84, cheek_at=(0.68, -0.3)), shape, roughness=0.18)
-    for i, (angle, reach, r) in enumerate(((200, 0.98, 0.36), (250, 0.94, 0.27), (322, 0.99, 0.34), (20, 0.95, 0.3), (90, 0.92, 0.35), (150, 0.98, 0.25))):
-        a = math.radians(angle)
-        blob("Poca", (math.cos(a) * reach, math.sin(a) * reach, 0.075), (r, r, 0.13), "#7AD93A", roughness=0.18)
-    point, normal = body.at(0, 0.28)
-    center = point - Vector((0, -1, 0)) * 0.1
-    blob("Branco", center, (0.5, 0.26, 0.5), WHITE, roughness=0.15)
-    eye("Iris", center + Vector((0, -0.17, -0.02)), Vector((0, -1, 0)), (0.31, 0.13, 0.32), "#19B7C9")
-    patch(body, "Boca", grin(0.03, -0.33, 0.26, 0.2, 0.07), "#1F4D2B")
-    patch(body, "Dente", [(-0.12, -0.335), (0.03, -0.35), (0.0, -0.45), (-0.09, -0.45)], WHITE, lift=0.026)
-    for side, lean in ((-1, 0.5), (1, 0.32)):
-        tip = Vector((side * (0.45 + lean * 0.3), 0, 2.45 - lean * 0.2))
-        tube("Haste", [(side * 0.3, 0, 1.85), (side * 0.36, 0, 2.1), (side * 0.42, 0, 2.25), tip], 0.085, 0.055, "#3FC46B")
-        blob("Bolinha", tip, (0.13, 0.13, 0.13), "#FF9E4D", roughness=0.2)
-    for at, r in (((-0.78, -0.66, 1.25), 0.085), ((-0.62, -0.8, 1.52), 0.05), ((0.86, -0.62, 0.72), 0.065)):
-        blob("Bolha", at, (r, r, r), "#EFFFD0", roughness=0.1)
-
-
-# 3 - Bocão: achatado e largo, olhos em cima de pedúnculos e uma bocona com duas presinhas.
-def bocao():
-    def shape(p):
-        wide = 1 + 0.12 * smooth(0.3, -0.6, p.z)
-        p.x *= wide
-        return flat_bottom(-0.5, 0.45)(p)
-
-    body = Body("Corpo", (0, 0, 0.68), (1.28, 1.0, 0.8), skin("#2FC7C0", "#D8FFF2", cheek="#FF7FA8", top="#1C8FA8", center_z=0.68, belly_at=(-0.55, 0.95, 0.42), cheek_at=(0.93, 0.0)), shape)
-    patch(body, "Boca", grin(0, -0.02, 0.66, 0.46, 0.12), "#4A1040", rings=9)
-    patch(body, "Lingua", oval(0.06, -0.31, 0.3, 0.1), TONGUE, lift=0.024)
+# 1 - Pompom: a antena caída com a luz na ponta é o medidor de sono (apagada dormindo, vermelha no susto).
+def pompom():
+    body = Body("Corpo", (0, 0, 0.74), (1.02, 0.96, 0.98), skin("#B7A6F5", "#EDE7FF", top="#8F7BE0", center_z=0.74, belly_at=(-0.42, 0.72, 0.4), cheek_at=(0.68, -0.13)), gel(), roughness=0.3)
     for side in (-1, 1):
-        patch(body, "Presa", [(side * 0.45, 0.005), (side * 0.25, -0.012), (side * 0.34, -0.17)], WHITE, lift=0.032)
-        tip = Vector((side * 0.62, -0.22, 1.93))
-        tube("Haste", [(side * 0.45, -0.05, 1.28), (side * 0.43, -0.07, 1.55), (side * 0.52, -0.14, 1.75), tip], 0.2, 0.15, "#1C8FA8", sides=12)
-        blob("Globo", tip, (0.37, 0.34, 0.37), "#E9FFFB", roughness=0.2)
-        eye("Olho", tip + Vector((-side * 0.03, -0.25, -0.01)), Vector((0, -1, 0)), (0.23, 0.13, 0.25), "#FFB52E")
-        blob("Pata", (side * 0.85, -0.7, 0.13), (0.36, 0.42, 0.15), "#1C8FA8")
-        for k in (-1, 0, 1):
-            blob("Dedo", (side * 0.85 + k * 0.2, -1.07 + abs(k) * 0.08, 0.09), (0.11, 0.12, 0.1), "#FF7FA8")
-    for x, y, z, r in ((-0.3, -0.4, 1.38, 0.1), (0.12, -0.55, 1.34, 0.065), (0.3, -0.15, 1.46, 0.085)):
-        blob("Pinta", (x, y, z), (r, r, 0.05), "#8A5BE0")
+        sleepy(body, side * 0.37, 0.12, (0.24, 0.14, 0.26), "#6C8CFF", "#9D89E8", "#3C2C73")
+    patch(body, "Boca", oval(0.03, -0.24, 0.07, 0.085), MOUTH)
+    patch(body, "Lingua", oval(0.03, -0.28, 0.045, 0.032), TONGUE, lift=0.022)
+    tip = Vector((0.98, -0.7, 1.52))
+    tube("Antena", [(0, 0, 1.64), (0.1, 0, 2.72), (1.25, -0.4, 2.62), tip], 0.14, 0.05, "#8F7BE0", sides=12, steps=26)
+    blob("Pompom", tip + Vector((0.01, -0.01, -0.17)), (0.2, 0.2, 0.2), GLOW, glow=1.5)
+    zzz(1.35, 2.05)
 
 
-# 4 - Cogumelo: corpinho creme tímido debaixo de um chapelão alienígena com pintas que brilham.
-def cogumelo():
-    def shape(p):
-        wide = 1 + 0.16 * smooth(0.3, -0.7, p.z)
-        p.x *= wide
-        p.y *= wide
-        return flat_bottom(-0.6, 0.4)(p)
-
-    body = Body("Corpo", (0, 0, 0.72), (0.74, 0.7, 0.8), skin("#FFEBD2", cheek="#FF8FA3", center_z=0.72, cheek_at=(0.5, -0.17)), shape)
+# 2 - Bolha: bolha de sono no nariz, que cresce dormindo e estoura quando acorda.
+def bolha():
+    body = Body("Corpo", (0, 0, 0.78), (1.0, 0.94, 1.02), skin("#86E06A", "#E6FFC4", cheek="#FFA25C", top="#3FBF7E", center_z=0.78, belly_at=(-0.42, 0.72, 0.4), cheek_at=(0.68, -0.15)), gel(wide=0.34, ripple=0.09, tall=1.06), roughness=0.14)
     for side in (-1, 1):
-        stuck_eye(body, side * 0.28, 0.04, (0.19, 0.12, 0.23), "#E0529C")
-        blob("Pata", (side * 0.36, -0.5, 0.12), (0.24, 0.3, 0.15), "#F5D5B8")
-        blob("Maozinha", (side * 0.22, -0.82, 0.42), (0.14, 0.12, 0.15), "#FFEBD2")
-    line(body, "Boca", [(-0.09, -0.19), (-0.045, -0.235), (0.045, -0.235), (0.09, -0.19)], 0.022, MOUTH)
+        shut(body, side * 0.4, 0.14, 0.2, "#1F4D2B")
+    patch(body, "Boca", grin(-0.06, -0.24, 0.13, 0.1, 0.02), "#1F4D2B")
+    point, _ = body.at(0.14, -0.08)
+    glass("Bolha", point + Vector((0.2, -0.36, -0.06)), 0.36, "#CFF4FF")
+    blob("Gota", (0, 0, 1.87), (0.2, 0.2, 0.22), "#3FBF7E", shape=lambda p: Vector((p.x * (1 - 0.55 * smooth(-0.2, 1, p.z)), p.y * (1 - 0.55 * smooth(-0.2, 1, p.z)), p.z)), roughness=0.14)
+    zzz(-1.35, 1.75)
 
-    def cap_shape(p):
-        if p.z < 0:
-            p.z *= 0.18
-        else:
-            p.z = p.z ** 0.85
+
+# 3 - Pudim: gelatina com calda por cima servindo de coberta; um olho fechado e outro espiando.
+def pudim():
+    body = Body("Corpo", (0, 0, 0.72), (1.1, 1.02, 0.92), skin("#FFD98A", "#FFF3D1", cheek="#FF8C78", center_z=0.72, belly_at=(-0.42, 0.75, 0.4), cheek_at=(0.72, -0.18)), gel(wide=0.2, ripple=0.04), roughness=0.22)
+
+    def syrup(p):
+        angle = math.atan2(p.y, p.x)
+        front = max(-math.sin(angle), 0) ** 6
+        edge = 0.2 - 0.17 * math.sin(angle * 6 + 0.8) - 0.07 * math.sin(angle * 11) + 0.28 * front
+        if p.z < edge:
+            # abaixo da beirada a calda some para dentro do corpo
+            ring = math.sqrt(1 - edge * edge) * (1 - 0.2 * smooth(0, 0.12, edge - p.z))
+            p = Vector((math.cos(angle) * ring, math.sin(angle) * ring, edge))
+        grow = 1 + 0.2 * smooth(0.15, -0.75, p.z)
+        p.x *= grow
+        p.y *= grow
         return p
 
-    tilt = Matrix.Rotation(math.radians(-13), 3, "X") @ Matrix.Rotation(math.radians(9), 3, "Y")
-    axes = (tilt @ Vector((1, 0, 0)), tilt @ Vector((0, 1, 0)), tilt @ Vector((0, 0, 1)))
-    center = Vector((0, 0.06, 1.43))
-    cap = (1.38, 1.3, 0.95)
-    blob("Chapeu", center, cap, "#7A3FD1", shape=cap_shape, axes=axes, detail=5, roughness=0.4)
-    blob("Forro", center - axes[2] * 0.08, (1.17, 1.1, 0.13), "#E9B8FF", axes=axes, detail=4)
-    for lon, lat, r in ((-100, 28, 0.24), (-45, 55, 0.17), (-140, 58, 0.13), (-62, 18, 0.12), (10, 38, 0.2), (180, 30, 0.2), (80, 60, 0.18), (-90, 84, 0.12)):
-        a, b = math.radians(lon), math.radians(lat)
-        unit = Vector((math.cos(b) * math.cos(a), math.cos(b) * math.sin(a), math.sin(b) ** 0.85))
-        local = Vector((unit.x * cap[0], unit.y * cap[1], unit.z * cap[2]))
-        normal = Vector((unit.x / cap[0], unit.y / cap[1], unit.z / cap[2])).normalized()
-        n = axes[0] * normal.x + axes[1] * normal.y + axes[2] * normal.z
-        at = center + axes[0] * local.x + axes[1] * local.y + axes[2] * local.z
-        side_axis = n.cross(Vector((0.3, 0.2, 1))).normalized()
-        blob("Pinta", at, (r, r, 0.045), "#7DFFE0", axes=(side_axis, n.cross(side_axis), n), detail=3, glow=0.8)
+    blob("Calda", (0, 0, 0.74), (1.15, 1.07, 0.96), "#B4622E", shape=syrup, detail=5, roughness=0.12)
+    sleepy(body, -0.36, -0.01, (0.21, 0.13, 0.23), "#D9762B", "#F4BE6E", "#6B3A14", drop=0.015)
+    shut(body, 0.37, -0.01, 0.19, "#6B3A14")
+    line(body, "Boca", [(-0.1, -0.27), (-0.04, -0.33), (0.05, -0.22), (0.12, -0.28)], 0.022, MOUTH)
+    blob("Cereja", (0.12, -0.06, 1.87), (0.22, 0.22, 0.2), "#E8364F", roughness=0.1)
+    tube("Cabinho", [(0.12, -0.06, 2.04), (0.13, -0.06, 2.3), (0.3, -0.06, 2.42), (0.46, -0.06, 2.36)], 0.032, 0.025, "#4C8F3A", sides=8)
+    zzz(-1.4, 1.85)
 
 
-# 5 - Orelhudo: três olhos, orelhonas molengas de arrastar e um redemoinho na testa.
-def orelhudo():
-    color = "#FFC93C"
-
-    def shape(p):
-        wide = 1 + 0.1 * smooth(0.5, -0.5, p.z)
-        p.x *= wide
-        p.y *= wide
-        return flat_bottom(-0.6, 0.5)(p)
-
-    body = Body("Corpo", (0, 0, 1.0), (0.92, 0.86, 0.9), skin(color, "#FFF1C2", cheek="#FF7A59", top="#FF9F2E", center_z=1.0, cheek_at=(0.6, -0.27)), shape)
+# 4 - Touca: o próprio topo da gelatina cai de lado como touca de dormir, com uma estrela na ponta.
+def touca():
+    body = Body("Corpo", (0, 0, 0.74), (1.02, 0.95, 0.94), skin("#79CFF5", "#E3F7FF", cheek="#FF86A8", top="#4A9BE0", center_z=0.74, belly_at=(-0.42, 0.72, 0.4), cheek_at=(0.68, -0.15)), gel(), roughness=0.22)
     for side in (-1, 1):
-        stuck_eye(body, side * 0.36, -0.02, (0.21, 0.13, 0.25), "#2FBF7A")
-        blob("Pata", (side * 0.43, -0.53, 0.15), (0.27, 0.36, 0.2), "#FF9F2E")
-
-        def ear(p, side=side):
-            w = 0.55 + 0.45 * smooth(-1, 0.4, -p.z)
-            p.x *= w
-            return p
-
-        tilt = Vector((-side * 0.8, 0, 0.6)).normalized()
-        across = Vector((tilt.z, 0, -tilt.x))
-        at = Vector((side * 1.38, 0.02, 1.02))
-        blob("Orelha", at, (0.38, 0.13, 0.82), "#FF9F2E", shape=ear, axes=(across, Vector((0, 1, 0)), tilt), detail=4)
-        blob("Dentro", at + Vector((side * 0.06, -0.1, -0.09)), (0.23, 0.06, 0.55), "#FF7FA8", shape=ear, axes=(across, Vector((0, 1, 0)), tilt), detail=3)
-    stuck_eye(body, 0, 0.45, (0.17, 0.11, 0.2), "#2FBF7A")
-    patch(body, "Boca", grin(0, -0.34, 0.13, 0.12, 0.035), MOUTH)
-    patch(body, "Lingua", oval(0, -0.42, 0.065, 0.028), TONGUE, lift=0.022)
-    spiral = [(0, 0, 1.86), (0.0, -0.05, 2.45), (0.62, -0.05, 2.5), (0.52, -0.05, 2.12)]
-    tube("Topete", spiral, 0.15, 0.075, "#FF9F2E", sides=12, steps=22)
-    tube("Ponta", [(0.52, -0.05, 2.12), (0.45, -0.05, 1.93), (0.22, -0.05, 2.0), (0.27, -0.05, 2.18)], 0.075, 0.025, "#FF9F2E", sides=10)
+        sleepy(body, side * 0.37, 0.07, (0.24, 0.14, 0.27), "#7B4DD8", "#62B6EC", "#1E4B80", drop=0.035)
+    patch(body, "Boca", grin(0, -0.25, 0.1, 0.075, 0.025), MOUTH)
+    tube("Ponta", [(0, 0.05, 1.45), (-0.05, 0.05, 2.45), (-0.9, -0.05, 2.5), (-1.27, -0.2, 1.72)], 0.45, 0.075, "#4A9BE0", sides=18, steps=30)
+    star = Vector((-1.31, -0.23, 1.5))
+    blob("Miolo", star, (0.12, 0.1, 0.12), GLOW, glow=1.3)
+    for k in range(5):
+        a = math.pi / 2 + k * 2 * math.pi / 5
+        d = Vector((math.cos(a), 0, math.sin(a)))
+        tube("Raio", [star, star + d * 0.1, star + d * 0.18, star + d * 0.27], 0.085, 0.012, GLOW, sides=8, steps=6)
+    zzz(1.25, 1.7)
 
 
-OPTIONS = {1: soneca, 2: geleca, 3: bocao, 4: cogumelo, 5: orelhudo}
+# 5 - Brotinho: dorme afundado na areia como uma pedrinha, com um broto que levanta quando ele acorda.
+def brotinho():
+    body = Body("Corpo", (0, 0, 0.66), (1.12, 1.02, 0.9), skin("#FF9FB8", "#FFE3EA", cheek="#F0527E", top="#E9749A", center_z=0.66, belly_at=(-0.38, 0.75, 0.38), cheek_at=(0.72, -0.1)), gel(wide=0.26, floor=-0.5), roughness=0.4)
+    for side in (-1, 1):
+        shut(body, side * 0.39, 0.1, 0.19, "#6B1F3A")
+    patch(body, "Boca", oval(0, -0.17, 0.06, 0.045), MOUTH)
+    for angle, reach, r in ((205, 1.45, 0.3), (238, 1.5, 0.2), (305, 1.47, 0.26), (336, 1.52, 0.33), (25, 1.4, 0.28), (160, 1.42, 0.24)):
+        a = math.radians(angle)
+        blob("Areia", (math.cos(a) * reach, math.sin(a) * reach * 0.85, 0.03), (r, r, r * 0.55), "#D9A86C", detail=2, roughness=0.95)
+    tube("Talo", [(0, 0, 1.5), (0, 0, 1.78), (0.05, 0, 1.92), (0.22, -0.03, 2.0)], 0.07, 0.045, "#5FB84A", sides=10)
+    for side, tilt, length in ((-1, 0.25, 0.4), (1, -0.35, 0.46)):
+        along = Vector((side * math.cos(tilt), 0, math.sin(tilt)))
+        across = Vector((-along.z, 0, along.x))
+        blob("Folha", Vector((0.2, -0.03, 2.0)) + along * length * 0.9, (length, 0.07, 0.2), "#7FD65A", axes=(along, Vector((0, 1, 0)), across), roughness=0.35)
+    zzz(1.2, 1.55)
+
+
+OPTIONS = {1: pompom, 2: bolha, 3: pudim, 4: touca, 5: brotinho}
 
 scene = bpy.context.scene
 
