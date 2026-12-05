@@ -69,7 +69,7 @@ function DetectorController:Start()
 
 	local radar = Radar.new(playerGui)
 
-	-- Botões de toque, na coluna da esquerda abaixo da LOJA.
+	-- Botões de toque, na coluna da esquerda abaixo do CATÁLOGO.
 	local buttons = Instance.new("ScreenGui")
 	buttons.Name = "DetectorHud"
 	buttons.ResetOnSpawn = false

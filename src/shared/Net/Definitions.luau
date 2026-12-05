@@ -106,6 +106,15 @@ local definitions: { [string]: Definition } = {
 	-- O alien derrubou o caçador: (segundos no chão).
 	KnockedDown = { Direction = "ToClient" },
 
+	-- Primeira experiência: pular o tutorial (o passo atual vai no atributo TutorialStep).
+	TutorialSkip = {
+		Direction = "ToServer",
+		Validators = {},
+		MaxPerSecond = 2,
+	},
+	-- Ao voltar: (Gosma ganha fora, segundos fora, lista de espécies que ficaram nas câmaras).
+	OfflineReport = { Direction = "ToClient" },
+
 	-- Roubo e defesa. Roubar, trancar, selar e colocar são ProximityPrompts; só o Bastão vem por
 	-- aqui, sem argumentos: o servidor decide quem foi atingido.
 	BatonSwing = {

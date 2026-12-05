@@ -19,10 +19,12 @@ local Harpoon = require(ReplicatedStorage.Shared.Config.Harpoon)
 local MinigameConfig = require(ReplicatedStorage.Shared.Config.Minigames)
 local Mutations = require(ReplicatedStorage.Shared.Config.Mutations)
 local Species = require(ReplicatedStorage.Shared.Config.Species)
+local Tutorial = require(ReplicatedStorage.Shared.Config.Tutorial)
 local Aim = require(ReplicatedStorage.Shared.Logic.Aim)
 local Minigames = require(ReplicatedStorage.Shared.Logic.Minigames)
 local Steal = require(ReplicatedStorage.Shared.Logic.Steal)
 local Format = require(ReplicatedStorage.Shared.Util.Format)
+local Signal = require(ReplicatedStorage.Shared.Util.Signal)
 local AlienService = require(script.Parent.AlienService)
 local CurrencyService = require(script.Parent.CurrencyService)
 local DataService = require(script.Parent.DataService)
@@ -44,7 +46,10 @@ type ActivePull = {
 local active: { [Player]: ActivePull } = {}
 local cooldownUntil: { [Player]: number } = {}
 
-local HarpoonService = {}
+local HarpoonService = {
+	-- Um alien foi capturado: (caçador, espécie). Já está na mochila.
+	Captured = Signal.new() :: Signal.Signal<Player, string>,
+}
 
 local function getRoot(player: Player): BasePart?
 	local character = player.Character
@@ -95,8 +100,9 @@ local function startPull(player: Player, data: any, spot: HuntService.Spot)
 	local level = math.clamp(data.Upgrades.Harpoon, 1, #Harpoon.PowerByLevel)
 	local now = Workspace:GetServerTimeNow()
 	local game = Minigames.new(MinigameConfig, species.Behavior, {
-		Seconds = tier.Seconds,
-		Jerks = tier.Jerks,
+		Seconds = if spot.Safe then Tutorial.FirstPullSeconds else tier.Seconds,
+		Jerks = if spot.Safe then 0 else tier.Jerks,
+		Safe = spot.Safe,
 		Power = Harpoon.PowerByLevel[level],
 		JerkSeconds = Harpoon.JerkSeconds,
 		GraceSeconds = Harpoon.GraceSeconds,
@@ -150,6 +156,7 @@ local function onFire(player: Player, ...: any)
 		if
 			position
 			and spot.ClaimedBy == nil
+			and HuntService:CanUse(spot, player)
 			and not HuntService:IsReservedForOther(spot, player, now)
 			-- Alien de zona cercada só pode ser arpoado por quem tem a credencial; o de cápsula
 			-- de evento, por qualquer um.
@@ -223,6 +230,7 @@ local function finish(player: Player, result: string)
 		end
 		HuntService:Capture(entry.Spot)
 		NetServer.Send(player, "Notice", text)
+		HarpoonService.Captured:Fire(player, entry.SpeciesId)
 	else
 		HuntService:Hide(entry.Spot)
 		local cooldown = Harpoon.MissCooldownSeconds

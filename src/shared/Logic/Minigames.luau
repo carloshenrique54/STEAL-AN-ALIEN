@@ -19,6 +19,8 @@ export type Context = {
 	GraceSeconds: number,
 	IdleTimeoutSeconds: number,
 	MaxSeconds: number,
+	-- Impossível falhar (primeiro puxão do tutorial): o minigame só acaba capturando.
+	Safe: boolean?,
 	-- Número entre 0 e 1.
 	Random: () -> number,
 }
@@ -44,6 +46,7 @@ type Core = {
 	Status: Status,
 	Revision: number,
 	Perfect: boolean,
+	Safe: boolean,
 }
 
 type Rules = {
@@ -60,7 +63,7 @@ local MARKER_SPAN = 0.7
 local Minigames = {}
 
 local function finish(core: Core, status: Status)
-	if core.Status == "Pulling" then
+	if core.Status == "Pulling" and (status == "Captured" or not core.Safe) then
 		core.Status = status
 		core.Revision += 1
 	end
@@ -92,6 +95,9 @@ local function dorminhoco(config: any, context: Context): Rules
 			if holding then
 				idle = 0
 				noise += dt / rise
+				if context.Safe then
+					noise = math.min(noise, 1)
+				end
 				if noise > config.PerfectNoise then
 					core.Perfect = false
 				end
@@ -478,9 +484,10 @@ function Minigames.new(config: any, behavior: string, context: Context, startedA
 	-- Segurar um comando já durante o preparo vale; toques e escolhas antes da hora, não.
 	local holds = behavior == "Dorminhoco" or behavior == "Corredor" or behavior == "Flutuante"
 
-	local core: Core = { Progress = 0, Status = "Pulling", Revision = 0, Perfect = true }
+	local core: Core =
+		{ Progress = 0, Status = "Pulling", Revision = 0, Perfect = true, Safe = context.Safe == true }
 	local clock = startedAt
-	local deadline = startedAt + context.MaxSeconds
+	local deadline = if context.Safe then math.huge else startedAt + context.MaxSeconds
 
 	local self = {}
 	self.Setup = rules.Setup

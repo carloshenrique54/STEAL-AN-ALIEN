@@ -205,6 +205,20 @@ executados por `shared/Util/Loader`.
 - Enfeites de mutação são peças ancoradas com o atributo `Local`; quem mover o corpo as move.
 - Debug: `/evento [ovnis|tempestade] [ja]`, `/evento fim`.
 
+## Primeira experiência (Etapa 9)
+- Detalhes, decisões e roteiro de teste em `docs/PRIMEIRA-EXPERIENCIA.md`.
+- Tutorial: regras em `Logic/Tutorial`, textos e números em `Config/Tutorial`, `TutorialService`
+  (atributo `TutorialStep`) e `TutorialController` (seta por `Logic/Guide`, balão, confetes).
+  Perfil v6: `data.Tutorial`.
+- Montinho do novato é um esconderijo particular (`HuntService:CreatePrivate`, `spot.Owner`,
+  atributo `Owner`). Código novo que escolhe esconderijos usa `HuntService:CanUse`.
+- Câmara de Mutação fechada nos 5 primeiros minutos do novato; a primeira é grátis (Radioativo).
+- Ganhos offline: `OfflineService` + `Logic/Offline` (50%, teto 4 h); janela no `OfflineController`.
+- Catálogo: `data.Catalog`, `Logic/Catalog`, atributos `Catalog_<Especie>`, `CatalogController`
+  (botão CATÁLOGO / tecla K). Todo jeito novo de ganhar alien passa pelo `AlienService`, que registra.
+- Aviso que o novato precisa ver vai como `Toast` (tela); `Notice` só aparece no chat.
+- Debug: `/tutorial [reiniciar|pular|mutacao]`, `/fora <minutos>`.
+
 ## HUD
 - Layout do GDD (seção 13): Gosma no topo à direita (`GosmaHudController`: total animado,
   Gosma/s e "Pronta"), Mochila à esquerda, botões de caça nos cantos inferiores direitos.
@@ -214,8 +228,9 @@ executados por `shared/Util/Loader`.
   por `UserInputService.PreferredInput`). No teclado há o quadro da isca, a dica do minigame e a
   lista de controles (`ControlsController`, tecla H). Atalho novo entra também nessa lista.
 - No toque o meio da tela fica livre: Arpão (ou Bastão, com um ladrão perto), Isca e os botões do minigame se agrupam em volta do pulo do Roblox
-  (`Logic/TouchLayout`, testado no Lune; `client/State/TouchSlots`), LABORATÓRIO e LOJA ficam
-  na coluna da esquerda e a barra do puxão vai para o topo.
+  (`Logic/TouchLayout`, testado no Lune; `client/State/TouchSlots`), LABORATÓRIO, LOJA e
+  CATÁLOGO ficam na coluna da esquerda (que não pode descer até o analógico) e a barra do puxão
+  vai para o topo.
 
 ## Dados salvos
 - ProfileStore oficial copiado em `src/server/Vendor/` (não editar; fora do lint).

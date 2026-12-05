@@ -295,12 +295,13 @@ function BaitController:Start()
 			}),
 			scope:New("TextButton")({
 				Name = "ShopButton",
-				-- Menus ficam na coluna da esquerda, abaixo do botão LABORATÓRIO.
+				-- Menus ficam na coluna da esquerda, abaixo do botão LABORATÓRIO; divide a linha com o
+				-- CATÁLOGO para a coluna não descer até o analógico do celular.
 				Position = UDim2.fromOffset(16, 104),
-				Size = UDim2.fromOffset(150, 36),
+				Size = UDim2.fromOffset(60, 36),
 				BackgroundColor3 = Color3.fromRGB(0, 229, 255),
 				Font = Enum.Font.FredokaOne,
-				TextSize = 16,
+				TextSize = 15,
 				TextColor3 = Color3.fromRGB(20, 24, 36),
 				Text = "LOJA",
 				Visible = touchButtons,

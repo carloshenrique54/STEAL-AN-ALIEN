@@ -5,7 +5,7 @@ local Template = {}
 
 function Template.Create()
 	return {
-		Version = 5,
+		Version = 6,
 		Gosma = 0,
 		NextAlienId = 1,
 		Aliens = {},
@@ -27,6 +27,10 @@ function Template.Create()
 		ShieldUntil = 0,
 		Credentials = {},
 		Catalog = {},
+		Tutorial = {
+			Step = "Hunt",
+			MutationUsed = false,
+		},
 		PlaytimeSeconds = 0,
 		LastSeen = 0,
 		Stats = {

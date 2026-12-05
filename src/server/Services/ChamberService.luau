@@ -30,6 +30,8 @@ local LIGHT_SEALED = Color3.fromRGB(255, 196, 40)
 local ChamberService = {
 	-- Um alien acabou de aparecer numa câmara: (dono, Model da câmara, peça do alien, id).
 	AlienShown = Signal.new() :: Signal.Signal<Player, Model, BasePart, string>,
+	-- O dono recolheu Gosma: (dono, quantia).
+	Collected = Signal.new() :: Signal.Signal<Player, number>,
 }
 
 local function gpsOf(record: Types.AlienRecord): number
@@ -93,6 +95,7 @@ function ChamberService:Collect(player: Player): number
 	end
 	if amount > 0 then
 		CurrencyService:Add(player, amount)
+		ChamberService.Collected:Fire(player, amount)
 	end
 	return amount
 end
