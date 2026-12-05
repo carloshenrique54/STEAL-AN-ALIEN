@@ -72,9 +72,12 @@ local auras: { [string]: Aura } = {
 	Radioativo = {
 		Color = rgb(150, 255, 90),
 		Edge = rgb(30, 200, 60),
-		Glow = 1,
+		Glow = 0.7,
 		Texture = SMOKE,
 		Light = true,
+		Fade = 0.78,
+		Rate = 0.6,
+		Brightness = 0.5,
 	},
 	Congelado = {
 		Color = rgb(230, 248, 255),
@@ -140,12 +143,12 @@ local function aura(body: Part, radius: number, spec: Aura)
 end
 
 local looks: { [string]: (body: Part, radius: number) -> () } = {
-	-- Verde-neon com bolhas subindo.
+	-- Verde-limão cheio, com bolhas subindo. Sem Neon no corpo: no gráfico alto ele estourava e o
+	-- alien sumia no clarão.
 	Radioativo = function(body)
-		body.Color = Color3.fromRGB(80, 255, 80)
-		body.Material = Enum.Material.Neon
-		body.Transparency = 0.2
-		local bubbles = particles(body, SPARKLE, Color3.fromRGB(190, 255, 120), 0.6, 8)
+		body.Color = Color3.fromRGB(86, 224, 48)
+		body.Material = Enum.Material.SmoothPlastic
+		local bubbles = particles(body, SPARKLE, Color3.fromRGB(190, 255, 120), 0.45, 6)
 		bubbles.Acceleration = Vector3.new(0, 3, 0)
 	end,
 	-- Azul-gelo translúcido, cristais nas costas e fumaça fria.

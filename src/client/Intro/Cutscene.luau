@@ -234,8 +234,9 @@ local function buildHud(): Hud
 	forward.Position = UDim2.new(1, -8, 0.5, 0)
 
 	local title = Logo.new(gui)
-	title.AnchorPoint = Vector2.new(0.5, 0)
-	title.Position = UDim2.fromScale(0.5, BAR + 0.01)
+	-- Ancorada no meio: é de lá que ela cresce ao aparecer.
+	title.AnchorPoint = Vector2.new(0.5, 0.5)
+	title.Position = UDim2.fromScale(0.5, BAR + 0.15)
 	title.Size = UDim2.fromScale(0.8, 0.28)
 	title.Visible = false
 
@@ -547,7 +548,11 @@ local function buildScenes(
 		end
 		-- O BIP fica ao lado da câmara vazia, sem tapar.
 		placeBip(localPoint(first.X + 11, 6.5, first.Z - 5), from, 1, inside)
-		hud.Title.Visible = inside >= 3.2
+		local reveal = inside >= 3.2
+		if reveal and not hud.Title.Visible then
+			Logo.Enter(hud.Title)
+		end
+		hud.Title.Visible = reveal
 		-- Os olhos do Null no canto escuro: aparecem, piscam uma vez e somem.
 		if #eyes == 0 then
 			local corner = home.Pivot * CFrame.new(-home.Width / 2 + 4, 11.5, home.Depth / 2 - 0.5)

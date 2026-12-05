@@ -24,7 +24,8 @@ local DataService = require(script.Parent.DataService)
 
 local PANEL_REFRESH_SECONDS = 1
 local SEAL_REACH = 12
-local LIGHT_NORMAL = Color3.fromRGB(255, 255, 255)
+-- Em Neon, branco puro estoura e apaga o alien que está em cima.
+local LIGHT_NORMAL = Color3.fromRGB(112, 168, 192)
 local LIGHT_SEALED = Color3.fromRGB(255, 196, 40)
 
 local ChamberService = {

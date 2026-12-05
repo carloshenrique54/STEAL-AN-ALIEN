@@ -5,6 +5,7 @@
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
+local TweenService = game:GetService("TweenService")
 
 local Config = require(ReplicatedStorage.Shared.Config.Intro)
 local Accessibility = require(script.Parent.Parent.State.Accessibility)
@@ -25,6 +26,8 @@ local BEAM_BLINK = 1.7
 local SWAY_DEGREES = 3.5
 local SWAY_SECONDS = 2.8
 local BREATH = 0.025
+local ENTER_FROM = 0.08
+local ENTER_SECONDS = 0.9
 
 local Logo = {}
 
@@ -88,6 +91,23 @@ local function drawing(parent: Instance): GuiObject
 	Kit.Inked(name)
 	name.TextColor3 = Theme.Colors.Warning
 	return plate
+end
+
+-- Entrada: cresce do pequeno ao tamanho, passando um pouco do ponto. Cresce em volta do
+-- AnchorPoint do quadro.
+function Logo.Enter(holder: Frame)
+	if Accessibility.ReducedMotion() then
+		return
+	end
+	local scale = Instance.new("UIScale")
+	scale.Scale = ENTER_FROM
+	scale.Parent = holder
+	local grow =
+		TweenService:Create(scale, TweenInfo.new(ENTER_SECONDS, Enum.EasingStyle.Back), { Scale = 1 })
+	grow:Play()
+	grow.Completed:Connect(function()
+		scale:Destroy()
+	end)
 end
 
 -- Ocupa o quadro devolvido; posição e tamanho dele ficam com quem chama.
