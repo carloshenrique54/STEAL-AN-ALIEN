@@ -17,6 +17,13 @@ local definitions: { [string]: Definition } = {
 	-- Aviso curto ao jogador (texto no chat), ex.: "Capturou Zorp!".
 	Notice = { Direction = "ToClient" },
 
+	-- Quer correr (true) ou parou de querer. O fôlego e a velocidade são do servidor.
+	Sprint = {
+		Direction = "ToServer",
+		Validators = { Validators.Boolean },
+		MaxPerSecond = 12,
+	},
+
 	-- Caçada. O cliente só envia intenções; o servidor decide alvo, puxão e resultado.
 	-- Disparar o Arpão na direção da câmera (vetor unitário).
 	HarpoonFire = {

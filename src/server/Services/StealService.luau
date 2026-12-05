@@ -13,12 +13,12 @@ local CollectionService = game:GetService("CollectionService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
-local StarterPlayer = game:GetService("StarterPlayer")
 local TweenService = game:GetService("TweenService")
 local Workspace = game:GetService("Workspace")
 
 local Economy = require(ReplicatedStorage.Shared.Config.Economy)
 local Rarities = require(ReplicatedStorage.Shared.Config.Rarities)
+local Movement = require(ReplicatedStorage.Shared.Config.Movement)
 local Security = require(ReplicatedStorage.Shared.Config.Security)
 local Species = require(ReplicatedStorage.Shared.Config.Species)
 local BaseLayout = require(ReplicatedStorage.Shared.Logic.BaseLayout)
@@ -36,6 +36,7 @@ local FriendService = require(script.Parent.FriendService)
 local HarpoonService = require(script.Parent.HarpoonService)
 local IntroService = require(script.Parent.IntroService)
 local LoadoutService = require(script.Parent.LoadoutService)
+local MovementService = require(script.Parent.MovementService)
 local SecurityService = require(script.Parent.SecurityService)
 
 local GLASS_LIFT = Vector3.new(0, 9, 0)
@@ -108,26 +109,6 @@ end
 
 function StealService:IsStunned(player: Player): boolean
 	return serverNow() < (stunnedUntil[player] or 0)
-end
-
--- Velocidade conforme o estado: atordoado não anda nem pula; carregando anda mais devagar.
-local function applySpeed(player: Player)
-	local _, humanoid = aliveCharacter(player)
-	if not humanoid then
-		return
-	end
-	local walk = StarterPlayer.CharacterWalkSpeed
-	if StealService:IsStunned(player) then
-		humanoid.WalkSpeed = 0
-		humanoid.JumpPower = 0
-		humanoid.JumpHeight = 0
-		return
-	end
-	humanoid.WalkSpeed = if carries[player]
-		then Steal.CarrySpeed(walk, Security.Steal.CarrySlowFraction)
-		else walk
-	humanoid.JumpPower = StarterPlayer.CharacterJumpPower
-	humanoid.JumpHeight = StarterPlayer.CharacterJumpHeight
 end
 
 local function chamberOf(owner: Player, slot: number): (Model?, BasePart?)
@@ -332,7 +313,7 @@ local function cleanup(thief: Player, carry: Carry)
 	thief:SetAttribute("CarryDefenders", nil)
 	liftGlass(carry.Owner, carry.Slot, false)
 	refreshAlarm(carry.Owner)
-	applySpeed(thief)
+	MovementService:Refresh(thief)
 end
 
 local THIEF_TEXT: { [ReturnReason]: string } = {
@@ -517,7 +498,7 @@ local function startCarry(thief: Player, owner: Player, alienId: string)
 	thief:SetAttribute("CarryingFrom", owner.UserId)
 	liftGlass(owner, slot, true)
 	refreshAlarm(owner)
-	applySpeed(thief)
+	MovementService:Refresh(thief)
 	refreshPlacePrompts(thief)
 
 	local name = Species.ById[record.Species].DisplayName
@@ -683,10 +664,10 @@ local function stun(thief: Player)
 	stunnedUntil[thief] = serverNow() + Security.Baton.StunSeconds
 	thief:SetAttribute("StunnedUntil", stunnedUntil[thief])
 	returnAlien(thief, "Stunned")
-	applySpeed(thief)
+	MovementService:Refresh(thief)
 	task.delay(Security.Baton.StunSeconds + 0.05, function()
 		if thief.Parent == Players then
-			applySpeed(thief)
+			MovementService:Refresh(thief)
 		end
 	end)
 end
@@ -779,7 +760,7 @@ local function isCheating(carry: Carry, position: Vector3): boolean
 	if seconds < check.WindowSeconds then
 		return false
 	end
-	local speed = Steal.CarrySpeed(StarterPlayer.CharacterWalkSpeed, Security.Steal.CarrySlowFraction)
+	local speed = Steal.CarrySpeed(Movement.WalkSpeed, Security.Steal.CarrySlowFraction)
 	if
 		Steal.TooFast(
 			flat(position - carry.WindowPosition),

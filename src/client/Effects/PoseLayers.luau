@@ -1,0 +1,40 @@
+--!strict
+-- Poses postas por cima das animações do Roblox, quadro a quadro, nas juntas dos personagens. As
+-- camadas rodam numa ordem fixa: a de número maior vence.
+
+local RunService = game:GetService("RunService")
+
+type Layer = { Order: number, Step: (delta: number) -> () }
+
+local layers: { Layer } = {}
+local connected = false
+
+local PoseLayers = {}
+
+-- O avatar pode ter Motor6D ou as juntas novas (AnimationConstraint); as duas têm Transform.
+function PoseLayers.Joint(character: Instance, partName: string, jointName: string): any
+	local part = character:FindFirstChild(partName)
+	local joint = part and part:FindFirstChild(jointName)
+	if joint and (joint:IsA("Motor6D") or joint:IsA("AnimationConstraint")) then
+		return joint
+	end
+	return nil
+end
+
+function PoseLayers.Add(order: number, step: (delta: number) -> ())
+	table.insert(layers, { Order = order, Step = step })
+	table.sort(layers, function(a, b)
+		return a.Order < b.Order
+	end)
+	if connected then
+		return
+	end
+	connected = true
+	RunService.PreSimulation:Connect(function(delta: number)
+		for _, layer in layers do
+			layer.Step(delta)
+		end
+	end)
+end
+
+return PoseLayers

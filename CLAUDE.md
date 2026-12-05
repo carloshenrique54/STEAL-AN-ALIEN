@@ -219,6 +219,23 @@ executados por `shared/Util/Loader`.
 - Toda ferramenta nova mantém o aviso de tranco: o cabo (`client/Effects/Cable`, estilo em
   `Config/Loadout`) fica vermelho e treme, e nenhum estilo usa vermelho fora disso.
 
+## Correr e animações do caçador
+- Detalhes e roteiro de teste em `docs/ANIMACOES.md`. Números em `Config/Movement` e
+  `Config/HunterMoves`.
+- `MovementService` é o único que mexe em `WalkSpeed` e pulo (regras em `Logic/Movement`, puro);
+  quem muda o estado chama `MovementService:Refresh`. O cliente manda só `Sprint(ligado)`; fôlego
+  nos atributos `Stamina` e `Running`. Carregando alien roubado, puxando ou atordoado não corre.
+  `SprintController`: Shift (o Shift Lock do Roblox fica desligado) ou botão no toque.
+- Parado, andar e correr: `Logic/HunterMoves` (puro, testado; mesmas fórmulas de
+  `tools/blender/cacador.py`), aplicado nas juntas R15 pelo `HunterAnimationController`. Quem põe
+  pose em personagem usa `client/Effects/PoseLayers` (camadas em ordem fixa; o relógio por cima).
+  Prioridade de animação se compara por item (`Core` vale 1000, acima de `Action`).
+- Ferramenta: o `HarpoonService` replica `HuntAct`/`HuntActAt`; as poses são de `HunterMoves.Act`.
+  O tranco vem de `State/PullState.IsJerking`; no puxão o `MinigameController` vira o caçador para
+  o alien.
+- Pegadas: `client/Effects/Footsteps` (sons em `Config/Footsteps`), no ritmo do ciclo, no lugar do
+  `Running` do Roblox. Medidor de fôlego em `client/UI/StaminaMeter`.
+
 ## Teleporte
 - Botões na tela (`TravelController`; `Config/Travel`): base e mercadores fixos. O cliente manda só
   `Travel(destino)`; o `TravelService` recusa quem carrega um alien roubado, puxa ou está atordoado

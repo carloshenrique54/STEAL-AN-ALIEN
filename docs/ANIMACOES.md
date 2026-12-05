@@ -1,0 +1,55 @@
+# Animações do caçador
+
+## Escolha de estilo
+Três estilos comparados em vídeo (`tools/blender/cacador.py`). Escolhida a mistura: **andar e
+correr** do desenho animado, **parado** do cientista maluco.
+
+## Como funciona
+- As poses são fórmulas em `shared/Logic/HunterMoves` (as mesmas da prévia), escritas no
+  `Transform` das juntas R15 em cada tela. Nada é publicado na conta.
+- O ciclo anda pela distância percorrida; a velocidade mistura parado, andar e correr. O quadril
+  sobe e desce conforme o pé de apoio, na escala do `HipHeight` do avatar.
+- Pulo, queda, escalada, assento, tombo e emotes continuam os do Roblox. Avatar R6 fica como antes.
+- Sem a ferramenta na mão (guardada ou carregando alien), o braço direito balança como o esquerdo.
+
+- Depois do primeiro teste no jogo as pernas ficaram mais a prumo que na prévia.
+
+## Pegadas
+- Tocam quando o pé encosta (duas por ciclo): areia fora, batida seca dentro do laboratório.
+- Areia em uso: a segunda ("areia seca"), escolhida pelo usuário. Três opções em `Config/Footsteps`; no Studio, `DebugFootsteps` (1 a 3) no Player, pelo
+  cliente, troca na hora. Os áudios são gratuitos da Creator Store, de outros criadores: se um
+  for retirado pela moderação, o passo fica mudo.
+
+## Correr
+- Andar 16, correr 22; fôlego de 5 s, que volta em 4 s; zerou, espera recuperar um quarto.
+- PC: segurar Shift; a barra de gomos entra pulando de baixo e desce sumindo
+  depois de encher (sem movimento para quem pede menos animação). Toque: botão das
+  setas acima do Arpão (liga e desliga), com o fôlego num anel em volta. Zerado, fica vermelho.
+- Não corre quem carrega alien roubado, está no puxão ou atordoado.
+
+## Roteiro de teste
+Testado pelo usuário: as poses aparecem. Faltam os itens abaixo depois dos ajustes.
+1. Parado, andar e correr com avatar R15: pés no chão, ferramenta apontada para a frente.
+2. Pular, cair, subir numa escada e dançar (`/e dance`): ficam as animações do Roblox.
+3. Shift: corre, a barra esvazia, para sem fôlego e volta.
+4. Celular simulado: botão de correr não encosta no Arpão nem na Isca; some no puxão.
+5. Roubar um alien: não corre; Bastão atordoa e ninguém anda nem pula.
+6. Abrir o relógio: o braço esquerdo sobe como antes.
+7. Dois jogadores: um vê o outro andar e correr.
+
+## Ferramenta
+- O `HarpoonService` põe `HuntAct` ("Shot", "Pull", "Captured", "Perfect", "Escaped") e
+  `HuntActAt` no Player; cada tela monta a pose (`HunterMoves.Act`).
+- Coice no disparo; no puxão, duas mãos, corpo para trás e o caçador virado para o alien; tremida
+  no tranco (só na tela de quem puxa, junto do cabo vermelho); comemoração na captura (maior na
+  perfeita); ombros caídos quando o alien foge.
+- Sem pose com a ferramenta guardada ou o relógio aberto. Andando, as pernas seguem o passo.
+
+### Roteiro de teste
+O usuário testou as poses no jogo e aprovou; a lista não foi confirmada item a item.
+1. Disparar no vazio: coice.
+2. `/sair` e arpoar: vira para o alien, duas mãos na ferramenta, o cabo sai do bocal.
+3. Brutamontes: no tranco o corpo treme.
+4. Capturar, capturar sem erro e deixar escapar.
+5. Aspirador e Raio Trator: as mãos ficam bem neles.
+6. Dois jogadores: um vê o puxão e a comemoração do outro.

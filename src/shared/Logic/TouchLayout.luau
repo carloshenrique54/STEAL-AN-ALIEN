@@ -17,6 +17,8 @@ export type Layout = {
 	BaitSwap: Slot,
 	-- Bastão Atordoante: toma o lugar do Arpão quando há um ladrão por perto.
 	Baton: Slot,
+	-- Botão redondo de correr, acima do Arpão e ao lado da troca de isca.
+	Run: Slot,
 }
 
 -- O Roblox usa este limite (menor lado da tela) para escolher o tamanho do botão de pulo.
@@ -68,6 +70,9 @@ function TouchLayout.Compute(width: number, height: number): Layout
 	local swapSize = if small then 44 else 56
 	local swap = square(bait.Right + bait.Width + GAP, bait.Bottom + bait.Height - swapSize, swapSize)
 
+	local runSize = if small then 52 else 68
+	local run = square(swap.Right + swap.Width + GAP, harpoon.Bottom + harpoon.Height + GAP, runSize)
+
 	local sideSize = if small then 76 else 110
 	local pullLeft = square(actionRight, actionBottom, if small then 88 else 110)
 	local pullRight = square(jump.Right + (jump.Width - sideSize) // 2, bait.Bottom, sideSize)
@@ -81,6 +86,7 @@ function TouchLayout.Compute(width: number, height: number): Layout
 		Bait = bait,
 		BaitSwap = swap,
 		Baton = harpoon,
+		Run = run,
 	}
 end
 

@@ -195,6 +195,29 @@ function MinigameController:Start()
 		end)
 	end
 
+	-- No puxão o caçador fica virado para o alien; no fim o corpo volta a virar com o andar.
+	local function face(free: boolean)
+		local character = Players.LocalPlayer.Character
+		local humanoid = character and character:FindFirstChildOfClass("Humanoid")
+		if humanoid then
+			humanoid.AutoRotate = free
+		end
+	end
+
+	local function turnTo(target: Vector3, dt: number)
+		local character = Players.LocalPlayer.Character
+		local humanoid = character and character:FindFirstChildOfClass("Humanoid")
+		local root = character and character:FindFirstChild("HumanoidRootPart")
+		if not humanoid or humanoid.PlatformStand or humanoid.Sit or not root or not root:IsA("BasePart") then
+			return
+		end
+		local flat = Vector3.new(target.X, root.Position.Y, target.Z)
+		if (flat - root.Position).Magnitude > 1 then
+			local goal = CFrame.lookAt(root.Position, flat)
+			root.CFrame = root.CFrame:Lerp(goal, math.min(1, dt * 12))
+		end
+	end
+
 	local function stop()
 		local current = session
 		if not current then
@@ -207,6 +230,7 @@ function MinigameController:Start()
 			current.Cable:Destroy()
 		end
 		current.Root:Destroy()
+		face(true)
 		PullState.Set(false)
 	end
 
@@ -308,6 +332,7 @@ function MinigameController:Start()
 				return held[code] ~= nil
 			end,
 			SetJerking = function(jerking)
+				PullState.SetJerking(jerking)
 				if cable then
 					cable:SetJerking(jerking)
 				end
@@ -353,6 +378,7 @@ function MinigameController:Start()
 			Progress = 0,
 		}
 		layout()
+		face(false)
 		PullState.Set(true)
 	end
 
@@ -433,6 +459,7 @@ function MinigameController:Start()
 		if not current then
 			return
 		end
+		turnTo(current.Alien.Position, dt)
 		local board = current.Board
 		local shown = board.Fill.Size.X.Scale
 		shown += (current.Progress - shown) * math.min(1, dt * 15)

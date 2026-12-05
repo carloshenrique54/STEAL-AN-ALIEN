@@ -20,6 +20,7 @@ local KEY_SHARE = 0.44
 -- Manter em dia com os atalhos dos outros controllers e dos ProximityPrompts.
 local KEYBOARD: { { string } } = {
 	{ "M", "Abrir e fechar o menu" },
+	{ "Shift (segurar)", "Correr" },
 	{ "Clique no alien / F", "Capturar o alien" },
 	{ "E / mouse", "Puxar (segurar ou tocar)" },
 	{ "Q e E", "Cabo de guerra: os lados" },
@@ -48,6 +49,7 @@ local TOUCH: { { string } } = {
 	{ "Computador da base", "Laboratório e aparência" },
 	{ "LOJA", "Iscas e radar" },
 	{ "BASE, SUCATA, COMETA", "Teleporte" },
+	{ "Botão das setas", "Correr (liga e desliga)" },
 	{ "Botão do Arpão", "Capturar o alien" },
 	{ "Botões do puxão", "Puxar conforme o desafio" },
 	{ "Botão da Isca", "Jogar; o menor troca de isca" },
