@@ -17,7 +17,7 @@ Sempre sai uma mutação. Mutar de novo substitui a atual, até por uma pior.
 
 | Mutação | Multiplicador | Chance | Visual provisório |
 |---|---|---|---|
-| Radioativo | ×1,5 | 40% | Verde-neon com bolhas |
+| Radioativo | ×1,5 | 40% | Verde-limão com bolhas e halo |
 | Congelado | ×2 | 22% | Gelo translúcido, cristais e fumaça fria |
 | Sombrio | ×2,5 | 15% | Preto-arroxeado, olhos vermelhos, névoa |
 | Dourado | ×3 | 12% | Metal dourado com brilhos |
