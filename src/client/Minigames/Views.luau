@@ -10,15 +10,18 @@ local Minigames = require(ReplicatedStorage.Shared.Logic.Minigames)
 local Accessibility = require(script.Parent.Parent.State.Accessibility)
 local AlienPose = require(script.Parent.Parent.State.AlienPose)
 local Icons = require(script.Parent.Parent.UI.Icons)
+local Portrait = require(script.Parent.Parent.UI.Portrait)
 
 export type Mode = "hold" | "tap" | "sides" | "choice"
 
 export type Context = {
 	Setup: { [string]: any },
 	State: { [string]: any },
-	-- Área livre do quadro (INDICATOR_HEIGHT de altura).
+	-- Área livre do quadro (48 px de altura).
 	Indicator: Frame,
 	Alien: BasePart,
+	-- Espécie do alien, para a figura dele dentro do desafio.
+	Species: string,
 	-- Os três botões de ponto (só no modo "choice").
 	Choices: { TextButton },
 	Held: (code: number) -> boolean,
@@ -39,7 +42,7 @@ export type Kind = {
 	Create: (context: Context) -> View,
 }
 
-local TRACK = Color3.fromRGB(10, 13, 22)
+local TRACK = Color3.fromRGB(18, 20, 40)
 local CYAN = Color3.fromRGB(0, 229, 255)
 local GREEN = Color3.fromRGB(90, 230, 120)
 local YELLOW = Color3.fromRGB(255, 205, 40)
@@ -88,12 +91,11 @@ local function arrowIcon(parent: Frame, name: string)
 	drawing.Position = UDim2.fromScale(0.5, 0.5)
 end
 
--- Os dois olhos que fazem uma bolinha da cor da raridade parecer o alien.
-local function face(parent: Frame)
-	for _, x in { 0.32, 0.68 } do
-		local eye = dot(parent, TRACK, math.max(3, parent.Size.X.Offset // 5))
-		eye.Position = UDim2.fromScale(x, 0.42)
-	end
+-- O próprio alien, em figura 3D, numa ficha redonda da cor dele.
+local function critter(parent: Instance, context: Context, diameter: number): Frame
+	local token = dot(parent, context.Alien.Color:Lerp(TRACK, 0.5), diameter)
+	Portrait.new(token, context.Species, false)
+	return token
 end
 
 local function cameraRight(): Vector3
@@ -163,9 +165,8 @@ local function corredor(context: Context): View
 	arrowIcon(left, "Left")
 	arrowIcon(right, "Right")
 	box(track, UDim2.new(0.5, -1, 0, 6), UDim2.new(0, 2, 1, -12), Color3.fromRGB(70, 80, 105))
-	local runner = dot(track, context.Alien.Color, 28)
+	local runner = critter(track, context, 34)
 	runner.ZIndex = 2
-	face(runner)
 	AlienPose.Set(context.Alien, function(base)
 		return base + cameraRight() * (shown * SIDE_STEP), 0
 	end)
@@ -189,9 +190,8 @@ local function saltador(context: Context): View
 	local arena = box(context.Indicator, UDim2.new(), UDim2.fromScale(0.55, 1), TRACK)
 	local pad = box(arena, UDim2.new(0.5, -34, 1, -8), UDim2.fromOffset(68, 6), CYAN)
 	pad.ZIndex = 2
-	local ball = dot(arena, context.Alien.Color, 18)
+	local ball = critter(arena, context, 24)
 	ball.ZIndex = 3
-	face(ball)
 	local caption = text(context.Indicator, "Erros", UDim2.new(0.55, 12, 0, 4), UDim2.new(0.45, -12, 0, 16))
 	caption.TextXAlignment = Enum.TextXAlignment.Left
 	local showErrors = pips(context.Indicator, context.Setup.MaxMisses, UDim2.new(0.55, 18, 0, 32), RED)
@@ -215,7 +215,7 @@ local function saltador(context: Context): View
 		end,
 		Step = function(now)
 			local height = Minigames.HopHeight(context.Setup, now)
-			ball.Position = UDim2.new(0.5, 0, 1, -17 - height * 22)
+			ball.Position = UDim2.new(0.5, 0, 1, -20 - height * 16)
 		end,
 	}
 end
@@ -230,9 +230,8 @@ local function brutamontes(context: Context): View
 	rope.AnchorPoint = Vector2.new(0, 0.5)
 	local hand = dot(area, WHITE, 18)
 	hand.Position = UDim2.new(0, 24, 0.5, 0)
-	local brute = dot(area, context.Alien.Color, 34)
+	local brute = critter(area, context, 42)
 	brute.Position = UDim2.new(1, -26, 0.5, 0)
-	face(brute)
 	AlienPose.Set(context.Alien, function(base)
 		if not jerking then
 			return base, 0
@@ -271,9 +270,8 @@ local function teleportador(context: Context): View
 	local showLives = pips(context.Indicator, state.Lives, UDim2.new(0.5, 14, 0, 34), GREEN)
 	local ghosts: { Frame } = {}
 	for index, choice in context.Choices do
-		ghosts[index] = dot(choice, context.Alien.Color, 42)
+		ghosts[index] = critter(choice, context, 54)
 		ghosts[index].Visible = false
-		face(ghosts[index])
 	end
 
 	-- Ponto onde o alien está piscando agora; nil antes da sequência, 0 na hora de escolher.
@@ -318,7 +316,7 @@ local function teleportador(context: Context): View
 			for index, choice in context.Choices do
 				ghosts[index].Visible = spot == index
 				choice.Text = if spot == 0 then "?" elseif spot == nil then tostring(index) else ""
-				choice.BackgroundColor3 = if spot == 0 then Color3.fromRGB(46, 56, 84) else TRACK
+				choice.BackgroundColor3 = if spot == 0 then Color3.fromRGB(70, 74, 112) else TRACK
 			end
 		end,
 	}
@@ -332,9 +330,8 @@ local function flutuante(context: Context): View
 	local band = box(gauge, UDim2.fromScale(0.5, 0), UDim2.fromScale(setup.HalfWidth * 2, 1), CYAN)
 	band.AnchorPoint = Vector2.new(0.5, 0)
 	band.BackgroundTransparency = 0.45
-	local needle = dot(gauge, context.Alien.Color, 26)
+	local needle = critter(gauge, context, 32)
 	needle.ZIndex = 2
-	face(needle)
 	local ring = Instance.new("UIStroke")
 	ring.Thickness = 3
 	ring.Parent = needle

@@ -103,7 +103,8 @@ executados por `shared/Util/Loader`.
   (`HuntService:Claim`, atômico) e o puxão. Com a mochila cheia o disparo é recusado.
 - Puxão = um minigame por comportamento de fuga (`Logic/Minigames`, puro e testado; valores em
   `Config/Minigames`, dificuldade em `Config/Harpoon`; ver `docs/MINIGAMES.md`). Cliente:
-  `MinigameController` (barra, cabo, comandos) e `client/Minigames/Views` (desenho). Os
+  `MinigameController` (cabo, comandos), `client/Minigames/Board` (quadro, selos e resultado, no
+  desenho da carta) e `client/Minigames/Views` (cada desafio). Os
   sinais vêm do mundo (alien, cabo vermelho): nada de aviso "solte agora".
 - Mochila: `data.Backpack` (ids de `data.Aliens`, fora das câmaras), capacidade por nível em
   `Config/Backpack`. `AlienService` (AddToBackpack, UnloadBackpack) guarda as regras;

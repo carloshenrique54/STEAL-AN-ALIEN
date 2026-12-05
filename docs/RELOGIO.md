@@ -46,13 +46,14 @@ moderno e fofo, com o personagem olhando para ele e a tela saindo como holograma
 
 Nesta ordem:
 
-- Telas de captura (quadro do puxão, os 6 desafios, acerto, erro e resultado, botões do toque).
 - Mercadores, mutação, base cheia e ganhos offline no desenho novo.
 - Tela inicial (JOGAR) e a janela de Configurações dela.
 - Depois: VFX e animações.
 
 Feito depois: a LOJA virou prateleira (abas ISCAS e APARELHOS, figuras 3D) e as raridades passaram
-a aparecer em português.
+a aparecer em português. A captura também: quadro com a figura do alien, o alien dentro dos
+desafios, selos de acerto e erro e cartaz do resultado (`client/Minigames/Board`; os botões redondos
+do toque não mudaram).
 
 ## Roteiro de teste
 
@@ -71,3 +72,5 @@ Ainda não testado:
 7. `/tutorial reiniciar`: o BIP sai do pulso; jogar até o fim e ver o convite com ABRIR.
 9. LOJA (B): comprar 1 e 5, tocar numa isca, aba APARELHOS.
 8. Simulador de celular: botões LOJA e RELÓGIO, altura das janelas e rolagem.
+10. Capturar um alien de cada comportamento, no teclado e no simulador de celular: quadro, figura do
+    alien nos desafios, selos e o cartaz do fim.

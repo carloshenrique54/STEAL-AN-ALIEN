@@ -1,6 +1,6 @@
 --!strict
--- Puxão no cliente: quadro da captura (nome e raridade, minigame, barra), cabo, palavras de
--- acerto e erro, cartaz do resultado e os comandos do minigame do alien arpoado. Só envia
+-- Puxão no cliente: quadro da captura, cabo, selos de acerto e erro, cartaz do resultado
+-- (desenho em client/Minigames/Board) e os comandos do minigame do alien arpoado. Só envia
 -- intenções (PullInput); quem simula e decide é o servidor. O desenho de cada minigame fica em
 -- client/Minigames/Views.
 -- No toque há botões em volta do pulo; no teclado e mouse: E ou clique, Q/E no Cabo de guerra
@@ -9,7 +9,6 @@
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
-local TweenService = game:GetService("TweenService")
 local UserInputService = game:GetService("UserInputService")
 local Workspace = game:GetService("Workspace")
 
@@ -19,20 +18,19 @@ local Format = require(ReplicatedStorage.Shared.Util.Format)
 local Gear = require(ReplicatedStorage.Shared.Visual.Gear)
 
 local Cable = require(script.Parent.Parent.Effects.Cable)
+local Board = require(script.Parent.Parent.Minigames.Board)
 local Views = require(script.Parent.Parent.Minigames.Views)
 local NetClient = require(script.Parent.Parent.Net.NetClient)
-local Accessibility = require(script.Parent.Parent.State.Accessibility)
 local AlienPose = require(script.Parent.Parent.State.AlienPose)
 local InputMode = require(script.Parent.Parent.State.InputMode)
 local PullState = require(script.Parent.Parent.State.PullState)
 local TouchSlots = require(script.Parent.Parent.State.TouchSlots)
 local Icons = require(script.Parent.Parent.UI.Icons)
 local Kit = require(script.Parent.Parent.UI.Kit)
+local Plate = require(script.Parent.Parent.UI.Plate)
 local Theme = require(script.Parent.Parent.UI.Theme)
 
 local CYAN = Color3.fromRGB(0, 229, 255)
-local PANEL = Color3.fromRGB(20, 24, 36)
-local TRACK = Color3.fromRGB(10, 13, 22)
 local GREEN = Color3.fromRGB(90, 230, 120)
 local YELLOW = Color3.fromRGB(255, 205, 40)
 local RED = Color3.fromRGB(255, 70, 70)
@@ -41,10 +39,6 @@ local WORD_SECONDS = 0.7
 local RESULT_SECONDS = 1.8
 local GO_SECONDS = 0.4
 local CHOICE_SIZE = 72
-local INDICATOR_HEIGHT = 48
--- Altura do quadro: no toque não há a linha das teclas.
-local PANEL_HEIGHT = 130
-local PANEL_HEIGHT_TOUCH = 112
 
 -- O que mantém um comando apertado: tecla, "mouse" ou o toque (InputObject).
 type Source = any
@@ -53,11 +47,7 @@ type Session = {
 	Kind: Views.Kind,
 	View: Views.View,
 	Root: Folder,
-	Panel: Frame,
-	Fill: Frame,
-	Bar: Frame,
-	Hint: TextLabel,
-	Overlay: TextLabel,
+	Board: Board.Board,
 	StartsAt: number,
 	FlashUntil: number,
 	FlashGood: boolean,
@@ -70,6 +60,7 @@ type Session = {
 	Cable: Cable.Cable?,
 	Progress: number,
 	-- Para o cartaz do resultado (o alien some quando é capturado).
+	Species: string,
 	Name: string,
 	Color: Color3,
 }
@@ -90,109 +81,12 @@ local KEYS: { [string]: { [Enum.KeyCode]: number } } = {
 
 local MinigameController = {}
 
-local function round(parent: Instance, radius: UDim)
-	local corner = Instance.new("UICorner")
-	corner.CornerRadius = radius
-	corner.Parent = parent
-end
-
-local function frame(parent: Instance, name: string, position: UDim2, size: UDim2): Frame
-	local new = Instance.new("Frame")
-	new.Name = name
-	new.Position = position
-	new.Size = size
-	new.BackgroundTransparency = 1
-	new.BorderSizePixel = 0
-	new.Parent = parent
-	return new
-end
-
-local function label(parent: Instance, name: string, content: string, y: number, height: number): TextLabel
-	local new = Instance.new("TextLabel")
-	new.Name = name
-	new.Position = UDim2.fromOffset(0, y)
-	new.Size = UDim2.new(1, 0, 0, height)
-	new.BackgroundTransparency = 1
-	new.Font = Enum.Font.FredokaOne
-	new.TextScaled = true
-	new.TextColor3 = Color3.new(1, 1, 1)
-	new.TextStrokeTransparency = 0.2
-	new.Text = content
-	new.Parent = parent
-	local limit = Instance.new("UITextSizeConstraint")
-	limit.MaxTextSize = height - 2
-	limit.Parent = new
-	return new
-end
-
-local function button(parent: Instance, name: string, content: string, color: Color3): TextButton
-	local new = Instance.new("TextButton")
-	new.Name = name
-	new.BackgroundColor3 = color
-	new.AutoButtonColor = false
-	new.Font = Enum.Font.FredokaOne
-	new.TextSize = 24
-	new.TextColor3 = Color3.new(1, 1, 1)
-	new.TextStrokeTransparency = 0.4
-	new.Text = content
-	new.Parent = parent
-	return new
-end
-
 -- Vermelho no começo, amarelo no meio, verde quase lá.
 local function progressColor(progress: number): Color3
 	if progress < 0.5 then
 		return RED:Lerp(YELLOW, progress * 2)
 	end
 	return YELLOW:Lerp(GREEN, (progress - 0.5) * 2)
-end
-
-local function outline(parent: Instance, color: Color3, thickness: number)
-	local stroke = Instance.new("UIStroke")
-	stroke.Color = color
-	stroke.Thickness = thickness
-	stroke.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
-	stroke.Parent = parent
-end
-
--- Texto grande que nasce pequeno, fica um instante e some (acerto, erro, resultado).
-local function popup(
-	parent: Instance,
-	content: string,
-	color: Color3,
-	position: UDim2,
-	size: number,
-	seconds: number
-)
-	local new = Instance.new("TextLabel")
-	new.Name = "Popup"
-	new.AnchorPoint = Vector2.new(0.5, 0.5)
-	new.Position = position
-	new.Size = UDim2.fromOffset(420, size * 3)
-	new.BackgroundTransparency = 1
-	new.Font = Enum.Font.FredokaOne
-	new.TextSize = size
-	new.TextColor3 = color
-	new.TextStrokeTransparency = 0
-	new.RichText = true
-	new.Text = content
-	new.Parent = parent
-	if not Accessibility.ReducedMotion() then
-		local scale = Instance.new("UIScale")
-		scale.Scale = 0.4
-		scale.Parent = new
-		TweenService:Create(scale, TweenInfo.new(0.2, Enum.EasingStyle.Back), { Scale = 1 }):Play()
-	end
-	task.delay(seconds, function()
-		if new.Parent then
-			TweenService
-				:Create(new, TweenInfo.new(0.25), { TextTransparency = 1, TextStrokeTransparency = 1 })
-				:Play()
-			task.wait(0.3)
-			new:Destroy()
-		end
-	end)
-	return new
 end
 
 function MinigameController:Start()
@@ -213,19 +107,19 @@ function MinigameController:Start()
 		if not current then
 			return
 		end
-		local panel = current.Panel
+		local panel = current.Board.Panel
 		local choices = current.Choices
 		if touch then
 			-- No topo, longe dos polegares (os menus somem no puxão).
 			panel.AnchorPoint = Vector2.new(0.5, 0)
 			panel.Position = UDim2.new(0.5, 0, 0, 8)
-			panel.Size = UDim2.new(1, -430, 0, PANEL_HEIGHT_TOUCH)
+			panel.Size = UDim2.new(1, -430, 0, Board.TouchHeight)
 		else
 			panel.AnchorPoint = Vector2.new(0.5, 1)
 			panel.Position = UDim2.new(0.5, 0, 1, if choices then -(CHOICE_SIZE + 24) else -16)
-			panel.Size = UDim2.fromOffset(440, PANEL_HEIGHT)
+			panel.Size = UDim2.fromOffset(Board.Width, Board.Height)
 		end
-		current.Hint.Visible = not touch
+		current.Board.Arrange(touch)
 		for code, control in current.Buttons do
 			control.Visible = touch
 			if slots then
@@ -328,49 +222,14 @@ function MinigameController:Start()
 		local alienName = if species then species.DisplayName else "Alien"
 		local rarityName = if rarity then rarity.DisplayName else ""
 
-		local panel = frame(root, "Panel", UDim2.new(), UDim2.new())
-		Accessibility.Backing(panel, 0.08)
-		panel.BackgroundColor3 = PANEL
-		round(panel, UDim.new(0, 14))
-		outline(panel, rarityColor, 2)
-		local limit = Instance.new("UISizeConstraint")
-		limit.MinSize = Vector2.new(250, 0)
-		limit.MaxSize = Vector2.new(440, math.huge)
-		limit.Parent = panel
-		local inner = frame(panel, "Inner", UDim2.fromOffset(10, 0), UDim2.new(1, -20, 1, 0))
-
-		local nameLabel = label(inner, "AlienName", alienName, 5, 18)
-		nameLabel.TextColor3 = rarityColor
-		nameLabel.TextXAlignment = Enum.TextXAlignment.Left
-		nameLabel.Size = UDim2.new(0.65, 0, 0, 18)
-		local tag = label(inner, "Rarity", Format.Upper(rarityName), 6, 16)
-		tag.TextColor3 = rarityColor
-		tag.TextXAlignment = Enum.TextXAlignment.Right
-		tag.Position = UDim2.new(0.65, 0, 0, 6)
-		tag.Size = UDim2.new(0.35, 0, 0, 16)
-		label(inner, "Title", kind.Title, 25, 16)
-
-		local indicator =
-			frame(inner, "Indicator", UDim2.fromOffset(0, 45), UDim2.new(1, 0, 0, INDICATOR_HEIGHT))
-		local overlay = label(inner, "Ready", "PREPARE-SE!", 45, INDICATOR_HEIGHT)
-		overlay.ZIndex = 5
-		overlay.BackgroundColor3 = TRACK
-		Accessibility.Backing(overlay, 0.15)
-		overlay.TextColor3 = YELLOW
-		round(overlay, UDim.new(0, 8))
-		local overlayLimit = overlay:FindFirstChildOfClass("UITextSizeConstraint") :: UITextSizeConstraint
-		overlayLimit.MaxTextSize = 26
-
-		local bar = frame(inner, "PullBar", UDim2.fromOffset(0, 97), UDim2.new(1, 0, 0, 10))
-		bar.BackgroundTransparency = 0
-		bar.BackgroundColor3 = TRACK
-		round(bar, UDim.new(0.5, 0))
-		local fill = frame(bar, "Fill", UDim2.new(), UDim2.fromScale(0, 1))
-		fill.BackgroundTransparency = 0
-		fill.BackgroundColor3 = RED
-		round(fill, UDim.new(0.5, 0))
-		local hint = label(inner, "KeyHint", kind.KeyHint, 111, 15)
-		hint.TextColor3 = Color3.fromRGB(180, 190, 210)
+		local board = Board.new(root, {
+			SpeciesId = if species then species.Id else "",
+			Name = alienName,
+			Rarity = Format.Upper(rarityName),
+			Color = rarityColor,
+			Instruction = kind.Title,
+			Keys = kind.KeyHint,
+		})
 
 		local buttons: { [number]: TextButton } = {}
 		local actions: { [number]: Kit.Button } = {}
@@ -400,18 +259,23 @@ function MinigameController:Start()
 			actionButton(2, "PullLeftButton", "", "Left", "PullLeft")
 			actionButton(3, "PullRightButton", "", "Right", "PullRight")
 		elseif kind.Mode == "choice" then
-			local row = frame(
-				root,
-				"Choices",
-				UDim2.new(0.5, 0, 1, -16),
-				UDim2.fromOffset(CHOICE_SIZE * 3 + 20, CHOICE_SIZE)
-			)
+			local row = Plate.Box(root, "Choices", 0, 0, CHOICE_SIZE * 3 + 20, CHOICE_SIZE)
+			row.Position = UDim2.new(0.5, 0, 1, -16)
 			row.AnchorPoint = Vector2.new(0.5, 1)
 			for index = 1, 3 do
-				local choice = button(row, `Choice{index}`, tostring(index), PANEL)
+				local choice = Instance.new("TextButton")
+				choice.Name = `Choice{index}`
+				choice.AutoButtonColor = false
+				choice.Font = Enum.Font.FredokaOne
+				choice.TextSize = 28
+				choice.TextColor3 = Theme.Colors.Light
+				choice.Text = tostring(index)
+				-- Contorno na cor da raridade, como o quadro.
+				local edge = Plate.Paint(choice, Plate.Slot, 14, rarityColor)
+				edge.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+				choice.Parent = row
 				choice.Position = UDim2.fromOffset((index - 1) * (CHOICE_SIZE + 10), 0)
 				choice.Size = UDim2.fromOffset(CHOICE_SIZE, CHOICE_SIZE)
-				round(choice, UDim.new(0, 14))
 				pressedBy(choice, index)
 				choices[index] = choice
 			end
@@ -435,8 +299,9 @@ function MinigameController:Start()
 		local view = kind.Create({
 			Setup = setup,
 			State = state,
-			Indicator = indicator,
+			Indicator = board.Indicator,
 			Alien = alien,
+			Species = if species then species.Id else "",
 			Choices = choices,
 			Held = function(code)
 				return held[code] ~= nil
@@ -454,14 +319,14 @@ function MinigameController:Start()
 				end
 				if word then
 					local y = if touch
-						then UDim2.new(0.5, 0, 0, PANEL_HEIGHT_TOUCH + 34)
+						then UDim2.new(0.5, 0, 0, Board.TouchHeight + 34)
 						else UDim2.new(
 							0.5,
 							0,
 							1,
-							-(PANEL_HEIGHT + if choiceRow then CHOICE_SIZE + 60 else 50)
+							-(Board.Height + if choiceRow then CHOICE_SIZE + 60 else 50)
 						)
-					popup(gui, word, if good then GREEN else RED, y, 28, WORD_SECONDS)
+					Board.Stamp(gui, word, good, y, WORD_SECONDS)
 				end
 			end,
 		})
@@ -470,14 +335,11 @@ function MinigameController:Start()
 			Kind = kind,
 			View = view,
 			Root = root,
-			Panel = panel,
-			Fill = fill,
-			Bar = bar,
-			Hint = hint,
-			Overlay = overlay,
+			Board = board,
 			StartsAt = if type(setup.StartedAt) == "number" then setup.StartedAt else 0,
 			FlashUntil = 0,
 			FlashGood = false,
+			Species = if species then species.Id else "",
 			Name = alienName,
 			Color = rarityColor,
 			Choices = choiceRow,
@@ -523,18 +385,19 @@ function MinigameController:Start()
 			elseif result == "Broken" then
 				headline = "O CABO ARREBENTOU!"
 			end
-			local detail = `<font color="#{current.Color:ToHex()}">{current.Name}</font>`
-			if type(bonus) == "number" and bonus > 0 then
-				detail ..= `  +{Format.Number(bonus)} Gosma`
-			end
-			popup(
-				gui,
-				`{headline}\n<font size="20">{detail}</font>`,
-				color,
-				UDim2.fromScale(0.5, 0.3),
-				34,
-				RESULT_SECONDS
-			)
+			local detail = if type(bonus) == "number" and bonus > 0
+				then `+{Format.Number(bonus)} Gosma`
+				elseif result == "Captured" then "Foi para a mochila."
+				else "Fica para a próxima."
+			Board.Result(gui, {
+				SpeciesId = current.Species,
+				Name = current.Name,
+				Color = current.Color,
+				Headline = headline,
+				HeadlineColor = color,
+				Detail = detail,
+				Captured = result == "Captured",
+			}, UDim2.fromScale(0.5, 0.3), RESULT_SECONDS)
 		end
 		stop()
 	end)
@@ -570,21 +433,24 @@ function MinigameController:Start()
 		if not current then
 			return
 		end
-		local shown = current.Fill.Size.X.Scale
+		local board = current.Board
+		local shown = board.Fill.Size.X.Scale
 		shown += (current.Progress - shown) * math.min(1, dt * 15)
-		current.Fill.Size = UDim2.fromScale(shown, 1)
+		board.Fill.Size = UDim2.fromScale(shown, 1)
 		local flashing = os.clock() < current.FlashUntil
-		current.Fill.BackgroundColor3 = if flashing
+		board.Fill.BackgroundColor3 = if flashing
 			then (if current.FlashGood then GREEN else RED)
 			else progressColor(shown)
-		current.Bar.BackgroundColor3 = if flashing and not current.FlashGood then RED else TRACK
+		board.Bar.BackgroundColor3 = if flashing and not current.FlashGood then RED else Plate.Slot
 
 		local now = Workspace:GetServerTimeNow()
-		current.Overlay.Visible = now < current.StartsAt + GO_SECONDS
+		board.Overlay.Visible = now < current.StartsAt + GO_SECONDS
 		if now >= current.StartsAt then
-			current.Overlay.Text = "VAI!"
-			current.Overlay.TextColor3 = GREEN
-			current.Overlay.BackgroundTransparency = 1
+			board.Overlay.Text = "VAI!"
+			board.Overlay.TextColor3 = GREEN
+			board.Overlay.BackgroundTransparency = 1
+		else
+			board.Overlay.Text = "PREPARE-SE!"
 		end
 		current.View.Step(now, dt)
 		if current.Cable then
