@@ -28,7 +28,8 @@ local PREVIEW_SHARE = 0.36
 local OPTION_HEIGHT = 70
 local SWATCH_HEIGHT = 44
 local CONFIRM_HEIGHT = 52
-local FIGURE_HEIGHT = 44
+-- Faixa do nome no pé de cada modelo; a figura fica com o resto, sem passar por cima dela.
+local NAME_HEIGHT = 18
 -- Vira a figura do relógio com a tela (que olha para -X) para a câmera.
 local WATCH_YAW = 65
 
@@ -149,8 +150,8 @@ local function build(): Screen
 		share(button.Root, index, count, OPTION_HEIGHT)
 		draw(button.Face)
 		local label = Kit.Label(button.Face, "Label", title, Theme.TextSize.Small, Colors.Text)
-		label.Position = UDim2.new(0, 2, 1, -22)
-		label.Size = UDim2.new(1, -4, 0, 20)
+		label.Position = UDim2.new(0, 2, 1, -(NAME_HEIGHT + 1))
+		label.Size = UDim2.new(1, -4, 0, NAME_HEIGHT)
 		label.TextScaled = true
 		local limit = Instance.new("UITextSizeConstraint")
 		limit.MaxTextSize = Theme.TextSize.Small
@@ -172,7 +173,7 @@ local function build(): Screen
 	-- Os relógios se distinguem pelo formato: a figura é o próprio modelo, em 3D.
 	local function watchFigure(styleId: string): (face: Frame) -> ()
 		return function(face: Frame)
-			local holder = frame(face, "Figure", UDim2.fromOffset(4, 3), UDim2.new(1, -8, 0, FIGURE_HEIGHT))
+			local holder = frame(face, "Figure", UDim2.fromOffset(4, 3), UDim2.new(1, -8, 1, -(NAME_HEIGHT + 6)))
 			holder.BackgroundTransparency = 0
 			holder.BackgroundColor3 = Plate.Slot
 			holder.BorderSizePixel = 0
