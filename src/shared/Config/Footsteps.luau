@@ -28,6 +28,25 @@ return table.freeze({
 			"rbxassetid://139482312225716",
 		}, 0.4, 1.3),
 	}),
+	-- Rastro na areia (client/Effects/SandTracks).
+	Tracks = table.freeze({
+		-- Pegadas na tela ao mesmo tempo; a mais velha é reaproveitada.
+		Max = 140,
+		HoldSeconds = 9,
+		FadeSeconds = 4,
+		Color = Color3.fromRGB(112, 74, 46),
+		Alpha = 0.45,
+		-- Altura acima do chão sólido (os discos de cor das zonas ficam um pouco acima dele).
+		Lift = 0.14,
+		Sole = table.freeze({ Width = 0.62, Length = 0.74, Offset = -0.26 }),
+		Heel = table.freeze({ Width = 0.5, Length = 0.42, Offset = 0.38 }),
+		-- Correndo: nuvem e grãos.
+		Dust = Color3.fromRGB(222, 178, 120),
+		PuffSize = 1.5,
+		Grains = 6,
+		-- Além disto da câmera não há rastro.
+		Distance = 100,
+	}),
 	-- Dentro do laboratório: uma batida seca e baixa, do próprio Roblox.
 	Floor = set("Piso", { "rbxasset://sounds/action_jump_land.mp3" }, 0.16, 1.7),
 	-- Cada passo varia o tom para não soar igual.

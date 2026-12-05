@@ -11,6 +11,7 @@ local HunterMoves = require(ReplicatedStorage.Shared.Logic.HunterMoves)
 local Gear = require(ReplicatedStorage.Shared.Visual.Gear)
 local Footsteps = require(script.Parent.Parent.Effects.Footsteps)
 local PoseLayers = require(script.Parent.Parent.Effects.PoseLayers)
+local SandTracks = require(script.Parent.Parent.Effects.SandTracks)
 local Rig = require(script.Parent.Parent.Effects.Rig)
 local PullState = require(script.Parent.Parent.State.PullState)
 
@@ -185,6 +186,7 @@ local function update(player: Player, delta: number)
 	local walk, run = HunterMoves.Weights(Config, current.Speed)
 	if covers and walk > 0.5 and HunterMoves.Stepped(before, current.Phase) then
 		Footsteps.Step(character, root, run > 0.5)
+		SandTracks.Step(character, root, run > 0.5)
 	end
 	-- Com o relógio aberto os braços são dele.
 	local armed = isArmed(player, character)

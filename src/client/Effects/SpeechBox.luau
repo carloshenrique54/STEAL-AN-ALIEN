@@ -11,6 +11,7 @@ local Accessibility = require(script.Parent.Parent.State.Accessibility)
 local Kit = require(script.Parent.Parent.UI.Kit)
 local Theme = require(script.Parent.Parent.UI.Theme)
 local Typing = require(script.Parent.Typing)
+local InstanceMemory = require(game:GetService("ReplicatedStorage").Shared.Util.InstanceMemory)
 
 local WIDTH = 310
 local HEIGHT = 84
@@ -19,7 +20,6 @@ local MAX_DISTANCE = 70
 local SpeechBox = {}
 
 local current: { [BasePart]: () -> () } = {}
-setmetatable(current :: any, { __mode = "k" })
 
 local function build(position: Vector3, text: string): (BasePart, TextLabel, Frame)
 	local holder = Instance.new("Part")
@@ -100,6 +100,7 @@ function SpeechBox.Say(alien: BasePart, position: Vector3, text: string, seconds
 		end
 	end)
 	current[alien] = close
+	InstanceMemory.Watch(current, alien)
 end
 
 return SpeechBox

@@ -1,6 +1,7 @@
 --!strict
 -- As peças móveis das lojas (atributos Motion, Group e Pivot postos pelo StallBuilder): o ímã e as
 -- lanternas balançam, iscas e orbes flutuam, anéis e pedrinhas giram e as luzes pulsam. Só visual.
+local InstanceMemory = require(game:GetService("ReplicatedStorage").Shared.Util.InstanceMemory)
 
 type Moving = {
 	Part: BasePart,
@@ -18,7 +19,7 @@ local NEEDLE = 25
 local FLOAT = 0.25
 local SPIN = 40
 
-local shops: { [Model]: { Moving } } = setmetatable({}, { __mode = "k" }) :: any
+local shops: { [Model]: { Moving } } = {}
 
 local ShopFx = {}
 
@@ -61,6 +62,7 @@ function ShopFx.Update(stall: Model, time: number)
 	if not list then
 		list = collect(stall, origin)
 		shops[stall] = list
+		InstanceMemory.Watch(shops, stall)
 	end
 	for _, moving in list :: { Moving } do
 		local part, shift = moving.Part, moving.Shift

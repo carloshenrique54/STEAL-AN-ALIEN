@@ -37,6 +37,8 @@ executados por `shared/Util/Loader`.
 - Valide transações e recompensas no servidor.
 - Balanceamento fica em `shared/Config`, não espalhado no código.
 - Lógica pura (sorteios, fórmulas de economia) fica em `shared/Logic` e ganha teste Lune.
+- Estado guardado por Instance: tabela comum + `shared/Util/InstanceMemory`, nunca chave fraca
+  (`__mode`), que apaga a entrada com o objeto vivo.
 - Comente apenas quando necessário.
 - Não substitua sistemas existentes sem analisar suas dependências.
 
@@ -240,7 +242,8 @@ executados por `shared/Util/Loader`.
   O tranco vem de `State/PullState.IsJerking`; no puxão o `MinigameController` vira o caçador para
   o alien.
 - Pegadas: `client/Effects/Footsteps` (sons em `Config/Footsteps`), no ritmo do ciclo, no lugar do
-  `Running` do Roblox. Medidor de fôlego em `client/UI/StaminaMeter`.
+  `Running` do Roblox. Rastro na areia e areia subindo na corrida em `client/Effects/SandTracks`.
+  Medidor de fôlego em `client/UI/StaminaMeter`.
 - Efeitos de ação (só visual; `Config/ActionFx`, `Logic/ActionFx`): peças em
   `client/Effects/Burst`, disparo em `Effects/Shot`, ligados pelo `ActionFxController` aos
   atributos `HuntAct`/`HuntActAt`/`HuntAim`. O ganho de Gosma é do `GosmaHudController`.

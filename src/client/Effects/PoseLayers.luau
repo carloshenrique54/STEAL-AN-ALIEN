@@ -3,6 +3,7 @@
 -- camadas rodam numa ordem fixa: a de número maior vence.
 
 local RunService = game:GetService("RunService")
+local InstanceMemory = require(game:GetService("ReplicatedStorage").Shared.Util.InstanceMemory)
 
 type Layer = { Order: number, Step: (delta: number) -> () }
 
@@ -21,7 +22,7 @@ function PoseLayers.Joint(character: Instance, partName: string, jointName: stri
 	return nil
 end
 
-local nudged: { [any]: { Base: CFrame, Written: CFrame } } = setmetatable({}, { __mode = "k" }) :: any
+local nudged: { [any]: { Base: CFrame, Written: CFrame } } = {}
 
 -- Soma `offset` à pose que a animação pôs na junta. Se ninguém a reescreveu desde o último quadro,
 -- parte da mesma base, para a soma não acumular.
@@ -30,6 +31,7 @@ function PoseLayers.Nudge(joint: any, offset: CFrame)
 	local base: CFrame = if known and joint.Transform == known.Written then known.Base else joint.Transform
 	joint.Transform = base * offset
 	nudged[joint] = { Base = base, Written = joint.Transform }
+	InstanceMemory.Watch(nudged, joint)
 end
 
 function PoseLayers.Add(order: number, step: (delta: number) -> ())

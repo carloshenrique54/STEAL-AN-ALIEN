@@ -38,6 +38,7 @@ local specs = {
 	"npcmoves",
 	"shoplayout",
 	"shoproutine",
+	"weakkeys",
 }
 
 for _, name in specs do

@@ -114,3 +114,15 @@ O usuário testou os efeitos e aprovou; faltam o facho novo, os botões de som e
 3. `/coletar` com pouco e com muito acumulado; vender um alien.
 4. Celular simulado: o "+valor" não cobre a Gosma nem a Mochila.
 5. Dois jogadores: um vê o disparo e a captura do outro.
+
+## Memória por objeto
+
+Estado guardado por Instance usa tabela comum com `shared/Util/InstanceMemory.Watch`. Tabela com
+chave fraca (`__mode = "k"`) perde a entrada com o objeto ainda vivo: foi a causa das animações dos
+mercadores "resetando" e travando (medido no Studio em 05/12/2026). Um teste barra o padrão.
+
+## Rastro na areia
+
+`client/Effects/SandTracks` (números em `Config/Footsteps.Tracks`): cada passo na areia deixa uma
+pegada que some em alguns segundos; correndo, sobe uma nuvem com grãos. Vale para todos os
+caçadores, só na tela de quem vê.

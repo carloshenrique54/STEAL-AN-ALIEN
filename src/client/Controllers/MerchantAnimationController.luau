@@ -23,6 +23,7 @@ local ShopFx = require(script.Parent.Parent.Effects.ShopFx)
 local ShopProps = require(script.Parent.Parent.Effects.ShopProps)
 local SpeechBox = require(script.Parent.Parent.Effects.SpeechBox)
 local Accessibility = require(script.Parent.Parent.State.Accessibility)
+local InstanceMemory = require(ReplicatedStorage.Shared.Util.InstanceMemory)
 
 type Keeper = {
 	Time: number,
@@ -57,7 +58,7 @@ type Keeper = {
 	Blend: number,
 }
 
-local keepers: { [Model]: Keeper } = setmetatable({}, { __mode = "k" }) :: any
+local keepers: { [Model]: Keeper } = {}
 
 local MerchantAnimationController = {}
 
@@ -107,6 +108,7 @@ local function keeperOf(model: Model, stall: Model): Keeper
 		Blend = 1,
 	}
 	keepers[model] = keeper
+	InstanceMemory.Watch(keepers, model)
 	return keeper
 end
 

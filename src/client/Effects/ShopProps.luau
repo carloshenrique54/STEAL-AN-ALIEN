@@ -1,6 +1,7 @@
 --!strict
 -- O que o mercador leva na mão enquanto cuida da loja (Config/ShopRoutines): peças soldadas na mão,
 -- só nesta tela. Os orbes do malabarismo ficam soltos no ar e são movidos quadro a quadro.
+local InstanceMemory = require(game:GetService("ReplicatedStorage").Shared.Util.InstanceMemory)
 
 type Piece = {
 	Shape: Enum.PartType?,
@@ -151,7 +152,7 @@ local PROPS: { [string]: Prop } = {
 
 local ORB_COLORS = { "#B46BFF", "#5CE1FF", "#FFD54A" }
 
-local held: { [Model]: Held } = setmetatable({}, { __mode = "k" }) :: any
+local held: { [Model]: Held } = {}
 
 local ShopProps = {}
 
@@ -221,6 +222,7 @@ function ShopProps.Show(model: Model, name: string?)
 		local parts = build(model, name)
 		if #parts > 0 then
 			held[model] = { Name = name, Parts = parts }
+			InstanceMemory.Watch(held, model)
 		end
 	end
 end
