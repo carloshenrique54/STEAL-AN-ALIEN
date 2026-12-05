@@ -1,8 +1,11 @@
 --!strict
 -- Peças do desenho de colecionável (a carta, aprovada pelo usuário): placa azul-escura, ficha,
 -- moldura na cor da coisa com um traço claro por dentro, textos que encolhem para caber, a dica do
--- BIP e a janela. A carta, o relógio, o Laboratório e a Aparência são montados com elas.
+-- BIP e a janela. A carta, o relógio, o Laboratório, a Aparência e a LOJA são montados com elas.
 
+local TweenService = game:GetService("TweenService")
+
+local Accessibility = require(script.Parent.Parent.State.Accessibility)
 local BipFace = require(script.Parent.BipFace)
 local Icons = require(script.Parent.Icons)
 local Kit = require(script.Parent.Kit)
@@ -117,6 +120,21 @@ function Plate.Words(parent: Instance, name: string, content: string, size: numb
 	fit.MinTextSize = Theme.TextSize.Tiny
 	fit.Parent = label
 	return label
+end
+
+-- O pulo de uma figura quando a compra é confirmada.
+function Plate.Pop(target: GuiObject)
+	if Accessibility.ReducedMotion() then
+		return
+	end
+	local scale = Instance.new("UIScale")
+	scale.Scale = 1.25
+	scale.Parent = target
+	local settle = TweenService:Create(scale, TweenInfo.new(0.35, Enum.EasingStyle.Back), { Scale = 1 })
+	settle:Play()
+	settle.Completed:Connect(function()
+		scale:Destroy()
+	end)
 end
 
 -- Faixas inclinadas e luzes atrás de tudo. O CanvasGroup recorta no canto da placa.

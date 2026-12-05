@@ -127,7 +127,8 @@ executados por `shared/Util/Loader`.
 - Estoque de iscas: `data.BaitStock[baitId]` (v4 do perfil), máx. `Baits.MaxStock`. A loja
   (`BaitBuy(id, qtd)`, botão LOJA/tecla B) compra pelo `BaitService` com `Logic/BaitShop.Plan`
   (puro, testado); jogar a isca consome 1 do estoque (a Comum também é grátis a cada 30 s).
-  Estoque replicado nos atributos `BaitStock_<Id>` do Player.
+  Estoque replicado nos atributos `BaitStock_<Id>` do Player. A janela (`UI/ShopWindow`) usa o
+  desenho da carta, com abas ISCAS e APARELHOS.
 - Detector (`DetectorService`, `Config/Detector`, `Logic/Detector`): atributo `DetectorRange` por
   nível; `client/Controllers/DetectorController` treme a rocha ocupada mais próxima (State Hidden)
   e bipa. Quem tem o Radar de Bolso vê o celular no canto da tela (`client/UI/Radar`, geometria

@@ -6,7 +6,6 @@
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
-local TweenService = game:GetService("TweenService")
 
 local Backpack = require(ReplicatedStorage.Shared.Config.Backpack)
 local BaseLevels = require(ReplicatedStorage.Shared.Config.BaseLevels)
@@ -24,7 +23,6 @@ local Format = require(ReplicatedStorage.Shared.Util.Format)
 local Gear = require(ReplicatedStorage.Shared.Visual.Gear)
 local WardrobeController = require(script.Parent.WardrobeController)
 local NetClient = require(script.Parent.Parent.Net.NetClient)
-local Accessibility = require(script.Parent.Parent.State.Accessibility)
 local Icons = require(script.Parent.Parent.UI.Icons)
 local Kit = require(script.Parent.Parent.UI.Kit)
 local Modal = require(script.Parent.Parent.UI.Modal)
@@ -200,18 +198,7 @@ local function row(list: Instance, name: string, order: number, color: Color3): 
 		end,
 		Bought = function(line: string)
 			say(line)
-			if Accessibility.ReducedMotion() then
-				return
-			end
-			local scale = Instance.new("UIScale")
-			scale.Scale = 1.25
-			scale.Parent = art
-			local settle =
-				TweenService:Create(scale, TweenInfo.new(0.35, Enum.EasingStyle.Back), { Scale = 1 })
-			settle:Play()
-			settle.Completed:Connect(function()
-				scale:Destroy()
-			end)
+			Plate.Pop(art)
 		end,
 	}
 end

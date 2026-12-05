@@ -14,6 +14,7 @@ local Workspace = game:GetService("Workspace")
 local Config = require(ReplicatedStorage.Shared.Config.Encounter)
 local Rarities = require(ReplicatedStorage.Shared.Config.Rarities)
 local Species = require(ReplicatedStorage.Shared.Config.Species)
+local Format = require(ReplicatedStorage.Shared.Util.Format)
 
 local AlienPuppet = require(script.Parent.Parent.Effects.AlienPuppet)
 local HidePlayers = require(script.Parent.Parent.Effects.HidePlayers)
@@ -139,7 +140,7 @@ local function buildScreen(speciesId: string): ScreenGui
 	stroke.Thickness = 3
 	stroke.Parent = card
 
-	text(card, `NOVO ALIEN! · {string.upper(rarity.DisplayName)}`, Color3.fromHex(rarity.Color), 8, 18)
+	text(card, `NOVO ALIEN! · {Format.Upper(rarity.DisplayName)}`, Color3.fromHex(rarity.Color), 8, 18)
 	text(card, species.DisplayName, Color3.new(1, 1, 1), 28, 40)
 	text(card, Config.Tips[species.Behavior] or "", Theme.Colors.Accent, 72, 18)
 	text(card, "toque para pular", Color3.fromRGB(160, 170, 195), 95, 13)

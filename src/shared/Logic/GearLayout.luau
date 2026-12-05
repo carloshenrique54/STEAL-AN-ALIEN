@@ -218,6 +218,34 @@ local figures: { [string]: Figure } = {
 			ball("Light", "Glow", 0.24, { 0.8, 0.98, 0.3 }),
 		},
 	},
+	-- Pote de isca; a cor de verdade é a de cada isca.
+	Bait = {
+		Color = "#FFD21F",
+		Parts = {
+			tube("Foot", "Dark", "Y", 0.22, 1.5, { 0, -1.05, 0 }),
+			tube("Jar", "Glass", "Y", 1.6, 1.4, { 0, -0.14, 0 }),
+			ball("Lure", "Glow", 0.86, { 0, -0.38, 0 }),
+			ball("Bit", "Main", 0.4, { 0.26, 0.24, -0.2 }),
+			ball("Speck", "Main", 0.26, { -0.3, 0.14, -0.24 }),
+			tube("Lid", "Metal", "Y", 0.3, 1.55, { 0, 0.8, 0 }),
+			tube("Cap", "Main", "Y", 0.24, 0.8, { 0, 1.06, 0 }),
+			ball("Knob", "Dark", 0.3, { 0, 1.28, 0 }),
+		},
+	},
+	-- O Radar de Bolso: um celular de caçador.
+	Radar = {
+		Color = "#7CFF6B",
+		Parts = {
+			block("Case", "Dark", { 1.5, 2.3, 0.35 }, { 0, -0.1, 0 }),
+			block("Screen", "Metal", { 1.2, 1.35, 0.06 }, { 0, 0.18, -0.19 }),
+			tube("Dial", "Dark", "Z", 0.08, 1.05, { 0, 0.18, -0.2 }),
+			ball("Center", "Glow", 0.18, { 0, 0.18, -0.26 }),
+			ball("Blip", "Glow", 0.24, { 0.28, 0.42, -0.26 }),
+			block("Button", "Main", { 0.6, 0.24, 0.1 }, { 0, -0.88, -0.2 }),
+			tube("Antenna", "Metal", "Y", 0.45, 0.14, { 0.45, 1.25, 0 }),
+			ball("Tip", "Glow", 0.26, { 0.45, 1.5, 0 }),
+		},
+	},
 	-- A cor de verdade é a da cerca da zona.
 	Credential = {
 		Color = "#4FA8FF",

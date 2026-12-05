@@ -343,7 +343,7 @@ function MinigameController:Start()
 		nameLabel.TextColor3 = rarityColor
 		nameLabel.TextXAlignment = Enum.TextXAlignment.Left
 		nameLabel.Size = UDim2.new(0.65, 0, 0, 18)
-		local tag = label(inner, "Rarity", string.upper(rarityName), 6, 16)
+		local tag = label(inner, "Rarity", Format.Upper(rarityName), 6, 16)
 		tag.TextColor3 = rarityColor
 		tag.TextXAlignment = Enum.TextXAlignment.Right
 		tag.Position = UDim2.new(0.65, 0, 0, 6)

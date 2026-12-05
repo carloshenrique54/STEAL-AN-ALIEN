@@ -3,6 +3,7 @@
 local Check = require("./lib/Check")
 local Backpack = require("../src/shared/Config/Backpack")
 local Config = require("../src/shared/Config/Loadout")
+local Gadgets = require("../src/shared/Config/Gadgets")
 local Upgrades = require("../src/shared/Config/Upgrades")
 local GearLayout = require("../src/shared/Logic/GearLayout")
 local Logic = require("../src/shared/Logic/Loadout")
@@ -60,7 +61,10 @@ return function()
 	end
 
 	-- Figuras do relógio: toda melhoria tem a sua (Arpão e Mochila usam o modelo do jogador).
-	local needed = { "Base", "Credential" }
+	local needed = { "Base", "Credential", "Bait" }
+	for _, gadget in Gadgets.List do
+		table.insert(needed, gadget.Id)
+	end
 	for _, kind in Upgrades.List do
 		if kind.Id ~= "Harpoon" and kind.Id ~= "Backpack" then
 			table.insert(needed, kind.Id)

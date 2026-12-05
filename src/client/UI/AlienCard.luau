@@ -135,7 +135,7 @@ local function rarityChip(sheet: Frame, speciesId: string): Frame
 	local chip = box(sheet, "Rarity", 10, 10, 196, 30)
 	plate(chip, SLOT, 15, Color3.fromHex(rarity.Color), Theme.Stroke.Thin)
 	shape(chip, 22, 15, 12, 12, Colors.Light, 0, 0, 45)
-	local text = words(chip, "Label", string.upper(rarity.DisplayName), 18, Colors.Light)
+	local text = words(chip, "Label", Format.Upper(rarity.DisplayName), 18, Colors.Light)
 	placed(text, 42, 4, 146, 22)
 	Kit.Inked(text)
 	return chip

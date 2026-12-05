@@ -44,8 +44,15 @@ moderno e fofo, com o personagem olhando para ele e a tela saindo como holograma
 
 ## Falta
 
-- LOJA em prateleira com figuras; mercadores, mutação, base cheia e ganhos offline no desenho novo.
+Nesta ordem:
+
+- Telas de captura (quadro do puxão, os 6 desafios, acerto, erro e resultado, botões do toque).
+- Mercadores, mutação, base cheia e ganhos offline no desenho novo.
 - Tela inicial (JOGAR) e a janela de Configurações dela.
+- Depois: VFX e animações.
+
+Feito depois: a LOJA virou prateleira (abas ISCAS e APARELHOS, figuras 3D) e as raridades passaram
+a aparecer em português.
 
 ## Roteiro de teste
 
@@ -62,4 +69,5 @@ Ainda não testado:
 6. Camiseta no topo do Laboratório (aba RELÓGIO: modelos e cores): Aparência, trocar e confirmar. `/resetdados` e JOGAR para a
    escolha obrigatória.
 7. `/tutorial reiniciar`: o BIP sai do pulso; jogar até o fim e ver o convite com ABRIR.
+9. LOJA (B): comprar 1 e 5, tocar numa isca, aba APARELHOS.
 8. Simulador de celular: botões LOJA e RELÓGIO, altura das janelas e rolagem.
