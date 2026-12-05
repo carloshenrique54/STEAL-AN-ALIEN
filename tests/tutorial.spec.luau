@@ -28,10 +28,13 @@ return function()
 	)
 	local desert = Zones.ById.Desert
 	Check.that(
-		Config.MoundRadius > desert.InnerRadius and Config.MoundRadius < desert.OuterRadius,
+		Config.MoundRadius > desert.Inner.Radius + 30 and Config.MoundRadius < desert.Outer.Radius - 45,
 		"montinhos no Deserto"
 	)
-	Check.that(Config.MoundRadius > Plots.RingRadius + Plots.Size / 2, "montinhos fora dos terrenos")
+	Check.that(
+		Config.MoundRadius < Plots.RingRadius - Plots.Size / 2 - 40,
+		"montinhos na frente dos terrenos"
+	)
 	Check.that(Config.MutationUnlockSeconds == 300, "mutação grátis aos 5 min")
 	Check.that(Mutations.ById[Config.FreeMutation].Id == "Radioativo", "a grátis é Radioativo")
 	Check.that(Economy.OfflineEarningsFraction == 0.5, "offline rende 50%")

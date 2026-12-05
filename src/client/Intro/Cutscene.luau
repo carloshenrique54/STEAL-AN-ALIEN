@@ -520,7 +520,7 @@ local function buildScenes(
 			sound(1.1 + #beams * 0.08, 0.35)
 		end
 		local outward = Vector3.new(own.X, 0, own.Z).Unit
-		local high = outward * 470 + Vector3.new(0, ground + 380, 0)
+		local high = outward * 780 + Vector3.new(0, ground + 560, 0)
 		local p = ease(inside / 3.5)
 		-- Sobe primeiro e só depois se afasta, para não atravessar as paredes.
 		local from = inLab:Lerp(high, p) + Vector3.new(0, 60 * math.sin(p * math.pi), 0)

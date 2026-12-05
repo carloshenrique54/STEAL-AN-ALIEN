@@ -1,15 +1,18 @@
 --!strict
--- Zonas cercadas: vende as credenciais e monta as paredes de energia. A parede é sólida para
--- todos; o cliente a abre para quem tem a credencial (ZoneFenceController). Como a física do
--- personagem roda no cliente, o servidor ainda devolve quem aparecer do lado de dentro sem ela.
+-- Zonas cercadas: vende as credenciais, monta as cercas com os portões e diz quem está onde não
+-- pode. A cerca é sólida para todos; os vãos dos portões ficam abertos a qualquer um, e quem
+-- entra sem a credencial é assunto do GuardService.
 -- Credenciais replicadas ao dono nos atributos Credential_<ZoneId> do Player.
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Workspace = game:GetService("Workspace")
 
+local Intrusion = require(ReplicatedStorage.Shared.Config.Intrusion)
 local Plots = require(ReplicatedStorage.Shared.Config.Plots)
 local Zones = require(ReplicatedStorage.Shared.Config.Zones)
+local FenceLayout = require(ReplicatedStorage.Shared.Logic.FenceLayout)
+local Shape = require(ReplicatedStorage.Shared.Logic.Shape)
 local ZoneAccess = require(ReplicatedStorage.Shared.Logic.ZoneAccess)
 local Format = require(ReplicatedStorage.Shared.Util.Format)
 local Types = require(ReplicatedStorage.Shared.Types)
@@ -17,25 +20,20 @@ local CurrencyService = require(script.Parent.CurrencyService)
 local DataService = require(script.Parent.DataService)
 local NetServer = require(script.Parent.Parent.Net.NetServer)
 
-local CHECK_SECONDS = 0.2
-local PUSH_MARGIN = 4
-local NOTICE_COOLDOWN = 3
--- Quem anda não passa da parede; só é devolvido quem estiver isto além dela (trapaça).
-local BREACH_TOLERANCE = 3
--- Distância do lado de fora em que o jogador barrado recebe o aviso.
-local NOTICE_DISTANCE = 4
 -- Alta o bastante para não ser pulada, nem de cima de uma rocha.
 local FENCE_HEIGHT = 16
 -- Fina de propósito: com espessura, as laterais dos pedaços aparecem através do painel como
 -- faixas escuras e a parede deixa de parecer uma peça só.
 local FENCE_THICKNESS = 0.1
 local FENCE_TRANSPARENCY = 0.45
--- Filetes neon contínuos no topo e no pé, que fecham o anel.
+local BARRIER_TRANSPARENCY = 0.78
+-- Filetes neon contínuos no topo e no pé, que fecham a volta.
 local RAIL_SIZE = 0.6
 local SEGMENT_LENGTH = 12
-local SIGNS_PER_FENCE = 8
+local PILLAR_SIZE = 2.6
+local PILLAR_COLOR = Color3.fromRGB(88, 96, 120)
+local ALARM_COLOR = Color3.fromRGB(255, 59, 78)
 
-local lastNotice: { [Player]: number } = {}
 -- Cercas derrubadas por um evento: passa quem quiser, mas caçar continua exigindo a credencial.
 local opened: { [string]: boolean? } = {}
 local fences: Folder? = nil
@@ -70,11 +68,35 @@ function ZoneService:CanHunt(player: Player, zoneId: string): boolean
 	return data ~= nil and zone ~= nil and ZoneAccess.CanEnter(zone, data.Credentials)
 end
 
-local function addSign(part: BasePart, text: string, color: Color3)
+-- Zona restrita em que o jogador está agora sem poder (nil = está onde pode, ou caído).
+function ZoneService:TrespassOf(player: Player): Zones.Zone?
+	local data = DataService:GetData(player)
+	local character = player.Character
+	local humanoid = character and character:FindFirstChildOfClass("Humanoid")
+	local root = character and character:FindFirstChild("HumanoidRootPart")
+	if not data or not humanoid or humanoid.Health <= 0 or not root or not root:IsA("BasePart") then
+		return nil
+	end
+	local passable = data.Credentials
+	if next(opened) then
+		passable = table.clone(passable)
+		for zoneId in opened do
+			passable[zoneId] = true
+		end
+	end
+	local x, z = root.Position.X, root.Position.Z
+	local angle = math.atan2(z, x)
+	local found = ZoneAccess.Trespass(Zones.List :: any, passable, math.sqrt(x * x + z * z), function(zone)
+		return Shape.Radius(zone.Outer, angle) - Intrusion.Tolerance
+	end)
+	return if found then Zones.ById[found.Id] else nil
+end
+
+local function addSign(part: BasePart, text: string, color: Color3, height: number, width: number)
 	local gui = Instance.new("BillboardGui")
 	gui.Name = "Sign"
-	gui.Size = UDim2.fromOffset(220, 44)
-	gui.StudsOffset = Vector3.new(0, FENCE_HEIGHT / 2 + 3, 0)
+	gui.Size = UDim2.fromOffset(width, 44)
+	gui.StudsOffset = Vector3.new(0, height, 0)
 	gui.MaxDistance = 220
 	local label = Instance.new("TextLabel")
 	label.Size = UDim2.fromScale(1, 1)
@@ -88,99 +110,123 @@ local function addSign(part: BasePart, text: string, color: Color3)
 	gui.Parent = part
 end
 
+local function newPart(model: Model, name: string, size: Vector3, at: CFrame, color: Color3): Part
+	local part = Instance.new("Part")
+	part.Name = name
+	part.Anchored = true
+	part.CanCollide = false
+	part.CanQuery = false
+	part.CanTouch = false
+	part.CastShadow = false
+	part.Material = Enum.Material.SmoothPlastic
+	part.Color = color
+	part.Size = size
+	part.CFrame = at
+	part.Parent = model
+	return part
+end
+
+-- Quadro de um vão reto entre A e B, com o eixo X ao longo dele.
+local function spanFrame(ax: number, az: number, bx: number, bz: number): (CFrame, number)
+	local middle = Vector3.new((ax + bx) / 2, Plots.GroundY + FENCE_HEIGHT / 2, (az + bz) / 2)
+	local along = Vector3.new(bx - ax, 0, bz - az)
+	local length = along.Magnitude
+	local right = along / length
+	return CFrame.fromMatrix(middle, right, Vector3.yAxis), length
+end
+
+local function buildSegment(model: Model, segment: FenceLayout.Segment, color: Color3): Part
+	local frame, length = spanFrame(segment.AX, segment.AZ, segment.BX, segment.BZ)
+	local part = newPart(model, "Segment", Vector3.new(length, FENCE_HEIGHT, FENCE_THICKNESS), frame, color)
+	-- Só vale quando o cliente abre a parede; sólida, o HarpoonService a ignora no raio.
+	part.CanCollide = true
+	-- Abaixo de 0,25 a câmera padrão tentaria se esconder da parede.
+	part.Transparency = FENCE_TRANSPARENCY
+	for _, offset in { FENCE_HEIGHT / 2, RAIL_SIZE / 2 - FENCE_HEIGHT / 2 } do
+		-- A sobra fecha a fresta do lado de fora entre dois pedaços em ângulo.
+		local rail = newPart(
+			model,
+			"Rail",
+			Vector3.new(length + 0.02, RAIL_SIZE, RAIL_SIZE),
+			frame + Vector3.new(0, offset, 0),
+			color
+		)
+		rail.Material = Enum.Material.Neon
+	end
+	return part
+end
+
+local function buildGate(model: Model, zone: Zones.Zone, gate: FenceLayout.Gate, color: Color3)
+	local frame, length = spanFrame(gate.AX, gate.AZ, gate.BX, gate.BZ)
+	local top = FENCE_HEIGHT / 2 + 1.5
+	for _, side in { -1, 1 } do
+		local pillar = newPart(
+			model,
+			"GatePillar",
+			Vector3.new(PILLAR_SIZE, FENCE_HEIGHT + 3, PILLAR_SIZE),
+			frame * CFrame.new(side * (length / 2 + PILLAR_SIZE / 2), 1.5, 0),
+			PILLAR_COLOR
+		)
+		pillar.CanCollide = true
+		local lamp = newPart(
+			model,
+			"GateLamp",
+			Vector3.one * 1.8,
+			pillar.CFrame * CFrame.new(0, (FENCE_HEIGHT + 3) / 2 + 0.9, 0),
+			ALARM_COLOR
+		)
+		lamp.Shape = Enum.PartType.Ball
+		lamp.Material = Enum.Material.Neon
+	end
+	local lintel = newPart(
+		model,
+		"GateLintel",
+		Vector3.new(length + PILLAR_SIZE * 2, 1.6, 1.6),
+		frame * CFrame.new(0, top, 0),
+		PILLAR_COLOR
+	)
+	addSign(
+		lintel,
+		`ÁREA RESTRITA · {zone.CredentialName} ({Format.Number(zone.CredentialCost or 0)})`,
+		color,
+		4,
+		320
+	)
+	-- A cortina de energia do vão: atravessa-se andando.
+	local barrier =
+		newPart(model, "GateBarrier", Vector3.new(length, FENCE_HEIGHT, FENCE_THICKNESS), frame, color)
+	barrier.Material = Enum.Material.Neon
+	barrier.Transparency = BARRIER_TRANSPARENCY
+end
+
 local function buildFence(zone: Zones.Zone, folder: Folder)
 	local color = Color3.fromHex(zone.FenceColor or "#FFFFFF")
 	local model = Instance.new("Model")
 	model.Name = zone.Id
 	-- Com StreamingEnabled, a parede precisa existir no cliente antes de o jogador chegar.
 	model.ModelStreamingMode = Enum.ModelStreamingMode.Persistent
-	local count = math.ceil(2 * math.pi * zone.OuterRadius / SEGMENT_LENGTH)
-	local length = 2 * zone.OuterRadius * math.tan(math.pi / count)
-	local signEvery = math.max(1, count // SIGNS_PER_FENCE)
-	for index = 0, count - 1 do
-		local angle = index / count * 2 * math.pi
-		local position = Vector3.new(
-			math.cos(angle) * zone.OuterRadius,
-			Plots.GroundY + FENCE_HEIGHT / 2,
-			math.sin(angle) * zone.OuterRadius
-		)
-		local part = Instance.new("Part")
-		part.Name = "Segment"
-		part.Anchored = true
-		part.CanCollide = true
-		-- Só vale quando o cliente abre a parede; sólida, o HarpoonService a ignora no raio.
-		part.CanQuery = false
-		part.CanTouch = false
-		part.Material = Enum.Material.SmoothPlastic
-		part.Color = color
-		-- Abaixo de 0,25 a câmera padrão tentaria se esconder da parede.
-		part.Transparency = FENCE_TRANSPARENCY
-		part.CastShadow = false
-		part.Size = Vector3.new(length, FENCE_HEIGHT, FENCE_THICKNESS)
-		part.CFrame = CFrame.lookAt(position, Vector3.new(0, position.Y, 0))
-		part.Parent = model
-		if index % signEvery == 0 then
-			addSign(part, `{zone.CredentialName} ({Format.Number(zone.CredentialCost or 0)})`, color)
-		end
-		for _, offset in { FENCE_HEIGHT / 2, RAIL_SIZE / 2 - FENCE_HEIGHT / 2 } do
-			local rail = Instance.new("Part")
-			rail.Name = "Rail"
-			rail.Anchored = true
-			rail.CanCollide = false
-			rail.CanQuery = false
-			rail.CanTouch = false
-			rail.Material = Enum.Material.Neon
-			rail.Color = color
-			rail.CastShadow = false
-			-- A sobra fecha a fresta do lado de fora entre dois pedaços em ângulo.
-			rail.Size = Vector3.new(length + 0.02, RAIL_SIZE, RAIL_SIZE)
-			rail.CFrame = part.CFrame + Vector3.new(0, offset, 0)
-			rail.Parent = model
-		end
-	end
-	model.Parent = folder
-end
-
-local function enforce(player: Player)
-	local data = DataService:GetData(player)
-	local character = player.Character
-	local root = character and character:FindFirstChild("HumanoidRootPart")
-	if not data or not character or not root or not root:IsA("BasePart") then
-		return
-	end
-	local position = root.Position
-	local radius = math.sqrt(position.X * position.X + position.Z * position.Z)
-	local passable = data.Credentials
-	if next(opened) then
-		passable = table.clone(passable)
-		for zoneId in opened do
-			passable[zoneId] = true
-		end
-	end
-	local breached = ZoneAccess.BlockingRadius(Zones.List, passable, radius + BREACH_TOLERANCE)
-	if breached then
-		local x, z = ZoneAccess.PushOut(position.X, position.Z, breached, PUSH_MARGIN)
-		root.AssemblyLinearVelocity = Vector3.zero
-		character:PivotTo(root.CFrame.Rotation + Vector3.new(x, position.Y, z))
-	end
-	local fence = breached or ZoneAccess.BlockingRadius(Zones.List, passable, radius - NOTICE_DISTANCE)
-	if not fence then
-		return
-	end
-
-	local now = os.clock()
-	if now - (lastNotice[player] or 0) >= NOTICE_COOLDOWN then
-		lastNotice[player] = now
-		for _, zone in Zones.List do
-			if zone.OuterRadius == fence and zone.CredentialCost then
-				NetServer.Send(
-					player,
-					"Notice",
-					`{zone.DisplayName}: precisa da {zone.CredentialName} (compre no Laboratório).`
+	local fence = FenceLayout.Build(function(angle)
+		return Shape.Radius(zone.Outer, angle)
+	end, Zones.GateDegrees, Zones.GateWidth, SEGMENT_LENGTH)
+	for _, arc in fence.Arcs do
+		for index, segment in arc do
+			local part = buildSegment(model, segment, color)
+			-- Uma placa no meio de cada trecho entre dois portões.
+			if index == math.ceil(#arc / 2) then
+				addSign(
+					part,
+					`{zone.CredentialName} ({Format.Number(zone.CredentialCost or 0)})`,
+					color,
+					FENCE_HEIGHT / 2 + 3,
+					220
 				)
 			end
 		end
 	end
+	for _, gate in fence.Gates do
+		buildGate(model, zone, gate, color)
+	end
+	model.Parent = folder
 end
 
 local function onBuy(player: Player, ...: any)
@@ -211,9 +257,6 @@ end
 
 function ZoneService:Init()
 	DataService.ProfileLoaded:Connect(sync)
-	Players.PlayerRemoving:Connect(function(player)
-		lastNotice[player] = nil
-	end)
 end
 
 function ZoneService:Start()
@@ -230,11 +273,10 @@ function ZoneService:Start()
 		markFence(zoneId)
 	end
 	NetServer.On("CredentialBuy", onBuy)
-
-	while true do
-		task.wait(CHECK_SECONDS)
-		for _, player in Players:GetPlayers() do
-			enforce(player)
+	for _, player in Players:GetPlayers() do
+		local data = DataService:GetData(player)
+		if data then
+			sync(player, data)
 		end
 	end
 end

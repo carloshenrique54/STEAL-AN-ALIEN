@@ -61,8 +61,9 @@ return function()
 		HomeX = 226,
 		HomeY = 1.5,
 		HomeZ = 0,
-		InnerRadius = 130,
-		OuterRadius = 230,
+		Limits = function()
+			return 130, 230
+		end,
 		EmergedAt = 100,
 		ClaimedAt = nil,
 	}

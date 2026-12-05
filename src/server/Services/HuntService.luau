@@ -20,6 +20,7 @@ local Workspace = game:GetService("Workspace")
 local Baits = require(ReplicatedStorage.Shared.Config.Baits)
 local FleeConfig = require(ReplicatedStorage.Shared.Config.Flee)
 local Hunt = require(ReplicatedStorage.Shared.Config.Hunt)
+local Map = require(ReplicatedStorage.Shared.Config.Map)
 local Mutations = require(ReplicatedStorage.Shared.Config.Mutations)
 local Plots = require(ReplicatedStorage.Shared.Config.Plots)
 local Rarities = require(ReplicatedStorage.Shared.Config.Rarities)
@@ -27,8 +28,10 @@ local Species = require(ReplicatedStorage.Shared.Config.Species)
 local Tutorial = require(ReplicatedStorage.Shared.Config.Tutorial)
 local Zones = require(ReplicatedStorage.Shared.Config.Zones)
 local Flee = require(ReplicatedStorage.Shared.Logic.Flee)
+local MapLayout = require(ReplicatedStorage.Shared.Logic.MapLayout)
 local Production = require(ReplicatedStorage.Shared.Logic.Production)
 local RarityRoll = require(ReplicatedStorage.Shared.Logic.RarityRoll)
+local Shape = require(ReplicatedStorage.Shared.Logic.Shape)
 local SpotPlacement = require(ReplicatedStorage.Shared.Logic.SpotPlacement)
 local AlienModel = require(script.Parent.Parent.Aliens.AlienModel)
 
@@ -70,6 +73,9 @@ local ROCK_COLOR = Color3.fromRGB(176, 120, 84)
 local MOUND_SIZE = Vector3.new(8, 3, 8)
 local MOUND_COLOR = Color3.fromRGB(255, 212, 128)
 local EMERGE_DISTANCE = 6
+
+-- Morros e dunas: nenhum esconderijo nasce em cima nem encostado.
+local keepOuts = MapLayout.KeepOuts(Map)
 
 local spots: { [number]: Spot } = {}
 local spotCount = 0
@@ -159,13 +165,18 @@ local function createSpot(zone: Zones.Zone): Spot?
 
 	local point: SpotPlacement.Point? = nil
 	for _ = 1, Hunt.PlacementAttempts do
+		local u1, u2 = math.random(), math.random()
+		local angle = u2 * 2 * math.pi
 		local candidate = SpotPlacement.RandomPointInAnnulus(
-			zone.InnerRadius,
-			zone.OuterRadius,
-			math.random(),
-			math.random()
+			Shape.Radius(zone.Inner, angle),
+			Shape.Radius(zone.Outer, angle),
+			u1,
+			u2
 		)
-		if SpotPlacement.IsFarEnough(points, candidate, Hunt.MinSpotSpacing) then
+		if
+			SpotPlacement.IsFarEnough(points, candidate, Hunt.MinSpotSpacing)
+			and SpotPlacement.IsClear(keepOuts, candidate)
+		then
 			point = candidate
 			break
 		end
@@ -281,8 +292,7 @@ local function releaseAlien(spot: Spot, speciesId: string, x: number, z: number,
 		HomeX = x,
 		HomeY = Plots.GroundY + AlienModel.Size / 2,
 		HomeZ = z,
-		InnerRadius = zone.InnerRadius,
-		OuterRadius = zone.OuterRadius,
+		Limits = Shape.Band(zone.Inner, zone.Outer),
 		EmergedAt = Workspace:GetServerTimeNow(),
 		ClaimedAt = nil,
 	}

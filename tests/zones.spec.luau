@@ -2,6 +2,7 @@
 
 local Check = require("./lib/Check")
 local Hunt = require("../src/shared/Config/Hunt")
+local Shape = require("../src/shared/Logic/Shape")
 local ZoneAccess = require("../src/shared/Logic/ZoneAccess")
 local Zones = require("../src/shared/Config/Zones")
 
@@ -31,20 +32,34 @@ return function()
 	Check.that(ZoneAccess.CanEnter(desert, none), "todos entram no deserto")
 	Check.that(not ZoneAccess.CanEnter(canyon, none) and ZoneAccess.CanEnter(canyon, blue), "cânion")
 
-	Check.that(ZoneAccess.BlockingRadius(Zones.List, none, 300) == nil, "anel das bases é livre")
-	Check.that(ZoneAccess.BlockingRadius(Zones.List, none, 200) == 230, "barrado no cânion")
-	Check.that(ZoneAccess.BlockingRadius(Zones.List, none, 50) == 230, "no meio, vale a cerca de fora")
-	Check.that(ZoneAccess.BlockingRadius(Zones.List, blue, 200) == nil, "com a Azul anda no cânion")
-	Check.that(ZoneAccess.BlockingRadius(Zones.List, blue, 120) == nil, "entre as cercas é livre com a Azul")
-	Check.that(ZoneAccess.BlockingRadius(Zones.List, blue, 100) == 110, "Azul não entra na cratera")
-	Check.that(ZoneAccess.BlockingRadius(Zones.List, all, 0) == nil, "com as duas entra em tudo")
+	local function trespass(owned: { [string]: boolean }, radius: number): string?
+		local zone = ZoneAccess.Trespass(Zones.List, owned, radius, function(of)
+			return of.Outer.Radius
+		end)
+		return if zone then zone.Id else nil
+	end
+	Check.that(trespass(none, 400) == nil, "o Deserto é livre")
+	Check.that(trespass(none, 200) == "Canyon", "no Cânion sem credencial")
+	Check.that(trespass(none, 50) == "Canyon", "no meio, vale a cerca de fora")
+	Check.that(trespass(blue, 200) == nil, "com a Azul anda no Cânion")
+	Check.that(trespass(blue, 130) == nil, "entre as cercas é livre com a Azul")
+	Check.that(trespass(blue, 100) == "Crater", "a Azul não abre a Cratera")
+	Check.that(trespass(all, 0) == nil, "com as duas entra em tudo")
 
-	local x, z = ZoneAccess.PushOut(100, 0, 230, 4)
-	Check.that(math.abs(x - 234) < 1e-6 and math.abs(z) < 1e-6, "empurra para fora na mesma direção")
-	x, z = ZoneAccess.PushOut(-30, 40, 110, 4)
-	Check.that(math.abs(math.sqrt(x * x + z * z) - 114) < 1e-6 and x < 0 and z > 0, "diagonal")
-	x, z = ZoneAccess.PushOut(0, 0, 110, 4)
-	Check.that(math.abs(x - 114) < 1e-6, "no centro exato escolhe uma direção")
+	-- Contornos irregulares.
+	local circle = { Radius = 100 }
+	Check.that(Shape.Radius(circle, 1.7) == 100, "sem ondas é um círculo")
+	local star = { Radius = 100, Waves = { { Lobes = 4, Amplitude = 10, Degrees = 45 } } }
+	Check.near(Shape.Radius(star, math.rad(45)), 110, "barriga no ângulo pedido")
+	Check.near(Shape.Radius(star, math.rad(0)), 90, "cintura no meio")
+	local low, high = Shape.Bounds(star)
+	Check.that(math.abs(low - 90) < 0.01 and math.abs(high - 110) < 0.01, "menor e maior raio")
+	Check.that(Shape.Depth(star, 50, 50) > 0 and Shape.Depth(star, 100, 0) < 0, "dentro e fora")
+	local x, z = Shape.Point(star, math.rad(90), 5)
+	Check.that(math.abs(math.sqrt(x * x + z * z) - 95) < 1e-6, "ponto do contorno afastado")
+
+	local from, to = Shape.Band(circle, star)(math.rad(45))
+	Check.that(from == 100 and math.abs(to - 110) < 1e-6, "faixa entre dois contornos")
 
 	Check.that(ZoneAccess.PurchaseBlock(canyon, none) == nil, "pode comprar a Azul")
 	Check.that(ZoneAccess.PurchaseBlock(canyon, blue) == "Owned", "já tem")

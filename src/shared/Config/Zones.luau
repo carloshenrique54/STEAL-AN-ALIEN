@@ -1,15 +1,19 @@
 --!strict
--- Zonas de caçada (GDD seção 9): círculos concêntricos em volta do centro do mapa.
--- A Cratera fica no meio, o Cânion entre o centro e o anel de bases (raio 300, ver Plots)
--- e o Deserto fora do anel. MaxRarity: sorteio acima disso vira a própria MaxRarity.
--- Zona com CredentialCost é cercada: sem a credencial, ninguém entra no disco de raio
--- OuterRadius. Requires = credencial que precisa ser comprada antes.
+-- Zonas de caçada (GDD seção 9), uma dentro da outra em volta do centro do mapa: a Cratera no
+-- meio, o Cânion em volta dela e o Deserto até a frente das bases (ver Plots). Os contornos são
+-- irregulares (Logic/Shape). MaxRarity: sorteio acima disso vira a própria MaxRarity.
+-- Zona com CredentialCost é cercada e tem portões: quem entra sem a credencial dispara o alarme
+-- (Config/Intrusion). Requires = credencial que precisa ser comprada antes.
+
+-- Mesmo formato de Logic/Shape (declarado aqui para a Config não depender de módulos).
+export type Wave = { Lobes: number, Amplitude: number, Degrees: number }
+export type Profile = { Radius: number, Waves: { Wave }? }
 
 export type Zone = {
 	Id: string,
 	DisplayName: string,
-	InnerRadius: number,
-	OuterRadius: number,
+	Inner: Profile,
+	Outer: Profile,
 	MaxRarity: string,
 	Active: boolean,
 	-- Quantos esconderijos a zona mantém (a soma não passa de Hunt.MaxSpots).
@@ -21,12 +25,25 @@ export type Zone = {
 	FenceColor: string?,
 }
 
+local function profile(radius: number, waves: { Wave }?): Profile
+	return table.freeze({ Radius = radius, Waves = waves })
+end
+
+local function wave(lobes: number, amplitude: number, degrees: number): Wave
+	return table.freeze({ Lobes = lobes, Amplitude = amplitude, Degrees = degrees })
+end
+
+local craterWaves = table.freeze({ wave(3, 8, 20), wave(5, 5, 70) })
+local canyonWaves = table.freeze({ wave(3, 13, 250), wave(5, 8, 15) })
+
 local list: { Zone } = {
 	{
 		Id = "Desert",
 		DisplayName = "Deserto Rachado",
-		InnerRadius = 380,
-		OuterRadius = 700,
+		-- Começa 44 studs depois da cerca do Cânion: no meio ficam as dunas.
+		Inner = profile(284, canyonWaves),
+		-- Recua diante de cada base (ângulos múltiplos de 45°) e avança entre elas.
+		Outer = profile(500, table.freeze({ wave(8, -45, 0), wave(3, 6, 40) })),
 		MaxRarity = "Rare",
 		Active = true,
 		Spots = 22,
@@ -34,8 +51,9 @@ local list: { Zone } = {
 	{
 		Id = "Canyon",
 		DisplayName = "Cânion do Impacto",
-		InnerRadius = 130,
-		OuterRadius = 230,
+		-- Depois da borda de pedra da Cratera (Config/Map.Rim).
+		Inner = profile(136, craterWaves),
+		Outer = profile(240, canyonWaves),
 		MaxRarity = "Legendary",
 		Active = true,
 		Spots = 12,
@@ -47,8 +65,8 @@ local list: { Zone } = {
 		Id = "Crater",
 		DisplayName = "Cratera do OVNI",
 		-- No meio está a nave cravada (Config/Map.Wreck).
-		InnerRadius = 30,
-		OuterRadius = 110,
+		Inner = profile(30),
+		Outer = profile(112, craterWaves),
 		MaxRarity = "Secret",
 		Active = true,
 		Spots = 6,
@@ -67,4 +85,8 @@ end
 return table.freeze({
 	List = table.freeze(list),
 	ById = table.freeze(byId),
+	-- Os 4 portões de cada cerca, entre as bases: nenhuma fica mais longe de um portão que as
+	-- outras. As entradas da borda da Cratera ficam nos mesmos ângulos.
+	GateDegrees = table.freeze({ 22.5, 112.5, 202.5, 292.5 }),
+	GateWidth = 26,
 })

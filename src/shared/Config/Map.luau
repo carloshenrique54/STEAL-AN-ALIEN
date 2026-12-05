@@ -6,6 +6,46 @@ local function frozen<T>(value: T): T
 	return table.freeze(value :: any) :: any
 end
 
+local function hill(
+	style: string,
+	degrees: number,
+	distance: number,
+	radius: number,
+	topRadius: number,
+	height: number,
+	capRadius: number,
+	capTopRadius: number,
+	capHeight: number
+)
+	return frozen({
+		Style = style,
+		Degrees = degrees,
+		Distance = distance,
+		Radius = radius,
+		TopRadius = topRadius,
+		Height = height,
+		Cap = frozen({ Radius = capRadius, TopRadius = capTopRadius, Height = capHeight }),
+	})
+end
+
+local function dune(
+	degrees: number,
+	distance: number,
+	length: number,
+	width: number,
+	height: number,
+	turn: number
+)
+	return frozen({
+		Degrees = degrees,
+		Distance = distance,
+		Length = length,
+		Width = width,
+		Height = height,
+		Turn = turn,
+	})
+end
+
 return frozen({
 	-- Muda o sorteio de formas e alturas, sem mudar as medidas.
 	Seed = 51,
@@ -17,8 +57,10 @@ return frozen({
 		Thickness = 4,
 		Top = -0.15,
 		Color = "#D9955C",
-		Canyon = frozen({ Radius = 232, Top = -0.1, Color = "#C4724B" }),
-		Crater = frozen({ Radius = 112, Top = -0.05, Color = "#86566F" }),
+		-- Tons com o contorno das zonas (Margin = quanto passam da cerca).
+		TintSegments = 36,
+		Canyon = frozen({ Margin = 2, Top = -0.1, Color = "#C4724B" }),
+		Crater = frozen({ Margin = 2, Top = -0.05, Color = "#86566F" }),
 		-- Rachaduras de luz saindo de baixo da nave.
 		Cracks = frozen({
 			Count = 11,
@@ -31,10 +73,11 @@ return frozen({
 		}),
 	}),
 
-	-- Borda de pedra entre a cerca da Cratera e o Cânion, com uma entrada em cada ângulo.
+	-- Borda de pedra entre a cerca da Cratera e o Cânion, com uma entrada diante de cada portão.
 	Rim = frozen({
-		Radius = 123.5,
-		EntranceDegrees = frozen({ 0, 90, 180, 270 }),
+		-- Quanto a borda fica para fora da cerca da Cratera.
+		Offset = 13.5,
+		EntranceDegrees = frozen({ 22.5, 112.5, 202.5, 292.5 }),
 		EntranceWidth = 40,
 		RocksPerArc = 8,
 		RockLength = 22,
@@ -72,12 +115,19 @@ return frozen({
 
 	-- Fecha o mapa: um paredão contínuo logo depois do Deserto e mesas altas atrás dele.
 	Horizon = frozen({
-		-- Nada do horizonte fica mais perto do centro que isto.
-		MinRadius = 710,
 		Cliff = frozen({
-			Radius = 730,
-			Segments = 60,
-			SegmentLength = 84,
+			-- Contorno do mapa (Logic/Shape): chega perto das bases e se afasta entre elas.
+			Outline = frozen({
+				Radius = 640,
+				Waves = frozen({
+					frozen({ Lobes = 8, Amplitude = -32, Degrees = 0 }),
+					frozen({ Lobes = 3, Amplitude = 14, Degrees = 100 }),
+					frozen({ Lobes = 5, Amplitude = 10, Degrees = 33 }),
+				}),
+			}),
+			Segments = 64,
+			-- Sobra de cada trecho, para não abrir fresta no vizinho.
+			Overlap = 10,
 			Depth = 22,
 			RadialJitter = 8,
 			-- De baixo para cima: altura mínima, máxima, recuo para fora e cor.
@@ -89,8 +139,9 @@ return frozen({
 		}),
 		Mesas = frozen({
 			Count = 18,
-			MinRadius = 795,
-			MaxRadius = 828,
+			-- Distância para fora do paredão.
+			MinOffset = 75,
+			MaxOffset = 110,
 			MinWidth = 60,
 			MaxWidth = 108,
 			MinHeight = 95,
@@ -103,6 +154,53 @@ return frozen({
 			}),
 		}),
 	}),
+
+	-- Morros (GroundY): dois degraus (o segundo é Cap), com subida que dá para andar.
+	Hills = frozen({
+		Sides = 8,
+		Jitter = 0.12,
+		-- Por estilo: degrau de baixo, degrau de cima e topo.
+		Colors = frozen({
+			Desert = frozen({ "#B9613F", "#CB7A4E", "#E3A878" }),
+			Canyon = frozen({ "#7E3E4E", "#A24E42", "#D08A63" }),
+		}),
+		List = frozen({
+			-- Atrás do Deserto, entre as bases.
+			hill("Desert", 22.5, 592, 42, 24, 14, 20, 8, 11),
+			hill("Desert", 112.5, 596, 45, 26, 16, 22, 9, 12),
+			hill("Desert", 202.5, 592, 42, 22, 13, 19, 8, 10),
+			hill("Desert", 292.5, 588, 40, 22, 12, 19, 7, 10),
+			-- Dentro do Cânion, longe dos portões.
+			hill("Canyon", 67.5, 180, 22, 11, 9, 9, 3, 8),
+			hill("Canyon", 247.5, 196, 24, 12, 10, 10, 3, 9),
+		}),
+	}),
+
+	-- Dunas: Length na volta do mapa, Width atravessado; Turn gira em graus.
+	Dunes = frozen({
+		Sides = 8,
+		Jitter = 0.1,
+		-- Tamanho da crista em relação à base e quanto ela puxa para um lado.
+		CrestLength = 0.45,
+		CrestWidth = 0.08,
+		CrestShift = 0.3,
+		Color = "#E8A862",
+		CrestColor = "#F6C57E",
+		List = frozen({
+			-- No corredor entre a cerca do Cânion e o Deserto.
+			dune(67.5, 247, 74, 34, 8, 0),
+			dune(157.5, 265, 70, 32, 7, 0),
+			dune(247.5, 275, 76, 34, 8, 0),
+			dune(337.5, 253, 66, 30, 7, 0),
+			-- No Deserto.
+			dune(150, 372, 62, 32, 8, 18),
+			dune(166, 462, 78, 38, 10, -14),
+			dune(330, 366, 68, 34, 9, -20),
+			dune(345, 458, 72, 36, 9, 15),
+		}),
+	}),
+	-- Folga em volta de morros e dunas em que nenhum esconderijo nasce (cobre a fuga).
+	FeatureMargin = 18,
 
 	-- Entardecer claro (GDD seção 3: céu roxo e laranja, nunca mapa escuro).
 	Sky = frozen({
@@ -121,5 +219,5 @@ return frozen({
 	}),
 
 	-- Teto de peças do cenário inteiro (celular).
-	MaxParts = 1500,
+	MaxParts = 1700,
 })

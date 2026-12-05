@@ -2,6 +2,8 @@
 -- Posição dos esconderijos. Lógica pura: o chamador passa os números aleatórios (0 a 1).
 
 export type Point = { X: number, Z: number }
+-- Elipse com o eixo A girado Yaw (mesmo formato de MapLayout.Footprint).
+export type Area = { X: number, Z: number, A: number, B: number, Yaw: number }
 
 local SpotPlacement = {}
 
@@ -16,6 +18,20 @@ function SpotPlacement.IsFarEnough(points: { Point }, candidate: Point, minDista
 	for _, point in points do
 		local dx, dz = point.X - candidate.X, point.Z - candidate.Z
 		if dx * dx + dz * dz < minDistance * minDistance then
+			return false
+		end
+	end
+	return true
+end
+
+-- O ponto está fora de todas as áreas reservadas (morros e dunas)?
+function SpotPlacement.IsClear(areas: { Area }, candidate: Point): boolean
+	for _, area in areas do
+		local dx, dz = candidate.X - area.X, candidate.Z - area.Z
+		local cos, sin = math.cos(area.Yaw), math.sin(area.Yaw)
+		local along = dx * cos + dz * sin
+		local across = dz * cos - dx * sin
+		if (along / area.A) ^ 2 + (across / area.B) ^ 2 < 1 then
 			return false
 		end
 	end

@@ -27,9 +27,8 @@ export type Motion = {
 	HomeX: number,
 	HomeY: number,
 	HomeZ: number,
-	-- Anel da zona do alien, em volta do centro do mapa.
-	InnerRadius: number,
-	OuterRadius: number,
+	-- Zona do alien: raio de dentro e de fora na direção do ângulo (os contornos são irregulares).
+	Limits: (angle: number) -> (number, number),
 	EmergedAt: number,
 	-- Instante em que foi arpoado: o alien para onde estava.
 	ClaimedAt: number?,
@@ -125,9 +124,10 @@ function Flee.Position(config: Config, motion: Motion, now: number): (number, nu
 		local float = config.Flutuante
 		dy += float.ClaimLift * math.clamp((now - claimedAt) / float.RiseSeconds, 0, 1)
 	end
-	local inner = if motion.InnerRadius > 0 then motion.InnerRadius + config.RingMargin else 0
-	local x, z =
-		Flee.ClampToRing(motion.HomeX + dx, motion.HomeZ + dz, inner, motion.OuterRadius - config.RingMargin)
+	local wantX, wantZ = motion.HomeX + dx, motion.HomeZ + dz
+	local from, to = motion.Limits(math.atan2(wantZ, wantX))
+	local inner = if from > 0 then from + config.RingMargin else 0
+	local x, z = Flee.ClampToRing(wantX, wantZ, inner, to - config.RingMargin)
 	return x, motion.HomeY + dy, z
 end
 

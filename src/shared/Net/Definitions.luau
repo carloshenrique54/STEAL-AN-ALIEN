@@ -145,6 +145,9 @@ local definitions: { [string]: Definition } = {
 	CapsuleDrop = { Direction = "ToClient" },
 	-- Um raio da tempestade caiu num alien: (posição, mutação ganha ou nil).
 	StormStrike = { Direction = "ToClient" },
+
+	-- Um soldado atirou num invasor de zona restrita: (UserId do alvo).
+	GuardShot = { Direction = "ToClient" },
 }
 
 return table.freeze(definitions)

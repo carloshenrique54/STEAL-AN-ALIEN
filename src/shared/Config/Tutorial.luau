@@ -16,7 +16,7 @@ return table.freeze({
 	-- Montinhos de areia do tutorial: só o dono vê o sinal, joga isca e arpoa.
 	FirstSpecies = "Zorp",
 	RunnerSpecies = "MimiTentaculo",
-	-- Raio (a partir do centro do mapa) no Deserto, atrás do terreno do jogador.
+	-- Raio (a partir do centro do mapa) no Deserto, na frente do terreno do jogador.
 	MoundRadius = 400,
 	-- O segundo montinho fica ao lado do primeiro (graus em volta do centro do mapa).
 	RunnerAngleDegrees = 8,

@@ -21,8 +21,8 @@ local SettingsController = require(script.Parent.SettingsController)
 
 local Colors = Widgets.Colors
 local ORBIT_STEP = "MenuCamera"
-local ORBIT_RADIUS = 420
-local ORBIT_HEIGHT = 170
+local ORBIT_RADIUS = 590
+local ORBIT_HEIGHT = 300
 local ORBIT_TURN_SECONDS = 120
 
 local MenuController = {}
