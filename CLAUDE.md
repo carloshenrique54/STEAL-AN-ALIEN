@@ -285,7 +285,7 @@ executados por `shared/Util/Loader`.
 - Câmara de Mutação fechada nos 5 primeiros minutos do novato; a primeira é grátis (Radioativo).
 - Ganhos offline: `OfflineService` + `Logic/Offline` (50%, teto 4 h); janela no `OfflineController`.
 - Catálogo: `data.Catalog`, `Logic/Catalog`, atributos `Catalog_<Especie>`, `CatalogController`
-  (botão CATÁLOGO / tecla K). Todo jeito novo de ganhar alien passa pelo `AlienService`, que registra.
+  (aba do relógio, botão RELÓGIO / tecla K). Todo jeito novo de ganhar alien passa pelo `AlienService`, que registra.
 - Aviso que o novato precisa ver vai como `Toast` (tela); `Notice` só aparece no chat.
 - Debug: `/tutorial [reiniciar|pular|mutacao]`, `/fora <minutos>`.
 
@@ -301,6 +301,15 @@ executados por `shared/Util/Loader`.
 - Configurações (`SettingsController`, tecla P / engrenagem do Laboratório): volume e bipe do Detector, em
   `data.Settings`, com `SettingsSet` validado no `SettingsService` e `State/Settings` no cliente.
   Todo som novo entra no grupo do jogo com `State/Audio.Add`.
+
+## Relógio holográfico
+- Detalhes em `docs/RELOGIO.md`. Menus "do jogador" (hoje o Catálogo) são abas de `client/UI/Watch`
+  (`Watch.Add`); LOJA, mercadores e consoles do mundo continuam janelas (`UI/Window`). Ideia de
+  computador de pulso, com desenho próprio (nada de arte ou layout de outro jogo).
+- `WatchController` cuida de pose (`Effects/WatchPose`), câmera, feixe e fechamento;
+  `WatchService` põe o relógio no pulso (`Logic/WatchLayout`) e o atributo `WatchOpen` (só visual).
+- Figuras 3D: `PortraitService` monta `ReplicatedStorage.Portraits`; o cliente usa `UI/Portrait`.
+  Cartas: `Config/AlienCards` (todas as espécies), `UI/AlienCard` e `UI/CardReveal`.
 
 ## HUD
 - Refino em `docs/HUD.md`. Peças da HUD usam o tema: `client/UI/Theme` (cores, textos, cantos,

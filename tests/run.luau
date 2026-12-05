@@ -30,6 +30,7 @@ local specs = {
 	"merchants",
 	"loadout",
 	"alienrig",
+	"watch",
 }
 
 for _, name in specs do

@@ -102,6 +102,14 @@ local SHAPES: { [string]: { Shape } } = {
 		body(16, 19.5, 23, 19, Colors.Surface, 0.2),
 		detail(16, 20, 8, 8, Colors.Positive, 0.5),
 	},
+	-- Relógio do laboratório.
+	Watch = {
+		body(16, 5, 11, 8, Colors.SurfaceRaised, 0.2),
+		body(16, 27, 11, 8, Colors.SurfaceRaised, 0.2),
+		body(16, 16, 21, 19, Colors.Surface, 0.3),
+		detail(16, 16, 14, 12, Colors.Accent, 0.25),
+		detail(16, 16, 8, 2.5, ink, 0.5),
+	},
 	-- Livro do Catálogo.
 	Book = {
 		body(16, 16, 22, 26, Colors.Accent, 0.15),

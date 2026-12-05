@@ -24,6 +24,7 @@ local IntroState = require(script.Parent.Parent.State.Intro)
 local PullState = require(script.Parent.Parent.State.PullState)
 local SettingsState = require(script.Parent.Parent.State.Settings)
 local Theme = require(script.Parent.Parent.UI.Theme)
+local Watch = require(script.Parent.Parent.UI.Watch)
 
 local CHECK_SECONDS = 0.2
 local ARRIVE_SECONDS = 0.55
@@ -299,6 +300,7 @@ function EncounterController:Start()
 				and SettingsState.Animations()
 				and not IntroState.IsActive()
 				and not PullState.IsActive()
+				and not Watch.IsOpen()
 				and player:GetAttribute("CarryingFrom") == nil
 			then
 				local alien = find()

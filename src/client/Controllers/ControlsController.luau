@@ -28,7 +28,7 @@ local CONTROLS = {
 	{ "M", "Detector: bipe ligado ou não" },
 	{ "P", "Configurações" },
 	{ "L", "Laboratório" },
-	{ "K", "Catálogo de espécies" },
+	{ "K", "Relógio (catálogo)" },
 	{ "E (perto do painel)", "Coletar e descarregar" },
 	{ "X (segurar)", "Vender alien da câmara" },
 	{ "C (segurar)", "Selar ou tirar o selo" },

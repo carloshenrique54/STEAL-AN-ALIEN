@@ -124,6 +124,12 @@ local definitions: { [string]: Definition } = {
 		Validators = { Validators.Integer(0, 100), Validators.Boolean, Validators.Boolean },
 		MaxPerSecond = 4,
 	},
+	-- Abriu ou fechou o relógio (só para os outros verem a pose).
+	WatchState = {
+		Direction = "ToServer",
+		Validators = { Validators.Boolean },
+		MaxPerSecond = 8,
+	},
 	-- Aparência: (ferramenta, cor dela, mochila, cor dela), ids de Config/Loadout.
 	LoadoutSet = {
 		Direction = "ToServer",
