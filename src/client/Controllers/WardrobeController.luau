@@ -173,7 +173,8 @@ local function build(): Screen
 	-- Os relógios se distinguem pelo formato: a figura é o próprio modelo, em 3D.
 	local function watchFigure(styleId: string): (face: Frame) -> ()
 		return function(face: Frame)
-			local holder = frame(face, "Figure", UDim2.fromOffset(4, 3), UDim2.new(1, -8, 1, -(NAME_HEIGHT + 6)))
+			local holder =
+				frame(face, "Figure", UDim2.fromOffset(4, 3), UDim2.new(1, -8, 1, -(NAME_HEIGHT + 6)))
 			holder.BackgroundTransparency = 0
 			holder.BackgroundColor3 = Plate.Slot
 			holder.BorderSizePixel = 0
