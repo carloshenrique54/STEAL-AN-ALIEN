@@ -145,7 +145,7 @@ local function animate(body: BasePart, rig: Rig, now: number, dt: number)
 		local follow = (pivot - center) * (stretch - Vector3.one) + rise
 		limb.Joint.Transform = CFrame.new(follow + Vector3.new(move.X, move.Y, move.Z) * radius)
 			* CFrame.Angles(math.rad(move.Pitch), math.rad(move.Yaw), math.rad(move.Roll))
-		if limb.Mesh and (kind == "Eye" or kind == "Pupil") then
+		if limb.Mesh and (kind == "Eye" or kind == "Pupil" or kind == "Shine") then
 			limb.Mesh.Scale = Vector3.new(1, open, 1)
 		end
 	end

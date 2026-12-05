@@ -8,6 +8,8 @@ export type Vec = { number }
 export type Kind =
 	"Eye"
 	| "Pupil"
+	| "Shine"
+	| "Cheek"
 	| "Mouth"
 	| "Leg"
 	| "Foot"
@@ -41,6 +43,8 @@ export type Rig = {
 	Body: Vec,
 	Lift: number,
 	Pieces: { Piece },
+	-- Cor própria do corpo no lugar da cor da raridade (que segue no letreiro).
+	Tint: string?,
 }
 
 type Options = {
@@ -300,8 +304,71 @@ end
 
 local builders: { [string]: () -> Rig } = {}
 
+-- Olho fofo: grande, quase todo pupila, com dois brilhos.
+local function cuteEye(target: Rig, x: number, y: number, size: number, index: number)
+	local side = if x < 0 then -1 else 1
+	local z = front(target, x, y)
+	local pupil = z - size * 0.28
+	local options = { Index = index, Side = side }
+	add(
+		target,
+		piece("Eye", { x, y, z }, { size, size * 1.12, size * 0.6 }, WHITE, options),
+		piece(
+			"Pupil",
+			{ x * 0.97, y - size * 0.02, pupil },
+			{ size * 0.78, size * 0.9, size * 0.32 },
+			BLACK,
+			options
+		),
+		piece(
+			"Shine",
+			{ x * 0.97 + size * 0.15, y + size * 0.2, pupil - size * 0.14 },
+			{ size * 0.3, size * 0.32, size * 0.14 },
+			WHITE,
+			{ Index = index, Side = side, Neon = true }
+		),
+		piece(
+			"Shine",
+			{ x * 0.97 - size * 0.14, y - size * 0.2, pupil - size * 0.14 },
+			{ size * 0.13, size * 0.13, size * 0.08 },
+			WHITE,
+			{ Index = index, Side = side, Neon = true }
+		)
+	)
+end
+
+-- Piloto do visual fofo.
 builders.Zorp = function()
-	local target = blob()
+	local target = rig({ 1.05, 0.9, 1 }, -0.1)
+	target.Tint = "#FFE0D2"
+	cuteEye(target, -0.4, 0, 0.5, 1)
+	cuteEye(target, 0.4, 0, 0.5, 2)
+	for _, side in { -1, 1 } do
+		add(
+			target,
+			piece(
+				"Cheek",
+				{ side * 0.66, -0.34, front(target, side * 0.66, -0.34) },
+				{ 0.36, 0.22, 0.1 },
+				"#FF7FAA",
+				{
+					Side = side,
+					Turn = { 0, -side * 40, 0 },
+				}
+			),
+			piece("Foot", { side * 0.46, -0.86, -0.5 }, { 0.44, 0.28, 0.54 }, "#FFB7A1", {
+				Index = if side < 0 then 1 else 2,
+				Side = side,
+			})
+		)
+	end
+	local lips = front(target, 0, -0.34)
+	add(
+		target,
+		piece("Mouth", { 0, -0.34, lips }, { 0.26, 0.18, 0.1 }, "#5A2438"),
+		piece("Mouth", { 0, -0.39, lips - 0.035 }, { 0.16, 0.07, 0.07 }, "#FF7A9C"),
+		piece("Deco", { 0, -0.66, front(target, 0, -0.66) + 0.1 }, { 0.92, 0.38, 0.3 }, "Light")
+	)
 	antenna(target, 0, 0.55, "#FFE45E", 1)
 	return target
 end

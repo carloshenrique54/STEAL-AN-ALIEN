@@ -47,5 +47,12 @@ Falta: roubo de verdade com dois jogadores, aparência e desempenho no celular.
 
 ## Para a próxima versão
 
+Piloto do Zorp (05/12/2026), em comparação pelo usuário:
+
+- **A, por código:** o Zorp atual do `Logic/AlienRig` (olhos com brilho, bochechas, barriga, cor
+  própria em `Rig.Tint`; a raridade segue no letreiro). Os outros 15 ainda estão no visual anterior.
+- **B, IA do Studio:** malha única com textura, asset `106624041954592` na conta do usuário. Não está
+  no jogo; sem partes separadas não pisca nem mexe os pés, e as mutações teriam que ser adaptadas.
+
 Referências: [Motor6D.Transform e animação no cliente](https://create.roblox.com/docs/performance-optimization/improve),
 [animação procedural (DevForum)](https://devforum.roblox.com/t/procedural-animation-what-it-is-and-how-to-do-it/564782).

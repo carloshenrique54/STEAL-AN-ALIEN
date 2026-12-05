@@ -9,6 +9,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local AlienRigBuilder = require(script.Parent.AlienRigBuilder)
 local MutationLooks = require(script.Parent.MutationLooks)
 local Mutations = require(ReplicatedStorage.Shared.Config.Mutations)
+local AlienRig = require(ReplicatedStorage.Shared.Logic.AlienRig)
 local Rarities = require(ReplicatedStorage.Shared.Config.Rarities)
 local Species = require(ReplicatedStorage.Shared.Config.Species)
 local Format = require(ReplicatedStorage.Shared.Util.Format)
@@ -20,6 +21,12 @@ local AlienModel = {
 -- Diâmetro do corpo (o Gigante é maior).
 function AlienModel.DiameterOf(mutationId: string?): number
 	return AlienModel.Size * MutationLooks.Scale(mutationId)
+end
+
+local function bodyColor(speciesId: string): Color3
+	local rig = AlienRig.Get(speciesId)
+	local rarity = Rarities.ById[Species.ById[speciesId].Rarity]
+	return Color3.fromHex(rig and rig.Tint or rarity.Color)
 end
 
 local function buildLabel(speciesId: string, mutationId: string?, gps: number, diameter: number): BillboardGui
@@ -59,7 +66,7 @@ function AlienModel.Build(speciesId: string, mutationId: string?, gps: number, c
 	part.Anchored = true
 	part.CanCollide = false
 	part.Material = Enum.Material.SmoothPlastic
-	part.Color = Color3.fromHex(Rarities.ById[species.Rarity].Color)
+	part.Color = bodyColor(speciesId)
 	part:SetAttribute("Species", speciesId)
 	part:SetAttribute("Rarity", species.Rarity)
 	if mutationId then
@@ -83,7 +90,7 @@ function AlienModel.Mutate(part: Part, mutationId: string, gps: number)
 	part.Material = Enum.Material.SmoothPlastic
 	part.Transparency = 0
 	part.Reflectance = 0
-	part.Color = Color3.fromHex(Rarities.ById[Species.ById[speciesId].Rarity].Color)
+	part.Color = bodyColor(speciesId)
 	part:SetAttribute("Mutation", mutationId)
 	MutationLooks.Apply(part, mutationId)
 	AlienRigBuilder.Attach(part, speciesId, mutationId)
