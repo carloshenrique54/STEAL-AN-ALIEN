@@ -16,6 +16,7 @@ local Workspace = game:GetService("Workspace")
 local Rarities = require(ReplicatedStorage.Shared.Config.Rarities)
 local Species = require(ReplicatedStorage.Shared.Config.Species)
 local Format = require(ReplicatedStorage.Shared.Util.Format)
+local Gear = require(ReplicatedStorage.Shared.Visual.Gear)
 
 local Cable = require(script.Parent.Parent.Effects.Cable)
 local Views = require(script.Parent.Parent.Minigames.Views)
@@ -420,8 +421,13 @@ function MinigameController:Start()
 
 		local character = Players.LocalPlayer.Character
 		local humanoidRoot = character and character:FindFirstChild("HumanoidRootPart")
-		local cable = if humanoidRoot and humanoidRoot:IsA("BasePart")
-			then Cable.new(humanoidRoot, alien)
+		-- O cabo sai do bocal da ferramenta na mão; sem ela, do corpo.
+		local tool = character and character:FindFirstChild(Gear.ToolName)
+		local muzzle = tool and tool:FindFirstChild(Gear.MuzzleName)
+		local source = if muzzle and muzzle:IsA("BasePart") then muzzle else humanoidRoot
+		local toolId = Players.LocalPlayer:GetAttribute("GearTool")
+		local cable = if source and source:IsA("BasePart")
+			then Cable.new(source, alien, if type(toolId) == "string" then toolId else nil)
 			else nil
 
 		local held: { [number]: Source } = {}

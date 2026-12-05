@@ -1,0 +1,149 @@
+--!strict
+-- Monta as peças de Logic/GearLayout. Usado pelo servidor (no personagem) e pela prévia da tela
+-- de aparência no cliente.
+
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local BackpackConfig = require(ReplicatedStorage.Shared.Config.Backpack)
+local Loadout = require(ReplicatedStorage.Shared.Config.Loadout)
+local BackpackLogic = require(ReplicatedStorage.Shared.Logic.Backpack)
+local GearLayout = require(ReplicatedStorage.Shared.Logic.GearLayout)
+
+local METAL = Color3.fromRGB(150, 160, 176)
+local DARK = Color3.fromRGB(46, 50, 62)
+local GLASS = Color3.fromRGB(190, 240, 255)
+local TANK = BackpackConfig.Tank
+
+local Gear = {}
+
+Gear.ToolName = "CaptureTool"
+Gear.MuzzleName = "Muzzle"
+
+local function paint(part: BasePart, role: GearLayout.Role, main: Color3)
+	part.Material = Enum.Material.SmoothPlastic
+	if role == "Main" then
+		part.Color = main
+	elseif role == "Metal" then
+		part.Color = METAL
+	elseif role == "Dark" then
+		part.Color = DARK
+	elseif role == "Glass" then
+		part.Color = GLASS
+		part.Material = Enum.Material.Glass
+		part.Transparency = 0.55
+	elseif role == "Field" then
+		part.Color = main
+		part.Material = Enum.Material.ForceField
+		part.Transparency = 0.35
+	else
+		part.Color = main:Lerp(Color3.new(1, 1, 1), 0.3)
+		part.Material = Enum.Material.Neon
+	end
+end
+
+local function newPart(name: string, parent: Instance): Part
+	local part = Instance.new("Part")
+	part.Name = name
+	part.Anchored = true
+	part.CanCollide = false
+	part.CanQuery = false
+	part.CanTouch = false
+	part.Massless = true
+	part.CastShadow = false
+	part.TopSurface = Enum.SurfaceType.Smooth
+	part.BottomSurface = Enum.SurfaceType.Smooth
+	part.Parent = parent
+	return part
+end
+
+local function build(model: Model, spec: GearLayout.Part, main: Color3, origin: CFrame)
+	local part = newPart(spec.Name, model)
+	local x, y, z = spec.Size[1], spec.Size[2], spec.Size[3]
+	local at = origin
+		* CFrame.new(spec.At[1], spec.At[2], spec.At[3])
+		* CFrame.Angles(math.rad(spec.Tilt or 0), 0, 0)
+	if spec.Shape == "Ball" then
+		part.Shape = Enum.PartType.Ball
+		part.Size = Vector3.new(x, y, z)
+	elseif spec.Shape == "Cylinder" then
+		-- O cilindro do Roblox deita no eixo X: gira até o eixo pedido.
+		part.Shape = Enum.PartType.Cylinder
+		if spec.Axis == "Y" then
+			part.Size = Vector3.new(y, x, z)
+			at *= CFrame.Angles(0, 0, math.rad(90))
+		elseif spec.Axis == "Z" then
+			part.Size = Vector3.new(z, y, x)
+			at *= CFrame.Angles(0, math.rad(90), 0)
+		else
+			part.Size = Vector3.new(x, y, z)
+		end
+	else
+		part.Size = Vector3.new(x, y, z)
+	end
+	part.CFrame = at
+	paint(part, spec.Role, main)
+end
+
+local function colorOf(id: string, fallback: string): Color3
+	local color = Loadout.ColorById[id] or Loadout.ColorById[fallback]
+	return Color3.fromHex(color.Hex)
+end
+
+-- A ferramenta de captura, com a mão em `origin` (frente = -Z). Tem uma peça invisível "Muzzle".
+function Gear.Tool(toolId: string, colorId: string, origin: CFrame): Model
+	local layout = GearLayout.Tools[toolId] or GearLayout.Tools[Loadout.Default.Tool]
+	local main = colorOf(colorId, Loadout.Default.ToolColor)
+	local model = Instance.new("Model")
+	model.Name = Gear.ToolName
+	for _, spec in layout.Parts do
+		build(model, spec, main, origin)
+	end
+	local muzzle = newPart(Gear.MuzzleName, model)
+	muzzle.Size = Vector3.one * 0.1
+	muzzle.Transparency = 1
+	muzzle.CFrame = origin * CFrame.new(layout.Muzzle[1], layout.Muzzle[2], layout.Muzzle[3])
+	return model
+end
+
+-- A mochila, com o centro do vidro em `origin`; `balls` são as cores das raridades dentro dela.
+function Gear.Pack(
+	packId: string,
+	colorId: string,
+	origin: CFrame,
+	balls: { Color3 },
+	capacity: number
+): Model
+	local layout = GearLayout.Packs[packId] or GearLayout.Packs[Loadout.Default.Pack]
+	local main = colorOf(colorId, Loadout.Default.PackColor)
+	local model = Instance.new("Model")
+	for _, spec in layout.Parts do
+		build(model, spec, main, origin)
+	end
+	for index, color in balls do
+		local x, y = BackpackLogic.BallOffset(index, capacity, TANK.Columns, TANK.BallStep)
+		local ball = newPart("Alien", model)
+		ball.Shape = Enum.PartType.Ball
+		ball.Size = Vector3.one * TANK.BallSize
+		ball.Material = Enum.Material.SmoothPlastic
+		ball.Color = color
+		ball.CFrame = origin * CFrame.new(x, y, 0)
+	end
+	return model
+end
+
+-- Solda o modelo a uma parte do corpo, mantendo cada peça onde foi montada em relação a `origin`.
+function Gear.Weld(model: Model, body: BasePart, origin: CFrame)
+	local inBody = body.CFrame:ToObjectSpace(origin)
+	for _, part in model:GetChildren() do
+		if part:IsA("BasePart") then
+			local weld = Instance.new("Weld")
+			weld.Part0 = body
+			weld.Part1 = part
+			weld.C0 = inBody * origin:ToObjectSpace(part.CFrame)
+			weld.Parent = part
+			part.Anchored = false
+		end
+	end
+end
+
+return Gear

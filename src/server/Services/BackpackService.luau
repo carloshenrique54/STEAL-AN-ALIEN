@@ -1,5 +1,5 @@
 --!strict
--- Mochila de Contenção: tanque nas costas do jogador (visual provisório) e Painel de Descarga
+-- Mochila de Contenção: a mochila nas costas do jogador (modelo escolhido na aparência) e Painel de Descarga
 -- na base. Descarregar coloca cada alien da mochila numa câmara livre. Com as câmaras cheias, o
 -- que sobra aparece numa janela: vender o alien da mochila, ou trocá-lo pelo que menos produz
 -- (vendido no lugar). Só vale junto ao próprio painel. A mochila é salva no perfil, então um
@@ -14,9 +14,11 @@ local Rarities = require(ReplicatedStorage.Shared.Config.Rarities)
 local Species = require(ReplicatedStorage.Shared.Config.Species)
 local BackpackLogic = require(ReplicatedStorage.Shared.Logic.Backpack)
 local Format = require(ReplicatedStorage.Shared.Util.Format)
+local Gear = require(ReplicatedStorage.Shared.Visual.Gear)
 local AlienService = require(script.Parent.AlienService)
 local BaseService = require(script.Parent.BaseService)
 local DataService = require(script.Parent.DataService)
+local LoadoutService = require(script.Parent.LoadoutService)
 local NetServer = require(script.Parent.Parent.Net.NetServer)
 
 local VISUAL_NAME = "BackpackVisual"
@@ -38,20 +40,7 @@ local function getTorso(character: Model): BasePart?
 	return nil
 end
 
-local function weldPart(part: BasePart, torso: BasePart, offset: CFrame)
-	part.CFrame = torso.CFrame * offset
-	part.Anchored = false
-	part.CanCollide = false
-	part.CanQuery = false
-	part.CanTouch = false
-	part.Massless = true
-	local weld = Instance.new("WeldConstraint")
-	weld.Part0 = torso
-	weld.Part1 = part
-	weld.Parent = part
-end
-
--- Tanque nas costas com uma bolinha por alien dentro (a animação "se debatendo" entra com a arte).
+-- A mochila escolhida na aparência, com uma bolinha por alien dentro (na cor da raridade).
 local function refreshVisual(player: Player)
 	local character = player.Character
 	local data = DataService:GetData(player)
@@ -59,7 +48,7 @@ local function refreshVisual(player: Player)
 		return
 	end
 	local torso = getTorso(character)
-	if not torso then
+	if not torso or player.Character ~= character then
 		return
 	end
 	local old = character:FindFirstChild(VISUAL_NAME)
@@ -67,35 +56,18 @@ local function refreshVisual(player: Player)
 		old:Destroy()
 	end
 
-	local model = Instance.new("Model")
-	model.Name = VISUAL_NAME
-
-	local back = torso.Size.Z / 2 + TANK.Depth / 2
-	local tank = Instance.new("Part")
-	tank.Name = "Tank"
-	tank.Size = Vector3.new(TANK.Width, TANK.Height, TANK.Depth)
-	tank.Color = Color3.fromRGB(190, 240, 255)
-	tank.Material = Enum.Material.Glass
-	tank.Transparency = 0.5
-	tank.Parent = model
-	weldPart(tank, torso, CFrame.new(0, 0, back))
-
-	local capacity = AlienService:GetBackpackCapacity(player)
-	for index, alienId in data.Backpack do
+	local balls: { Color3 } = {}
+	for _, alienId in data.Backpack do
 		local record = data.Aliens[alienId]
 		if record then
-			local ball = Instance.new("Part")
-			ball.Name = "Alien"
-			ball.Shape = Enum.PartType.Ball
-			ball.Size = Vector3.one * TANK.BallSize
-			ball.Material = Enum.Material.SmoothPlastic
-			ball.Color = Color3.fromHex(Rarities.ById[Species.ById[record.Species].Rarity].Color)
-			ball.Parent = model
-			local x, y = BackpackLogic.BallOffset(index, capacity, TANK.Columns, TANK.BallStep)
-			weldPart(ball, torso, CFrame.new(x, y, back))
+			table.insert(balls, Color3.fromHex(Rarities.ById[Species.ById[record.Species].Rarity].Color))
 		end
 	end
-
+	local origin = torso.CFrame * CFrame.new(0, 0, torso.Size.Z / 2 + TANK.Depth / 2)
+	local capacity = AlienService:GetBackpackCapacity(player)
+	local model = Gear.Pack(data.Loadout.Pack, data.Loadout.PackColor, origin, balls, capacity)
+	model.Name = VISUAL_NAME
+	Gear.Weld(model, torso, origin)
 	model.Parent = character
 end
 
@@ -244,6 +216,9 @@ end
 function BackpackService:Init()
 	BaseService.Built:Connect(buildUnloadUi)
 	AlienService.BackpackChanged:Connect(refreshVisual)
+	LoadoutService.Changed:Connect(function(player)
+		task.spawn(refreshVisual, player)
+	end)
 	DataService.ProfileLoaded:Connect(function(player)
 		task.spawn(refreshVisual, player)
 	end)

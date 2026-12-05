@@ -118,6 +118,17 @@ local definitions: { [string]: Definition } = {
 		Validators = { Validators.Integer(0, 100), Validators.Boolean },
 		MaxPerSecond = 4,
 	},
+	-- Aparência: (ferramenta, cor dela, mochila, cor dela), ids de Config/Loadout.
+	LoadoutSet = {
+		Direction = "ToServer",
+		Validators = {
+			Validators.String(16),
+			Validators.String(16),
+			Validators.String(16),
+			Validators.String(16),
+		},
+		MaxPerSecond = 2,
+	},
 	-- Primeira experiência: pular o tutorial (o passo atual vai no atributo TutorialStep).
 	TutorialSkip = {
 		Direction = "ToServer",

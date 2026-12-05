@@ -32,6 +32,13 @@ function Template.Create()
 			MutationUsed = false,
 		},
 		IntroSeen = false,
+		Loadout = {
+			Tool = "Harpoon",
+			ToolColor = "Cyan",
+			Pack = "Tank",
+			PackColor = "Orange",
+			Chosen = false,
+		},
 		Settings = {
 			Volume = 100,
 			DetectorSound = true,

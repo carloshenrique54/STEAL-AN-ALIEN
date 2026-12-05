@@ -133,6 +133,28 @@ local SHAPES: { [string]: { Shape } } = {
 		body(8, 24, 9, 9, Colors.Surface, 0.5),
 		detail(8, 24, 3, 3, ink, 0.5),
 	},
+	-- Aspirador: o bocal largo, o corpo e o cabo.
+	Vacuum = {
+		body(23, 9, 15, 15, Colors.Warning, 0.3, 45),
+		body(14, 18, 13, 13, Colors.Surface, 0.4, 45),
+		body(7, 25, 6, 10, Colors.SurfaceRaised, 0.3, 45),
+		detail(24.5, 7.5, 6, 6, ink, 0.5),
+	},
+	-- Raio Trator: o emissor com o facho abrindo.
+	Tractor = {
+		body(9, 23, 13, 13, Colors.Surface, 0.5),
+		body(16, 16, 5, 14, Colors.Positive, 0.5, 45),
+		body(21, 11, 5, 21, Colors.Positive, 0.5, 45),
+		body(26, 6, 4, 12, Colors.Positive, 0.5, 45),
+		detail(9, 23, 5, 5, Colors.Positive, 0.5),
+	},
+	-- Camiseta da aparência.
+	Shirt = {
+		body(7.5, 11, 9, 8, Colors.Accent, 0.2, -35),
+		body(24.5, 11, 9, 8, Colors.Accent, 0.2, 35),
+		body(16, 18, 16, 21, Colors.Accent, 0.12),
+		detail(16, 8.5, 7, 4, ink, 0.5),
+	},
 	-- Bastão Atordoante.
 	Baton = {
 		body(14, 18, 20, 6, Colors.Surface, 0.5, -45),

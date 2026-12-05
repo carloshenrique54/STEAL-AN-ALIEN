@@ -27,6 +27,7 @@ local specs = {
 	"map",
 	"intrusion",
 	"merchants",
+	"loadout",
 }
 
 for _, name in specs do
