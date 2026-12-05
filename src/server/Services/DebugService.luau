@@ -21,6 +21,7 @@
 --   /tutorial [reiniciar|pular|mutacao]  mostra, recomeça ou encerra o tutorial; "mutacao"
 --                      libera agora a mutação grátis do novato
 --   /fora <minutos>    finge que você saiu há tantos minutos (ganhos offline)
+--   /mercador [colecionador|cosmico|fim]  chama um mercador especial ou manda embora
 --   /resetdados        apaga o progresso e desconecta
 -- As respostas vão para o Output (servidor) e para o chat do jogador.
 
@@ -43,6 +44,7 @@ local DataService = require(script.Parent.DataService)
 local EventService = require(script.Parent.EventService)
 local FriendService = require(script.Parent.FriendService)
 local HuntService = require(script.Parent.HuntService)
+local MerchantService = require(script.Parent.MerchantService)
 local MutationService = require(script.Parent.MutationService)
 local OfflineService = require(script.Parent.OfflineService)
 local SecurityService = require(script.Parent.SecurityService)
@@ -320,6 +322,20 @@ local commands: { Command } = {
 				end
 			end
 			return "uso: /evento [ovnis|tempestade] [ja] | /evento fim"
+		end,
+	},
+	{
+		Alias = "/mercador",
+		Run = function(_, args)
+			if args[1] == "fim" then
+				return if MerchantService:Force(nil) then "mercador foi embora" else "não há especial"
+			end
+			local ids: { [string]: string } = { colecionador = "Colecionador", cosmico = "Cosmico" }
+			local id = ids[args[1] or ""]
+			if not id then
+				return "uso: /mercador [colecionador|cosmico|fim]"
+			end
+			return if MerchantService:Force(id) then `{id} chegou` else "já há um especial (/mercador fim)"
 		end,
 	},
 	{

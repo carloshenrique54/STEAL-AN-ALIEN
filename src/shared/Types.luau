@@ -49,6 +49,15 @@ export type PlayerData = {
 	},
 	-- Já saiu do menu alguma vez (a abertura não toca de novo sozinha).
 	IntroSeen: boolean,
+	-- Aparência da ferramenta de captura e da mochila (Config/Loadout); Chosen depois da primeira
+	-- confirmação.
+	Loadout: {
+		Tool: string,
+		ToolColor: string,
+		Pack: string,
+		PackColor: string,
+		Chosen: boolean,
+	},
 	-- Tela de configurações (Config/Settings).
 	Settings: {
 		Volume: number,

@@ -8,6 +8,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local BackpackConfig = require(ReplicatedStorage.Shared.Config.Backpack)
 local BackpackLogic = require(ReplicatedStorage.Shared.Logic.Backpack)
 local CatalogLogic = require(ReplicatedStorage.Shared.Logic.Catalog)
+local Merchants = require(ReplicatedStorage.Shared.Logic.Merchants)
 local MutationLogic = require(ReplicatedStorage.Shared.Logic.Mutation)
 local Economy = require(ReplicatedStorage.Shared.Config.Economy)
 local Mutations = require(ReplicatedStorage.Shared.Config.Mutations)
@@ -507,15 +508,18 @@ function AlienService:FinishMutation(player: Player, alienId: string)
 	end
 end
 
--- Vende um alien do jogador (da câmara ou da mochila/reserva) e paga a Gosma.
--- Devolve o valor pago, ou nil se o alien não existe.
-function AlienService:Sell(player: Player, alienId: string): number?
+-- Vende um alien do jogador (da câmara ou da mochila/reserva) e paga a Gosma. `bonus` multiplica
+-- o valor (mercadores). Devolve o valor pago, ou nil se o alien não existe.
+function AlienService:Sell(player: Player, alienId: string, bonus: number?): number?
 	local data = DataService:GetData(player)
 	local record = if data then data.Aliens[alienId] else nil
 	if not data or not record or not AlienService:IsAvailable(player, alienId) then
 		return nil
 	end
 	local value = AlienService:GetSellValue(record)
+	if bonus then
+		value = Merchants.Offer(value, bonus)
+	end
 
 	data.Aliens[alienId] = nil
 	data.Sealed[alienId] = nil

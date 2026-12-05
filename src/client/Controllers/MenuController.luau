@@ -1,8 +1,9 @@
 --!strict
--- Menu inicial (docs/HISTORIA.md): título, câmera girando sobre o mapa, JOGAR, HISTÓRIA e
--- CONFIGURAÇÕES.
--- Aparece uma vez por sessão. Na primeira vez, JOGAR passa pela abertura antes do jogo; o
--- servidor fica sabendo por IntroFinished (que encerra a proteção contra roubo do menu).
+-- Menu inicial (docs/HISTORIA.md): título, câmera girando sobre o mapa, JOGAR, APARÊNCIA,
+-- HISTÓRIA e CONFIGURAÇÕES.
+-- Aparece uma vez por sessão. Quem ainda não escolheu a aparência passa por ela antes de jogar.
+-- Na primeira vez, JOGAR passa pela abertura antes do jogo; o servidor fica sabendo por
+-- IntroFinished (que encerra a proteção contra roubo do menu).
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -18,11 +19,12 @@ local Accessibility = require(script.Parent.Parent.State.Accessibility)
 local IntroState = require(script.Parent.Parent.State.Intro)
 local Widgets = require(script.Parent.Parent.UI.Widgets)
 local SettingsController = require(script.Parent.SettingsController)
+local WardrobeController = require(script.Parent.WardrobeController)
 
 local Colors = Widgets.Colors
 local ORBIT_STEP = "MenuCamera"
-local ORBIT_RADIUS = 420
-local ORBIT_HEIGHT = 170
+local ORBIT_RADIUS = 590
+local ORBIT_HEIGHT = 300
 local ORBIT_TURN_SECONDS = 120
 
 local MenuController = {}
@@ -104,6 +106,7 @@ end
 type Menu = {
 	Gui: ScreenGui,
 	Play: TextButton,
+	Wardrobe: TextButton,
 	Story: TextButton,
 	Settings: TextButton,
 }
@@ -150,18 +153,19 @@ local function build(playerGui: Instance): Menu
 	play.Position = UDim2.fromScale(0.5, 0.58)
 	play.Size = UDim2.fromOffset(280, 64)
 
-	local story = menuButton(content, "Story", Colors.Cyan, 18)
-	story.Position = UDim2.new(0.5, -86, 0.58, 70)
-	story.Size = UDim2.fromOffset(160, 44)
-	story.Text = "HISTÓRIA"
-
-	local settings = menuButton(content, "Settings", Colors.Cyan, 16)
-	settings.Position = UDim2.new(0.5, 86, 0.58, 70)
-	settings.Size = UDim2.fromOffset(160, 44)
-	settings.Text = "CONFIGURAÇÕES"
+	local function small(name: string, label: string, offset: number): TextButton
+		local new = menuButton(content, name, Colors.Cyan, 16)
+		new.Position = UDim2.new(0.5, offset, 0.58, 70)
+		new.Size = UDim2.fromOffset(160, 44)
+		new.Text = label
+		return new
+	end
+	local wardrobe = small("Wardrobe", "APARÊNCIA", -170)
+	local story = small("Story", "HISTÓRIA", 0)
+	local settings = small("Settings", "CONFIGURAÇÕES", 170)
 
 	gui.Parent = playerGui
-	return { Gui = gui, Play = play, Story = story, Settings = settings }
+	return { Gui = gui, Play = play, Wardrobe = wardrobe, Story = story, Settings = settings }
 end
 
 function MenuController:Init()
@@ -205,7 +209,7 @@ function MenuController:Start()
 		busy = false
 	end)
 
-	menu.Play.Activated:Connect(function()
+	local function enter()
 		local seen = player:GetAttribute("IntroSeen")
 		if busy or seen == nil then
 			return
@@ -225,6 +229,39 @@ function MenuController:Start()
 		IntroState.Set(false)
 		NetClient.Send("IntroFinished")
 		Curtain.Open(0.6)
+	end
+
+	-- A tela de aparência toma o lugar do menu; `after` recebe se a escolha foi confirmada.
+	local function dress(after: ((confirmed: boolean) -> ())?)
+		if busy or player:GetAttribute("IntroSeen") == nil then
+			return
+		end
+		busy = true
+		menu.Gui.Enabled = false
+		WardrobeController.Open(function(confirmed)
+			busy = false
+			menu.Gui.Enabled = true
+			if after then
+				after(confirmed)
+			end
+		end)
+	end
+
+	menu.Wardrobe.Activated:Connect(function()
+		dress(nil)
+	end)
+
+	menu.Play.Activated:Connect(function()
+		if player:GetAttribute("GearChosen") == true then
+			enter()
+			return
+		end
+		-- Antes de começar o jogo pela primeira vez, o caçador monta o equipamento.
+		dress(function(confirmed)
+			if confirmed then
+				enter()
+			end
+		end)
 	end)
 end
 

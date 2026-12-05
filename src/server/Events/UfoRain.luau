@@ -11,6 +11,7 @@ local Config = require(ReplicatedStorage.Shared.Config.Events).Ufo
 local Plots = require(ReplicatedStorage.Shared.Config.Plots)
 local EventEffects = require(ReplicatedStorage.Shared.Logic.EventEffects)
 local SpotPlacement = require(ReplicatedStorage.Shared.Logic.SpotPlacement)
+local Ground = require(ReplicatedStorage.Shared.Util.Ground)
 local HuntService = require(script.Parent.Parent.Services.HuntService)
 local ZoneService = require(script.Parent.Parent.Services.ZoneService)
 local NetServer = require(script.Parent.Parent.Net.NetServer)
@@ -39,7 +40,7 @@ local function drop(now: number)
 		math.random()
 	)
 	local from = Vector3.new(ox, Plots.GroundY + oy, oz)
-	local to = Vector3.new(landing.X, Plots.GroundY, landing.Z)
+	local to = Vector3.new(landing.X, Plots.GroundY + Ground.Height(landing.X, landing.Z), landing.Z)
 	for _, player in Players:GetPlayers() do
 		NetServer.Send(player, "CapsuleDrop", from, to, Config.FallSeconds)
 	end
@@ -79,10 +80,7 @@ function UfoRain.Stop()
 	round += 1
 	falling = 0
 	HuntService:ClearCapsules()
-	toast(
-		`O campo de força volta em {Config.CloseGraceSeconds} s: saia das zonas que não são suas!`,
-		"info"
-	)
+	toast(`Os muros voltam em {Config.CloseGraceSeconds} s: saia das zonas que não são suas!`, "info")
 	local mine = round
 	task.spawn(function()
 		task.wait(Config.CloseGraceSeconds)

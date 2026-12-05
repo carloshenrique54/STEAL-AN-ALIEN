@@ -47,7 +47,8 @@ local function watch()
 	end)
 end
 
-function Modal.new(name: string, parent: Instance): Modal
+-- `configure` mexe na tela antes de ela entrar no PlayerGui (ordem e atributos).
+function Modal.new(name: string, parent: Instance, configure: ((gui: ScreenGui) -> ())?): Modal
 	local gui = Instance.new("ScreenGui")
 	gui.Name = name
 	gui.ResetOnSpawn = false
@@ -67,6 +68,9 @@ function Modal.new(name: string, parent: Instance): Modal
 	veil.Size = UDim2.new(1, OVERSHOOT * 2, 1, OVERSHOOT * 2)
 	veil.ZIndex = 0
 	veil.Parent = gui
+	if configure then
+		configure(gui)
+	end
 	gui.Parent = parent
 
 	local self: Modal

@@ -17,6 +17,7 @@ local Mutations = require(ReplicatedStorage.Shared.Config.Mutations)
 local Plots = require(ReplicatedStorage.Shared.Config.Plots)
 local EventEffects = require(ReplicatedStorage.Shared.Logic.EventEffects)
 local TouchLayout = require(ReplicatedStorage.Shared.Logic.TouchLayout)
+local Ground = require(ReplicatedStorage.Shared.Util.Ground)
 local Format = require(ReplicatedStorage.Shared.Util.Format)
 local NetClient = require(script.Parent.Parent.Net.NetClient)
 local Accessibility = require(script.Parent.Parent.State.Accessibility)
@@ -435,10 +436,8 @@ function EventController:Start()
 			nextBolt = clock + Events.Storm.AmbientBoltSeconds * random:NextNumber(0.6, 1.4)
 			local angle = random:NextNumber(0, math.pi * 2)
 			local reach = random:NextNumber(25, Events.Storm.AmbientBoltRadius)
-			lightning(
-				Vector3.new(here.X + math.cos(angle) * reach, Plots.GroundY, here.Z + math.sin(angle) * reach),
-				0.35
-			)
+			local x, z = here.X + math.cos(angle) * reach, here.Z + math.sin(angle) * reach
+			lightning(Vector3.new(x, Plots.GroundY + Ground.Height(x, z), z), 0.35)
 		end
 	end)
 end

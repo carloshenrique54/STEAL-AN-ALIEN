@@ -10,6 +10,7 @@ local UserInputService = game:GetService("UserInputService")
 local Workspace = game:GetService("Workspace")
 
 local Harpoon = require(ReplicatedStorage.Shared.Config.Harpoon)
+local Loadout = require(ReplicatedStorage.Shared.Config.Loadout)
 local NetClient = require(script.Parent.Parent.Net.NetClient)
 local Credentials = require(script.Parent.Parent.State.Credentials)
 local InputMode = require(script.Parent.Parent.State.InputMode)
@@ -64,6 +65,16 @@ function HarpoonController:Start()
 			return TouchSlots.Size(use(slots)[name])
 		end)
 	end
+
+	-- A ferramenta escolhida dá o nome e o desenho do botão.
+	local tool = scope:Value(Loadout.ToolById[Loadout.Default.Tool])
+	local function readTool()
+		local id = Players.LocalPlayer:GetAttribute("GearTool")
+		local chosen = if type(id) == "string" then Loadout.ToolById[id] else nil
+		tool:set(chosen or Loadout.ToolById[Loadout.Default.Tool])
+	end
+	Players.LocalPlayer:GetAttributeChangedSignal("GearTool"):Connect(readTool)
+	readTool()
 
 	-- Estado local (não reativo).
 	local cooldownUntil = 0
@@ -181,7 +192,9 @@ function HarpoonController:Start()
 				TextSize = 18,
 				TextColor3 = Color3.new(1, 1, 1),
 				TextStrokeTransparency = 0.3,
-				Text = "Arpão recarregando...",
+				Text = scope:Computed(function(use)
+					return `{use(tool).DisplayName} recarregando...`
+				end),
 				Visible = scope:Computed(function(use)
 					return not use(touchButtons) and not use(pulling) and use(onCooldown)
 				end),
@@ -205,15 +218,22 @@ function HarpoonController:Start()
 			return if use(onCooldown) then Theme.Colors.SurfaceRaised else Theme.Colors.Accent
 		end),
 	})
-	local icon = Icons.new(button.Face, "Harpoon", UDim2.fromScale(0.52, 0.52))
-	icon.AnchorPoint = Vector2.new(0.5, 0)
-	icon.Position = UDim2.fromScale(0.5, 0.1)
+	for _, option in Loadout.Tools do
+		local icon = Icons.new(button.Face, option.Icon, UDim2.fromScale(0.52, 0.52))
+		icon.AnchorPoint = Vector2.new(0.5, 0)
+		icon.Position = UDim2.fromScale(0.5, 0.1)
+		scope:Hydrate(icon)({
+			Visible = scope:Computed(function(use)
+				return use(tool).Id == option.Id
+			end),
+		})
+	end
 	local caption = Kit.Label(button.Face, "Label", "", Theme.TextSize.Title, Theme.Colors.Text)
 	caption.Position = UDim2.fromScale(0, 0.62)
 	caption.Size = UDim2.fromScale(1, 0.26)
 	scope:Hydrate(caption)({
 		Text = scope:Computed(function(use)
-			return if use(onCooldown) then "ESPERE" else "ARPÃO"
+			return if use(onCooldown) then "ESPERE" else use(tool).Button
 		end),
 	})
 

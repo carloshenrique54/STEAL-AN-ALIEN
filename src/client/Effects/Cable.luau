@@ -1,7 +1,11 @@
 --!strict
--- Cabo luminoso do Arpão (só visual, local do cliente). Fica vermelho e treme nos trancos.
+-- Cabo da ferramenta de captura (só visual, local do cliente). A forma muda com a ferramenta
+-- (Config/Loadout); em todas ele fica vermelho e treme nos trancos.
 
-local CABLE_COLOR = ColorSequence.new(Color3.fromRGB(0, 229, 255))
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local Loadout = require(ReplicatedStorage.Shared.Config.Loadout)
+
 local JERK_COLOR = ColorSequence.new(Color3.fromRGB(255, 60, 60))
 
 export type Cable = {
@@ -12,7 +16,10 @@ export type Cable = {
 
 local Cable = {}
 
-function Cable.new(fromPart: BasePart, toPart: BasePart): Cable
+function Cable.new(fromPart: BasePart, toPart: BasePart, toolId: string?): Cable
+	local tool = Loadout.ToolById[toolId or ""] or Loadout.ToolById[Loadout.Default.Tool]
+	local style = tool.Cable
+	local color = ColorSequence.new(Color3.fromHex(style.Color))
 	local start = Instance.new("Attachment")
 	start.Name = "CableStart"
 	start.Parent = fromPart
@@ -25,10 +32,11 @@ function Cable.new(fromPart: BasePart, toPart: BasePart): Cable
 	beam.Attachment0 = start
 	beam.Attachment1 = finish
 	beam.FaceCamera = true
-	beam.Width0 = 0.35
-	beam.Width1 = 0.35
+	beam.Width0 = style.Width0
+	beam.Width1 = style.Width1
+	beam.Transparency = NumberSequence.new(style.Transparency)
 	beam.LightEmission = 1
-	beam.Color = CABLE_COLOR
+	beam.Color = color
 	beam.Parent = fromPart
 
 	local jerking = false
@@ -36,7 +44,9 @@ function Cable.new(fromPart: BasePart, toPart: BasePart): Cable
 
 	function self.SetJerking(_: Cable, value: boolean)
 		jerking = value
-		beam.Color = if value then JERK_COLOR else CABLE_COLOR
+		beam.Color = if value then JERK_COLOR else color
+		-- No tranco o facho largo fica opaco: o vermelho não pode passar batido.
+		beam.Transparency = NumberSequence.new(if value then 0 else style.Transparency)
 		if not value then
 			beam.CurveSize0 = 0
 			beam.CurveSize1 = 0

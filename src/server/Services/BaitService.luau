@@ -139,16 +139,16 @@ local function onThrow(player: Player, ...: any)
 	end
 end
 
-local function onBuy(player: Player, ...: any)
-	local baitId, quantity = ...
-	local bait = Baits.ById[baitId :: string]
+-- Compra até `quantity` iscas pelo preço dado (loja ou mercador), até onde a Gosma e o estoque
+-- deixarem. Devolve quantas entraram.
+function BaitService:Buy(player: Player, baitId: string, quantity: number, price: number): number
+	local bait = Baits.ById[baitId]
 	local data = DataService:GetData(player)
-	if not bait or not data or not table.find(Baits.BuyQuantities, quantity :: number) then
-		return
+	if not bait or not data then
+		return 0
 	end
 	local stock = data.BaitStock[bait.Id] or 0
-	local plan =
-		BaitShop.Plan(CurrencyService:Get(player), stock, bait.Price, quantity :: number, Baits.MaxStock)
+	local plan = BaitShop.Plan(CurrencyService:Get(player), stock, price, quantity, Baits.MaxStock)
 	if plan.Count > 0 and CurrencyService:TrySpend(player, plan.Cost) then
 		data.BaitStock[bait.Id] = stock + plan.Count
 		syncStock(player, data)
@@ -157,10 +157,20 @@ local function onBuy(player: Player, ...: any)
 			elseif plan.Limit == "Poor" then " (acabou a Gosma)"
 			else ""
 		notice(player, `Comprou {plan.Count}x isca {bait.DisplayName} (-{plan.Cost} Gosma){partial}.`)
+		return plan.Count
 	elseif plan.Limit == "Full" then
 		notice(player, `Estoque de iscas {bait.DisplayName} cheio ({Baits.MaxStock}).`)
 	else
-		notice(player, `Gosma insuficiente para a isca {bait.DisplayName} ({bait.Price}).`)
+		notice(player, `Gosma insuficiente para a isca {bait.DisplayName} ({price}).`)
+	end
+	return 0
+end
+
+local function onBuy(player: Player, ...: any)
+	local baitId, quantity = ...
+	local bait = Baits.ById[baitId :: string]
+	if bait and table.find(Baits.BuyQuantities, quantity :: number) then
+		BaitService:Buy(player, bait.Id, quantity :: number, bait.Price)
 	end
 end
 

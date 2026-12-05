@@ -16,7 +16,7 @@ return table.freeze({
 	-- Montinhos de areia do tutorial: só o dono vê o sinal, joga isca e arpoa.
 	FirstSpecies = "Zorp",
 	RunnerSpecies = "MimiTentaculo",
-	-- Raio (a partir do centro do mapa) no Deserto, atrás do terreno do jogador.
+	-- Raio (a partir do centro do mapa) no Deserto, na frente do terreno do jogador.
 	MoundRadius = 400,
 	-- O segundo montinho fica ao lado do primeiro (graus em volta do centro do mapa).
 	RunnerAngleDegrees = 8,
@@ -41,7 +41,8 @@ return table.freeze({
 			"Jogue a isca: olhe o montinho e toque em ISCA."
 		),
 		Wait = same("Shh... tem alguém acordando."),
-		Fire = split("Agora o Arpão! Clique no alien ou aperte F.", "Agora o Arpão! Toque em ARPÃO."),
+		-- {button} é a legenda do botão da ferramenta escolhida (Config/Loadout).
+		Fire = split("Agora capture! Clique no alien ou aperte F.", "Agora capture! Toque em {button}."),
 		PullFirst = split("Segure E. Muito barulho? Solte!", "Segure PUXAR. Muito barulho? Solte!"),
 		Unload = split("Pegamos um! Aperte E no painel laranja.", "Pegamos um! Leve pro painel laranja."),
 		Collect = split("Olha a Gosma! Aperte E no painel azul.", "Olha a Gosma! Pegue no painel azul."),

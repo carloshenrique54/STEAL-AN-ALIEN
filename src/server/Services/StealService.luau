@@ -35,6 +35,7 @@ local DataService = require(script.Parent.DataService)
 local FriendService = require(script.Parent.FriendService)
 local HarpoonService = require(script.Parent.HarpoonService)
 local IntroService = require(script.Parent.IntroService)
+local LoadoutService = require(script.Parent.LoadoutService)
 local SecurityService = require(script.Parent.SecurityService)
 
 local GLASS_LIFT = Vector3.new(0, 9, 0)
@@ -706,6 +707,7 @@ local function onSwing(player: Player)
 		return
 	end
 	swingReadyAt[player] = now + Security.Baton.CooldownSeconds
+	LoadoutService:Stow(player, SWING_SECONDS)
 	showSwing(character)
 
 	-- Só quem está carregando um alien do próprio batedor (ou de um amigo dele) leva.

@@ -24,6 +24,11 @@ local specs = {
 	"tutorial",
 	"intro",
 	"settings",
+	"map",
+	"relief",
+	"intrusion",
+	"merchants",
+	"loadout",
 }
 
 for _, name in specs do

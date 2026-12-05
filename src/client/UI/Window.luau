@@ -98,8 +98,18 @@ function Window.new(parent: Instance, name: string, title: string, size: UDim2, 
 	root.AnchorPoint = Vector2.new(0.5, 0.5)
 	root.Position = UDim2.fromScale(0.5, 0.5)
 	root.Size = size
-	-- Segura os toques: sem isto, tocar dentro chegaria ao véu e fecharia a janela.
 	root.Active = true
+	-- Segura os toques: um Frame não barra o véu (só um botão barra); sem isto, tocar num espaço
+	-- vazio da janela a fecharia.
+	local catcher = Instance.new("TextButton")
+	catcher.Name = "Catcher"
+	catcher.AutoButtonColor = false
+	catcher.Selectable = false
+	catcher.Text = ""
+	catcher.BackgroundTransparency = 1
+	catcher.Size = UDim2.fromScale(1, 1)
+	catcher.ZIndex = 0
+	catcher.Parent = root
 	if maxSize then
 		local limit = Instance.new("UISizeConstraint")
 		limit.MaxSize = maxSize

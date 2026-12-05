@@ -6,6 +6,8 @@ local Plots = require("../src/shared/Config/Plots")
 local Rarities = require("../src/shared/Config/Rarities")
 local Species = require("../src/shared/Config/Species")
 local Zones = require("../src/shared/Config/Zones")
+local BaseLayout = require("../src/shared/Logic/BaseLayout")
+local Shape = require("../src/shared/Logic/Shape")
 local RarityRoll = require("../src/shared/Logic/RarityRoll")
 local RateLimit = require("../src/shared/Logic/RateLimit")
 local SpotPlacement = require("../src/shared/Logic/SpotPlacement")
@@ -97,17 +99,40 @@ return function()
 	Check.that(SpotPlacement.IsFarEnough(points, { X = 30, Z = 0 }, 30), "na distância mínima é aceito")
 	Check.that(SpotPlacement.IsFarEnough({}, { X = 0, Z = 0 }, 30), "sem outros pontos, sempre aceito")
 
+	local dune = { { X = 100, Z = 0, A = 40, B = 10, Yaw = math.pi / 2 } }
+	Check.that(not SpotPlacement.IsClear(dune, { X = 100, Z = 35 }), "no comprimento da duna é recusado")
+	Check.that(SpotPlacement.IsClear(dune, { X = 135, Z = 0 }), "ao lado da duna é aceito")
+	Check.that(SpotPlacement.IsClear({}, { X = 0, Z = 0 }), "sem áreas reservadas, sempre livre")
+
 	-- Zonas e parâmetros.
-	-- Nenhuma zona pode invadir o anel de bases (o canto do terreno é o ponto mais distante).
-	local corner = Plots.Size * math.sqrt(2) / 2
-	local ringStart, ringEnd = Plots.RingRadius - corner, Plots.RingRadius + corner
 	for _, zone in Zones.List do
 		Check.that(Rarities.ById[zone.MaxRarity] ~= nil, `{zone.Id}: MaxRarity existe`)
-		Check.that(zone.InnerRadius < zone.OuterRadius, `{zone.Id}: raios coerentes`)
-		Check.that(
-			zone.OuterRadius < ringStart or zone.InnerRadius > ringEnd,
-			`{zone.Id}: fora do anel de bases`
-		)
+		local coherent, clear = true, true
+		for step = 0, 719 do
+			local angle = step / 720 * 2 * math.pi
+			local from, to = Shape.Radius(zone.Inner, angle), Shape.Radius(zone.Outer, angle)
+			if to - from < 60 and zone.Id ~= "Desert" then
+				coherent = false
+			elseif zone.Id == "Desert" and to - from < 120 then
+				coherent = false
+			end
+			-- Nenhum ponto da zona dentro de um terreno.
+			for radius = from, to, 4 do
+				local x, z = math.cos(angle) * radius, math.sin(angle) * radius
+				for index = 1, Plots.Count do
+					local center = BaseLayout.PlotPosition(index, Plots.Count, Plots.RingRadius)
+					local facing = (index - 1) / Plots.Count * 2 * math.pi
+					local dx, dz = x - center.X, z - center.Z
+					local out = dx * math.cos(facing) + dz * math.sin(facing)
+					local side = dz * math.cos(facing) - dx * math.sin(facing)
+					if math.abs(out) < Plots.Size / 2 + 6 and math.abs(side) < Plots.Size / 2 + 6 then
+						clear = false
+					end
+				end
+			end
+		end
+		Check.that(coherent, `{zone.Id}: larga o bastante em toda a volta`)
+		Check.that(clear, `{zone.Id}: não invade nenhum terreno`)
 	end
 	Check.that(Hunt.MaxOutside <= Hunt.MaxSpots, "aliens fora ≤ esconderijos")
 	Check.that(Hunt.MaxSpots == 40 and Hunt.MaxOutside == 15, "valores do GDD (40 esconderijos, 15 fora)")

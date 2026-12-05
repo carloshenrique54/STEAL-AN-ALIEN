@@ -64,8 +64,8 @@ local function getRoot(player: Player): BasePart?
 	return root
 end
 
--- Personagens, os próprios esconderijos e as cercas de zona (quem não tem a credencial já é
--- recusado pelo CanHunt) não bloqueiam o disparo; paredes e bases bloqueiam.
+-- Personagens, os próprios esconderijos e as ondulações do chão não bloqueiam o disparo;
+-- paredes, muros de zona, morros e bases bloqueiam.
 local function buildRayParams(): RaycastParams
 	local ignore: { Instance } = {}
 	for _, other in Players:GetPlayers() do
@@ -77,9 +77,10 @@ local function buildRayParams(): RaycastParams
 	if spotsFolder then
 		table.insert(ignore, spotsFolder)
 	end
-	local fences = Workspace:FindFirstChild("ZoneFences")
-	if fences then
-		table.insert(ignore, fences)
+	local scenery = Workspace:FindFirstChild("Scenery")
+	local relief = scenery and scenery:FindFirstChild("Relief")
+	if relief then
+		table.insert(ignore, relief)
 	end
 	local params = RaycastParams.new()
 	params.FilterType = Enum.RaycastFilterType.Exclude

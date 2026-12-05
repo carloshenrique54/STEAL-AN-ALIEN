@@ -6,6 +6,7 @@ local Events = require("../src/shared/Config/Events")
 local Mutations = require("../src/shared/Config/Mutations")
 local Rarities = require("../src/shared/Config/Rarities")
 local Zones = require("../src/shared/Config/Zones")
+local Shape = require("../src/shared/Logic/Shape")
 local EventEffects = require("../src/shared/Logic/EventEffects")
 local EventSchedule = require("../src/shared/Logic/EventSchedule")
 local RarityRoll = require("../src/shared/Logic/RarityRoll")
@@ -34,12 +35,12 @@ return function()
 	end
 	-- Toda cerca no caminho até a zona das cápsulas precisa cair.
 	for _, zone in Zones.List do
-		if zone.CredentialCost and zone.OuterRadius >= Zones.ById[Events.Ufo.Zone].OuterRadius then
+		if zone.CredentialCost and zone.Outer.Radius >= Zones.ById[Events.Ufo.Zone].Outer.Radius then
 			Check.that(table.find(Events.Ufo.OpenZones, zone.Id) ~= nil, `{zone.Id}: cerca no caminho cai`)
 		end
 	end
 	Check.that(
-		Events.Ufo.LandingOuterRadius < Zones.ById[Events.Ufo.Zone].OuterRadius,
+		Events.Ufo.LandingOuterRadius < Shape.Bounds(Zones.ById[Events.Ufo.Zone].Outer),
 		"cápsulas caem dentro da zona"
 	)
 

@@ -11,12 +11,14 @@ local SoundService = game:GetService("SoundService")
 local TweenService = game:GetService("TweenService")
 local Workspace = game:GetService("Workspace")
 
+local Loadout = require(ReplicatedStorage.Shared.Config.Loadout)
 local BaseLevels = require(ReplicatedStorage.Shared.Config.BaseLevels)
 local Config = require(ReplicatedStorage.Shared.Config.Tutorial)
 local BaseLayout = require(ReplicatedStorage.Shared.Logic.BaseLayout)
 local Guide = require(ReplicatedStorage.Shared.Logic.Guide)
 local TouchLayout = require(ReplicatedStorage.Shared.Logic.TouchLayout)
 local TutorialLogic = require(ReplicatedStorage.Shared.Logic.Tutorial)
+local Ground = require(ReplicatedStorage.Shared.Util.Ground)
 local NetClient = require(script.Parent.Parent.Net.NetClient)
 local Accessibility = require(script.Parent.Parent.State.Accessibility)
 local Audio = require(script.Parent.Parent.State.Audio)
@@ -152,7 +154,10 @@ local function layArrows(arrows: { Arrow }, plot: Model?, base: Model?, points: 
 							inside = BaseLayout.Contains(BaseLayout.Room(config.Chambers), here.X, here.Z, 1)
 						end
 					end
-					position += Vector3.new(0, if inside then FLOOR_INSIDE else FLOOR_OUTSIDE, 0)
+					local lift = if inside
+						then FLOOR_INSIDE
+						else FLOOR_OUTSIDE + Ground.Height(position.X, position.Z)
+					position += Vector3.new(0, lift, 0)
 					at = CFrame.lookAt(position, position + leg.Unit)
 					break
 				end
@@ -483,7 +488,12 @@ function TutorialController:Start()
 		local theft = TheftState.IsAlert()
 		balloon.Visible = content ~= nil and not theft
 		if content and camera then
-			words.Text = if touch then content.Touch else content.Keyboard
+			local gear = player:GetAttribute("GearTool")
+			local tool = (type(gear) == "string" and Loadout.ToolById[gear])
+				or Loadout.ToolById[Loadout.Default.Tool]
+			words.Text = (
+				string.gsub(if touch then content.Touch else content.Keyboard, "{button}", tool.Button)
+			)
 			local showButton = mode ~= "" and not pulling
 			setButton(if showButton then mode else "")
 			local event = Workspace:GetAttribute("EventPhase") ~= nil
